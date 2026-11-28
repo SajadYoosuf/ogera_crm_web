@@ -13,6 +13,7 @@ const MODULES = [
   { key: "settings", label: "Settings" },
   { key: "team", label: "Team" },
   { key: "integrations", label: "Integrations" },
+  { key: "whatsapp_settings", label: "WhatsApp settings" },
   { key: "lead_statuses", label: "Lead statuses" },
   { key: "company", label: "Company" },
 ] as const;

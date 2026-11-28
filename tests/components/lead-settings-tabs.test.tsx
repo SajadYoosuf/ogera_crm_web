@@ -37,13 +37,21 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Settings tab visibility", () => {
-  it("staff see Account only; managers add Integrations, WhatsApp and Follow-ups; admins see all eight", () => {
+  it("staff see Account only; managers add Integrations, WhatsApp and Follow-ups; admins see all ten", () => {
     const staff = { role: "sales_executive", permissions: { leads: "cru", company: "", team: "", integrations: "", lead_statuses: "" } };
-    const manager = { role: "manager", permissions: { leads: "crud", company: "", team: "", integrations: "ru", lead_statuses: "" } };
-    const admin = { role: "admin", permissions: { leads: "crud", company: "crud", team: "crud", integrations: "crud", lead_statuses: "crud" } };
+    const manager = { role: "manager", permissions: { leads: "crud", company: "", team: "", integrations: "ru", lead_statuses: "", whatsapp_settings: "crud" } };
+    const admin = { role: "admin", permissions: { leads: "crud", company: "crud", team: "crud", integrations: "crud", lead_statuses: "crud", whatsapp_settings: "crud" } };
     expect(visibleSettingsTabs(staff).map((t) => t.key)).toEqual(["account"]);
     expect(visibleSettingsTabs(manager).map((t) => t.key)).toEqual(["account", "integrations", "whatsapp", "templates", "followups"]);
-    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "team", "integrations", "whatsapp", "templates", "lead_statuses", "followups"]);
+    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "team", "integrations", "whatsapp", "templates", "lead_statuses", "contact_fields", "pipeline_stages", "followups"]);
+  });
+
+  it("shows the WhatsApp tabs by the whatsapp_settings permission, not by integrations", () => {
+    const noKey = { role: "manager", permissions: { integrations: "crud" } };
+    const keyOnly = { role: "sales_executive", permissions: { whatsapp_settings: "r" } };
+    expect(visibleSettingsTabs(noKey).map((t) => t.key)).not.toContain("whatsapp");
+    expect(visibleSettingsTabs(keyOnly).map((t) => t.key)).toEqual(expect.arrayContaining(["whatsapp", "templates"]));
+    expect(visibleSettingsTabs(keyOnly).map((t) => t.key)).not.toContain("integrations");
   });
 });
 

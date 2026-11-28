@@ -16,7 +16,7 @@ import {
 import { ApiError } from "@/lib/api/auth";
 
 const TOKEN = "jwt";
-let permissions: Record<string, string> = { integrations: "crud" };
+let permissions: Record<string, string> = { whatsapp_settings: "crud" };
 
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role: "admin", permissions } }),
@@ -41,7 +41,7 @@ const rejected = tpl(3, "promo", { status: "REJECTED", meta_template_id: "556", 
 const pending = tpl(4, "in_review", { status: "PENDING", meta_template_id: "557", can_submit: false, can_edit: false });
 
 beforeEach(() => {
-  permissions = { integrations: "crud" };
+  permissions = { whatsapp_settings: "crud" };
   vi.mocked(listTemplates).mockResolvedValue({ items: [draft, approved, rejected, pending], total: 4 });
   vi.mocked(createTemplate).mockResolvedValue(draft);
   vi.mocked(updateTemplate).mockResolvedValue(approved);
@@ -117,13 +117,22 @@ describe("TemplatesTab list", () => {
   });
 
   it("is read-only without update permission", async () => {
-    permissions = { integrations: "r" };
+    permissions = { whatsapp_settings: "r", integrations: "crud" };  // integrations no longer counts
     render(<TemplatesTab />);
     await screen.findByText(/view templates but not change them/);
     expect(screen.queryByRole("button", { name: "New template" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sync from Meta" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send to Meta" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete order_update" })).toBeNull();
+  });
+
+  it("shows each action only with its own permission letter", async () => {
+    permissions = { whatsapp_settings: "ru" };
+    render(<TemplatesTab />);
+    await screen.findByRole("button", { name: "Sync from Meta" });
+    expect(screen.queryByRole("button", { name: "New template" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete order_update" })).toBeNull();
+    expect(screen.queryByText(/view templates but not change them/)).toBeNull();
   });
 
   it("offers a retry when the list cannot be loaded, and an empty-state message", async () => {

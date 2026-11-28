@@ -10,7 +10,8 @@
  *
  * The access token and app secret are write-only. The API only says whether they are saved, so their
  * inputs start empty and a blank value means "keep the saved one".
- * Viewing needs `integrations` read; saving, testing and disconnecting need `integrations` update.
+ * Access is the role's `whatsapp_settings` permission (the backend checks the same key):
+ * r to view, u to save, test, subscribe and rotate the verify token, d to disconnect.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -69,7 +70,8 @@ function formatWhen(iso: string | null): string {
 
 export default function WhatsAppTab() {
   const { token, user } = useAuth();
-  const canEdit = canDo(user, "integrations", "u");
+  const canEdit = canDo(user, "whatsapp_settings", "u");
+  const canDisconnect = canDo(user, "whatsapp_settings", "d");
 
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -204,9 +206,9 @@ export default function WhatsAppTab() {
                 <button type="button" disabled={busy !== ""} onClick={() => void disconnect()} className="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white">Disconnect</button>
                 <button type="button" onClick={() => setConfirm("")} className="rounded-md border border-gray-200 px-2.5 py-1">Cancel</button>
               </span>
-            ) : (
+            ) : canDisconnect ? (
               <button type="button" disabled={busy !== ""} onClick={() => setConfirm("disconnect")} className="ml-auto text-xs font-semibold text-red-600 hover:underline">Disconnect</button>
-            )}
+            ) : null}
           </div>
         )}
       </Panel>

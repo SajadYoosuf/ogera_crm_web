@@ -6,7 +6,8 @@
  * List of the tenant's templates with their Meta status, a Sync button, and the editor.
  * Drafts stay local until "Send to Meta". After that Meta decides the status; it reaches the CRM
  * through Meta's webhook, or when someone presses "Sync from Meta".
- * Viewing needs `integrations` read; everything else needs `integrations` update.
+ * Access is the role's `whatsapp_settings` permission (the backend checks the same key):
+ * r to view, c for a new template, u to edit, send to Meta and sync, d to delete.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -49,7 +50,9 @@ const QUALITY_DOT: Record<string, string> = { GREEN: "bg-emerald-500", YELLOW: "
 
 export default function TemplatesTab() {
   const { token, user } = useAuth();
-  const canEdit = canDo(user, "integrations", "u");
+  const canEdit = canDo(user, "whatsapp_settings", "u");
+  const canCreate = canDo(user, "whatsapp_settings", "c");
+  const canDelete = canDo(user, "whatsapp_settings", "d");
 
   const [items, setItems] = useState<WhatsAppTemplate[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -132,7 +135,7 @@ export default function TemplatesTab() {
   return (
     <div className="space-y-4">
       {notice && <Toast message={notice.text} tone={notice.tone} />}
-      {!canEdit && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">You can view templates but not change them.</p>}
+      {!canEdit && !canCreate && !canDelete && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">You can view templates but not change them.</p>}
 
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name"
@@ -145,10 +148,10 @@ export default function TemplatesTab() {
             </button>
           ))}
         </div>
-        {canEdit && (
+        {(canEdit || canCreate) && (
           <div className="ml-auto flex gap-2">
-            <button type="button" className={secondaryButton} disabled={busy} onClick={() => void sync()}>{busy ? "Working…" : "Sync from Meta"}</button>
-            <button type="button" className={primaryButton} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>New template</button>
+            {canEdit && <button type="button" className={secondaryButton} disabled={busy} onClick={() => void sync()}>{busy ? "Working…" : "Sync from Meta"}</button>}
+            {canCreate && <button type="button" className={primaryButton} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>New template</button>}
           </div>
         )}
       </div>
@@ -172,7 +175,7 @@ export default function TemplatesTab() {
                     <p className="text-xs text-[#8A8F9C]">{t.language} · {t.category.charAt(0) + t.category.slice(1).toLowerCase()}{t.body_variable_count > 0 ? ` · ${t.body_variable_count} variable${t.body_variable_count === 1 ? "" : "s"}` : ""}</p>
                   </div>
                   <span data-testid={`tpl-status-${t.id}`} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${style.className}`}>{style.label}</span>
-                  {canEdit && (
+                  {(canEdit || canDelete) && (
                     confirmId === t.id ? (
                       <span className="flex items-center gap-2 text-xs">
                         <span className="text-red-700">{t.meta_template_id ? "Delete here and on Meta?" : "Delete this draft?"}</span>
@@ -181,9 +184,9 @@ export default function TemplatesTab() {
                       </span>
                     ) : (
                       <span className="flex items-center gap-3 text-xs font-semibold">
-                        {t.can_submit && <button type="button" disabled={busy} className={`${accentButton} !h-8 !px-3 !text-xs`} onClick={() => void act(t.id, (tk) => submitTemplate(tk, t.id), "Sent to Meta for review.", "The template could not be sent to Meta.")}>Send to Meta</button>}
-                        {t.can_edit && <button type="button" className="text-[#0E4D3A] hover:underline" aria-label={`Edit ${t.name}`} onClick={() => { setFormError(""); setEditing(t); }}>Edit</button>}
-                        <button type="button" className="text-red-600 hover:underline" aria-label={`Delete ${t.name}`} onClick={() => setConfirmId(t.id)}>Delete</button>
+                        {canEdit && t.can_submit && <button type="button" disabled={busy} className={`${accentButton} !h-8 !px-3 !text-xs`} onClick={() => void act(t.id, (tk) => submitTemplate(tk, t.id), "Sent to Meta for review.", "The template could not be sent to Meta.")}>Send to Meta</button>}
+                        {canEdit && t.can_edit && <button type="button" className="text-[#0E4D3A] hover:underline" aria-label={`Edit ${t.name}`} onClick={() => { setFormError(""); setEditing(t); }}>Edit</button>}
+                        {canDelete && <button type="button" className="text-red-600 hover:underline" aria-label={`Delete ${t.name}`} onClick={() => setConfirmId(t.id)}>Delete</button>}
                       </span>
                     )
                   )}

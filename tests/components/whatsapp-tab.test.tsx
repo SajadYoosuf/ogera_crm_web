@@ -14,7 +14,7 @@ import {
 import { ApiError } from "@/lib/api/auth";
 
 const TOKEN = "jwt";
-let permissions: Record<string, string> = { integrations: "crud" };
+let permissions: Record<string, string> = { whatsapp_settings: "crud" };
 
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role: "admin", permissions } }),
@@ -36,7 +36,7 @@ const saved: WhatsAppConfig = {
 };
 
 beforeEach(() => {
-  permissions = { integrations: "crud" };
+  permissions = { whatsapp_settings: "crud" };
   vi.mocked(getWhatsAppConfig).mockResolvedValue(empty);
   vi.mocked(saveWhatsAppConfig).mockResolvedValue(saved);
   vi.mocked(testWhatsAppConnection).mockResolvedValue({
@@ -160,7 +160,7 @@ describe("WhatsAppTab", () => {
   });
 
   it("is read-only for someone without update permission", async () => {
-    permissions = { integrations: "r" };
+    permissions = { whatsapp_settings: "r", integrations: "crud" };  // integrations no longer counts
     vi.mocked(getWhatsAppConfig).mockResolvedValue(saved);
     render(<WhatsAppTab />);
     await screen.findByText(/view these settings but not change them/);
@@ -168,6 +168,14 @@ describe("WhatsAppTab", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Test connection" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Generate a new verify token" })).toBeNull();
+  });
+
+  it("hides Disconnect from a role that can update but not delete", async () => {
+    permissions = { whatsapp_settings: "ru" };
+    vi.mocked(getWhatsAppConfig).mockResolvedValue(saved);
+    render(<WhatsAppTab />);
+    await screen.findByRole("button", { name: "Test connection" });
+    expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
   });
 
   it("offers a retry when the settings cannot be loaded", async () => {
