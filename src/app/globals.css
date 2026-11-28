@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../features/whatsapp/ui/wa-theme.css";
 
 /* Tailwind v4 preflight resets buttons to cursor: default — restore pointer on interactive elements */
 @layer base {

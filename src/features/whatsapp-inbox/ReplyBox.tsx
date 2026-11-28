@@ -1,0 +1,84 @@
+"use client";
+
+/**
+ * ReplyBox — the composer under the thread, until wacrm's composer is ported (plan Phase 4).
+ * Mount it with key={conversationId} so switching conversation clears it.
+ * Meta only allows free text within 24 hours of the customer's last message;
+ * outside that window an approved template must be used.
+ */
+
+import { useState } from "react";
+import { ApiError } from "@/lib/api/auth";
+
+type Mode = "text" | "template";
+
+export type ReplyBody = { message?: string; template_name?: string; template_params?: string[] };
+
+export default function ReplyBox({
+  windowOpen,
+  onSend,
+}: {
+  windowOpen: boolean;
+  onSend: (body: ReplyBody) => Promise<void>;
+}) {
+  const [mode, setMode] = useState<Mode>("text");
+  const [text, setText] = useState("");
+  const [template, setTemplate] = useState("");
+  const [params, setParams] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+
+  const canSend = !sending && (mode === "text" ? text.trim().length > 0 : template.trim().length > 0);
+
+  async function send() {
+    if (!canSend) return;
+    setSending(true);
+    setSendError("");
+    try {
+      await onSend(mode === "text"
+        ? { message: text.trim() }
+        : { template_name: template.trim(), template_params: params.split(",").map((p) => p.trim()).filter(Boolean) });
+      setText("");
+      setParams("");
+    } catch (caught) {
+      setSendError(caught instanceof ApiError ? caught.message : "Message not sent. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 py-3">
+      {mode === "text" && !windowOpen && (
+        <p className="text-xs text-[#9A5B00]">More than 24 hours since the customer last wrote. Switch to Template to message them.</p>
+      )}
+      <div className="flex gap-1.5 text-xs font-semibold" role="tablist" aria-label="Message type">
+        {(["text", "template"] as const).map((m) => (
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+            className={`rounded-full px-3 py-1 ${mode === m ? "bg-[#0E4D3A] text-white" : "bg-[#F3F3F5] text-[#4B5060]"}`}>
+            {m === "text" ? "Message" : "Template"}
+          </button>
+        ))}
+      </div>
+      {mode === "text" ? (
+        <textarea aria-label="WhatsApp message" rows={2} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="Type a message"
+          className="w-full resize-none rounded-lg border border-[#DEE1E5] px-3 py-2 text-base sm:text-sm" />
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input aria-label="Template name" value={template} onChange={(e) => setTemplate(e.target.value)}
+            placeholder="Approved template name, e.g. welcome" className="rounded-lg border border-[#DEE1E5] px-3 py-2 text-base sm:text-sm" />
+          <input aria-label="Template values" value={params} onChange={(e) => setParams(e.target.value)}
+            placeholder="Values, comma-separated (optional)" className="rounded-lg border border-[#DEE1E5] px-3 py-2 text-base sm:text-sm" />
+        </div>
+      )}
+      {sendError && <p role="alert" className="text-xs text-red-600">{sendError}</p>}
+      <div className="flex justify-end">
+        <button type="button" onClick={() => void send()} disabled={!canSend} aria-busy={sending}
+          className="h-9 rounded-lg bg-[#0E7A4F] px-4 text-sm font-semibold text-white hover:bg-[#0E4D3A] disabled:opacity-50">
+          {sending ? "Sending…" : "Send"}
+        </button>
+      </div>
+    </div>
+  );
+}

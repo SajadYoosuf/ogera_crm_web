@@ -1,55 +1,64 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ConversationList from "@/features/whatsapp-inbox/ConversationList";
-import type { ConversationSummary } from "@/features/whatsapp-inbox/api";
+import { ConversationList } from "@/features/whatsapp-inbox/components/conversation-list";
+import type { Conversation } from "@/features/whatsapp-inbox/components/types";
 
-const row = (over: Partial<ConversationSummary> = {}): ConversationSummary => ({
-  lead_id: 1,
-  lead_name: "Asha Nair",
-  phone: "919000000001",
-  status: "new",
-  last_message: { body: "What is the price?", direction: "in", content_type: "text", template_name: null, created_at: "2026-11-24T05:00:00Z" },
+const row = (over: Partial<Conversation> = {}): Conversation => ({
+  id: "1",
+  contact: { name: "Asha Nair", phone: "+919000000001" },
+  status: "open",
   unread_count: 2,
-  assigned_to: null,
-  assigned_name: null,
+  last_message_text: "What is the price?",
+  last_message_at: "2026-11-24T05:00:00Z",
+  last_inbound_at: "2026-11-24T05:00:00Z",
+  assigned_agent_id: null,
+  owner_name: null,
+  lead_id: 1,
+  contact_id: null,
   ...over,
 });
 
-const base = { selectedId: null, onSelect: vi.fn(), search: "", onSearchChange: vi.fn(), loading: false, error: "", onRetry: vi.fn() };
+const base = { activeConversationId: null, onSelect: vi.fn(), loading: false, error: "", onRetry: vi.fn() };
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("ConversationList", () => {
   it("shows name, preview and unread badge, and selects on click", () => {
     const onSelect = vi.fn();
-    render(<ConversationList {...base} conversations={[row()]} onSelect={onSelect} />);
+    const conv = row();
+    render(<ConversationList {...base} conversations={[conv]} onSelect={onSelect} />);
     expect(screen.getByText("Asha Nair")).toBeTruthy();
     expect(screen.getByText("What is the price?")).toBeTruthy();
     expect(screen.getByText("2")).toBeTruthy();
     fireEvent.click(screen.getByText("Asha Nair"));
-    expect(onSelect).toHaveBeenCalledWith(1);
+    expect(onSelect).toHaveBeenCalledWith(conv);
   });
 
-  it("prefixes our own replies and labels templates", () => {
-    render(<ConversationList {...base} conversations={[
-      row({ lead_id: 1, unread_count: 0, last_message: { body: "On my way", direction: "out", content_type: "text", template_name: null, created_at: "2026-11-24T05:00:00Z" } }),
-      row({ lead_id: 2, lead_name: "Ravi", unread_count: 0, last_message: { body: null, direction: "out", content_type: "template", template_name: "welcome", created_at: "2026-11-24T05:00:00Z" } }),
-    ]} />);
-    expect(screen.getByText("You: On my way")).toBeTruthy();
-    expect(screen.getByText("Template: welcome")).toBeTruthy();
+  it("marks the active conversation", () => {
+    const conv = row();
+    render(<ConversationList {...base} activeConversationId="1" conversations={[conv]} />);
+    expect(screen.getByRole("button", { name: /Asha Nair/ }).getAttribute("aria-current")).toBe("true");
   });
 
-  it("shows the assignee when there is one", () => {
-    render(<ConversationList {...base} conversations={[row({ assigned_name: "Anu Sales" })]} />);
-    expect(screen.getByText("Assigned: Anu Sales")).toBeTruthy();
-  });
-
-  it("shows an empty state, and a different one while searching", () => {
-    const { rerender } = render(<ConversationList {...base} conversations={[]} />);
+  it("shows an empty state", () => {
+    render(<ConversationList {...base} conversations={[]} />);
     expect(screen.getByText("No WhatsApp conversations yet.")).toBeTruthy();
-    rerender(<ConversationList {...base} conversations={[]} search="zzz" />);
-    expect(screen.getByText("No conversations match your search.")).toBeTruthy();
+  });
+
+  it("filters by search text across name, phone and last message", () => {
+    render(<ConversationList {...base} conversations={[
+      row({ id: "1", contact: { name: "Asha Nair", phone: "+919000000001" } }),
+      row({ id: "2", contact: { name: "Ravi Plumber", phone: "+919000000002" }, last_message_text: "price list please" }),
+    ]} />);
+    fireEvent.change(screen.getByPlaceholderText("Search conversations..."), { target: { value: "ravi" } });
+    expect(screen.queryByText("Asha Nair")).toBeNull();
+    expect(screen.getByText("Ravi Plumber")).toBeTruthy();
+  });
+
+  it("shows a loading state", () => {
+    render(<ConversationList {...base} conversations={[]} loading />);
+    expect(screen.getByRole("status", { name: "Loading conversations" })).toBeTruthy();
   });
 
   it("shows a retryable error", () => {
@@ -60,10 +69,14 @@ describe("ConversationList", () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it("reports typing in the search box", () => {
-    const onSearchChange = vi.fn();
-    render(<ConversationList {...base} conversations={[]} onSearchChange={onSearchChange} />);
-    fireEvent.change(screen.getByLabelText("Search conversations"), { target: { value: "asha" } });
-    expect(onSearchChange).toHaveBeenCalledWith("asha");
+  it("the unread filter shows only unread conversations", () => {
+    render(<ConversationList {...base} conversations={[
+      row({ id: "1", contact: { name: "Asha Nair", phone: "+919000000001" }, unread_count: 2 }),
+      row({ id: "2", contact: { name: "Ravi Plumber", phone: "+919000000002" }, unread_count: 0 }),
+    ]} />);
+    fireEvent.click(screen.getByText("All"));
+    fireEvent.click(screen.getByText("Unread"));
+    expect(screen.getByText("Asha Nair")).toBeTruthy();
+    expect(screen.queryByText("Ravi Plumber")).toBeNull();
   });
 });

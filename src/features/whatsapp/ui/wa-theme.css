@@ -1,0 +1,75 @@
+/*
+ * WhatsApp screens theme: wacrm's colour names, Ogera CRM token values.
+ * Mapping and reasons: ../theme-map.md. The copied components keep wacrm's class names
+ * (bg-primary, text-muted-foreground, …); only the values below differ from wacrm.
+ * Imported by src/app/globals.css.
+ */
+
+@import "tw-animate-css";
+@import "./shadcn-tailwind.css";
+
+/* wacrm's dark variant is class based. Without this, Tailwind's default would apply dark: styles from the OS. */
+@custom-variant dark (&:is(.dark *));
+
+/* Utilities such as bg-primary read the --wa-* variables, so our own --muted / --danger keep their meaning. */
+@theme inline {
+  --color-background: var(--wa-background);
+  --color-foreground: var(--wa-foreground);
+  --color-card: var(--wa-card);
+  --color-card-foreground: var(--wa-card-foreground);
+  --color-popover: var(--wa-popover);
+  --color-popover-foreground: var(--wa-popover-foreground);
+  --color-primary: var(--wa-primary);
+  --color-primary-foreground: var(--wa-primary-foreground);
+  --color-secondary: var(--wa-secondary);
+  --color-secondary-foreground: var(--wa-secondary-foreground);
+  --color-muted: var(--wa-muted);
+  --color-muted-foreground: var(--wa-muted-foreground);
+  --color-accent: var(--wa-accent);
+  --color-accent-foreground: var(--wa-accent-foreground);
+  --color-destructive: var(--wa-destructive);
+  --color-border: var(--wa-border);
+  --color-input: var(--wa-input);
+  --color-ring: var(--wa-ring);
+}
+
+.wa-theme {
+  --wa-background: #f3f6f4; /* body-bg */
+  --wa-foreground: #3a3e4a; /* text-body */
+  --wa-card: #ffffff; /* surface-white */
+  --wa-card-foreground: #3a3e4a;
+  --wa-popover: #ffffff;
+  --wa-popover-foreground: #3a3e4a;
+  --wa-primary: #0e7a4f; /* accent-green */
+  --wa-primary-foreground: #ffffff;
+  --wa-secondary: #f0f0f3; /* surface-muted */
+  --wa-secondary-foreground: #3a3e4a;
+  --wa-muted: #f0f0f3;
+  --wa-muted-foreground: #8a8f9c; /* text-muted */
+  --wa-accent: rgba(14, 122, 79, 0.06); /* accent-green-tint-06 */
+  --wa-accent-foreground: #0e4d3a; /* brand-deep-green */
+  --wa-destructive: #b42323; /* danger */
+  --wa-border: #e5e7ea; /* border-default */
+  --wa-input: #dee1e5; /* border-strong */
+  --wa-ring: #0e7a4f;
+
+  /* wacrm's radius scale (--radius: 0.625rem). */
+  --radius: 0.625rem;
+  --radius-sm: calc(0.625rem * 0.6);
+  --radius-md: calc(0.625rem * 0.8);
+  --radius-lg: 0.625rem;
+  --radius-xl: calc(0.625rem * 1.4);
+  --radius-2xl: calc(0.625rem * 1.8);
+  --radius-3xl: calc(0.625rem * 2.2);
+  --radius-4xl: calc(0.625rem * 2.6);
+
+  color: var(--wa-foreground);
+}
+
+@layer base {
+  .wa-theme,
+  .wa-theme * {
+    border-color: var(--wa-border);
+    outline-color: color-mix(in oklab, var(--wa-ring) 50%, transparent);
+  }
+}

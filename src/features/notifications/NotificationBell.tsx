@@ -109,6 +109,10 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
       setOpen(false);
       const page = n.type === "whatsapp_inbound" ? "whatsapp-inbox" : "leads";
       router.push(`/dashboard/${page}?lead=${n.entity_id}`);
+    } else if (n.type === "whatsapp_inbound" && n.entity_type === "contact" && n.entity_id) {
+      // A message from a number that is only a contact
+      setOpen(false);
+      router.push(`/dashboard/whatsapp-inbox?contact=${n.entity_id}`);
     }
   }
 
