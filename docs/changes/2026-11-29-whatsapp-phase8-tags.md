@@ -15,6 +15,7 @@
 - `src/components/settings/SettingsView.tsx` — added "Tags" tab (module: `team`, tag icon); renders `TagManager`.
 - `src/features/broadcasts/api/broadcasts.ts` — `AudienceType` gains `"by_tag"`; `BroadcastCreateInput` gains `tag_id?`.
 - `src/features/broadcasts/components/BroadcastWizard.tsx` — Step 2 shows all three audience options; `by_tag` renders a tag select dropdown; Step 3 summary shows the tag name; "Next" is disabled when `by_tag` is chosen without a tag.
+- `src/features/leads/components/LeadDetailModal.tsx` — added a Tags section at the bottom of the Details panel; uses `TagPicker` (readOnly while editing the lead form).
 
 ## Verification
 
@@ -23,5 +24,5 @@
 
 ## Known issues / not done yet
 
-- `TagPicker` is built and exported but not yet wired into the lead detail modal or contacts view — that is the next integration step.
+- `TagPicker` is not yet wired into the contacts detail view.
 - No unit tests for tag hooks or components.
