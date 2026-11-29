@@ -23,6 +23,7 @@ import { canDo, isLeadHead } from "@/lib/shared/roles";
 import LeadStatusSelect from "./LeadStatusSelect";
 import WhatsAppButton from "./WhatsAppButton";
 import LeadForm from "./LeadForm";
+import TagPicker from "@/features/tags/components/TagPicker";
 import LeadActivityLogModal from "./LeadActivityLogModal";
 import LeadFollowupModal from "./LeadFollowupModal";
 import { FollowupCard, formatDateTime, typeLabel } from "./FollowupCard";
@@ -280,6 +281,13 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
                     />
                     {editor.saveError && <ErrorPopup message={editor.saveError} onDismiss={editor.clearSaveError} />}
                   </>
+                )}
+
+                {lead && (
+                  <div className="mt-4">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Tags</p>
+                    <TagPicker entityType="lead" entityId={lead.id} readOnly={editing} />
+                  </div>
                 )}
               </section>
 
