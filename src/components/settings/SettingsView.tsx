@@ -28,8 +28,9 @@ import ContactFieldsTab from "./ContactFieldsTab";
 import PipelineStagesTab from "./PipelineStagesTab";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
 import QuickRepliesTab from "./QuickRepliesTab";
+import TagManager from "@/features/tags/components/TagManager";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "quick_replies" | "lead_statuses" | "followups" | "contact_fields" | "pipeline_stages";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "quick_replies" | "lead_statuses" | "followups" | "contact_fields" | "pipeline_stages" | "tags";
 
 type SectionItem = {
   key: SettingsTabKey;
@@ -180,6 +181,18 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+  {
+    key: "tags",
+    label: "Tags",
+    description: "Colour-coded labels for leads & contacts",
+    module: "team",
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+        <line x1="7" y1="7" x2="7.01" y2="7" />
+      </svg>
+    ),
+  },
 ];
 
 export function visibleSettingsTabs(user: Parameters<typeof canDo>[0]) {
@@ -251,6 +264,7 @@ export default function SettingsView() {
           {current === "contact_fields" && <ContactFieldsTab />}
           {current === "pipeline_stages" && <PipelineStagesTab />}
           {current === "followups" && <FollowupsSettingsTab />}
+          {current === "tags" && <TagManager />}
         </div>
       </div>
     </div>

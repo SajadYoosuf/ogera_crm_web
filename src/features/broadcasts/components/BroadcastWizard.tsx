@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { AUDIENCE_LABELS, type AudienceType, type BroadcastCreateInput, createBroadcast } from "../api/broadcasts";
 import { type WhatsAppTemplate, listTemplates } from "@/features/whatsapp/api/templates";
+import { type Tag, listTags } from "@/features/tags/api/tags";
 
 interface Props {
   onClose: () => void;
@@ -40,6 +41,8 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
   // Step 2
   const [audienceType, setAudienceType] = useState<AudienceType>("all_leads");
   const [params, setParams] = useState<Record<string, string>>({});
+  const [allTags, setAllTags] = useState<Tag[]>([]);
+  const [selectedTagId, setSelectedTagId] = useState<number | null>(null);
 
   // Step 3
   const [name, setName] = useState("");
@@ -53,6 +56,9 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
       .then((res) => setTemplates(res.items))
       .catch(() => setTemplates([]))
       .finally(() => setTemplatesLoading(false));
+    listTags(token)
+      .then((res) => setAllTags(res.items))
+      .catch(() => setAllTags([]));
   }, [token]);
 
   const bodyVars = extractBodyVars(selectedTemplate);
@@ -67,6 +73,7 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
         template_id: selectedTemplate.id,
         params: Object.keys(params).length > 0 ? params : null,
         audience_type: audienceType,
+        tag_id: audienceType === "by_tag" ? selectedTagId : null,
       };
       await createBroadcast(token, input);
       onCreated();
@@ -75,7 +82,7 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
     } finally {
       setSending(false);
     }
-  }, [token, selectedTemplate, name, params, audienceType, onCreated]);
+  }, [token, selectedTemplate, name, params, audienceType, selectedTagId, onCreated]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
@@ -144,19 +151,38 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
             <>
               <div>
                 <p className="text-sm font-medium text-gray-700 mb-2">Select audience</p>
-                {(["all_leads", "all_contacts"] as AudienceType[]).map((type) => (
+                {(["all_leads", "all_contacts", "by_tag"] as AudienceType[]).map((type) => (
                   <label key={type} className="flex items-center gap-3 p-3 rounded-lg border mb-2 cursor-pointer hover:bg-gray-50">
                     <input
                       type="radio"
                       name="audience"
                       value={type}
                       checked={audienceType === type}
-                      onChange={() => setAudienceType(type)}
+                      onChange={() => { setAudienceType(type); setSelectedTagId(null); }}
                       className="accent-[#0e4d3a]"
                     />
                     <span className="text-sm text-gray-800">{AUDIENCE_LABELS[type]}</span>
                   </label>
                 ))}
+                {audienceType === "by_tag" && (
+                  <div className="mt-1 mb-2">
+                    <p className="text-xs text-gray-500 mb-1.5">Select a tag</p>
+                    {allTags.length === 0 ? (
+                      <p className="text-sm text-gray-400">No tags available. Create tags in Settings → Tags first.</p>
+                    ) : (
+                      <select
+                        value={selectedTagId ?? ""}
+                        onChange={(e) => setSelectedTagId(e.target.value ? Number(e.target.value) : null)}
+                        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0e4d3a]/30"
+                      >
+                        <option value="">— choose a tag —</option>
+                        {allTags.map((t) => (
+                          <option key={t.id} value={t.id}>{t.name}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                )}
               </div>
 
               {bodyVars.length > 0 && (
@@ -207,7 +233,11 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Audience</span>
-                  <span className="font-medium text-gray-900">{AUDIENCE_LABELS[audienceType]}</span>
+                  <span className="font-medium text-gray-900">
+                    {audienceType === "by_tag"
+                      ? `Tag: ${allTags.find((t) => t.id === selectedTagId)?.name ?? "—"}`
+                      : AUDIENCE_LABELS[audienceType]}
+                  </span>
                 </div>
                 {bodyVars.length > 0 && (
                   <div>
@@ -256,7 +286,7 @@ export default function BroadcastWizard({ onClose, onCreated }: Props) {
           {step < 3 ? (
             <button
               onClick={() => setStep((s) => (s + 1) as Step)}
-              disabled={step === 1 && !selectedTemplate}
+              disabled={(step === 1 && !selectedTemplate) || (step === 2 && audienceType === "by_tag" && !selectedTagId)}
               className="px-4 py-2 rounded-lg bg-[#0e4d3a] text-white text-sm font-medium hover:bg-[#0d4234] disabled:opacity-40"
             >
               Next

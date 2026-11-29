@@ -5,12 +5,13 @@
 import { apiCall } from "@/lib/api/auth";
 
 export type BroadcastStatus = "draft" | "sending" | "paused" | "done" | "failed";
-export type AudienceType = "all_leads" | "all_contacts";
+export type AudienceType = "all_leads" | "all_contacts" | "by_tag";
 export type RecipientStatus = "queued" | "sent" | "delivered" | "read" | "failed";
 
 export const AUDIENCE_LABELS: Record<AudienceType, string> = {
   all_leads: "All leads with a phone number",
   all_contacts: "All contacts with a phone number",
+  by_tag: "By tag",
 };
 
 export type Broadcast = {
@@ -58,6 +59,7 @@ export type BroadcastCreateInput = {
   template_id: number;
   params?: Record<string, string> | null;
   audience_type: AudienceType;
+  tag_id?: number | null;
 };
 
 export const listBroadcasts = (token: string, page = 1, pageSize = 20): Promise<BroadcastListResponse> =>
