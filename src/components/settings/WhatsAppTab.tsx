@@ -14,11 +14,12 @@
  * r to view, u to save, test, subscribe and rotate the verify token, d to disconnect.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { canDo } from "@/lib/shared/roles";
 import {
   disconnectWhatsApp,
+  embeddedSignupConnect,
   getWhatsAppConfig,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
@@ -68,6 +69,22 @@ function formatWhen(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 }
 
+const META_APP_ID = process.env.NEXT_PUBLIC_META_APP_ID ?? "";
+const META_ES_CONFIG_ID = process.env.NEXT_PUBLIC_META_ES_CONFIG_ID ?? "";
+
+declare global {
+  interface Window {
+    FB: {
+      init(opts: { appId: string; cookie: boolean; xfbml: boolean; version: string }): void;
+      login(
+        callback: (response: { authResponse: { code: string } | null }) => void,
+        opts: { config_id: string; response_type: string; override_default_response_type: boolean },
+      ): void;
+    };
+    fbAsyncInit?: () => void;
+  }
+}
+
 export default function WhatsAppTab() {
   const { token, user } = useAuth();
   const canEdit = canDo(user, "whatsapp_settings", "u");
@@ -76,9 +93,10 @@ export default function WhatsAppTab() {
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft>(draftFrom(null));
-  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "es">("");
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const fbSdkLoaded = useRef(false);
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view WhatsApp settings."); return; }
@@ -163,7 +181,58 @@ export default function WhatsAppTab() {
     setNotice({ text: "WhatsApp disconnected and the saved credentials deleted.", tone: "ok" });
   }, "WhatsApp could not be disconnected.");
 
+  function loadFbSdk(onReady: () => void) {
+    if (typeof window === "undefined") return;
+    if (fbSdkLoaded.current && window.FB) { onReady(); return; }
+    window.fbAsyncInit = () => {
+      window.FB.init({ appId: META_APP_ID, cookie: true, xfbml: true, version: "v22.0" });
+      fbSdkLoaded.current = true;
+      onReady();
+    };
+    if (!document.getElementById("facebook-jssdk")) {
+      const script = document.createElement("script");
+      script.id = "facebook-jssdk";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+  }
+
+  function connectViaFacebook() {
+    if (!token || !META_APP_ID || !META_ES_CONFIG_ID) {
+      setNotice({ text: "Embedded Signup is not configured on this server (META_APP_ID / META_ES_CONFIG_ID missing).", tone: "error" });
+      return;
+    }
+    setBusy("es");
+    setNotice(null);
+    loadFbSdk(() => {
+      window.FB.login(
+        async (response) => {
+          const code = response?.authResponse?.code;
+          if (!code) {
+            setBusy("");
+            setNotice({ text: "Meta sign-in was cancelled or failed. Try again.", tone: "error" });
+            return;
+          }
+          try {
+            const saved = await embeddedSignupConnect(token, code);
+            setConfig(saved);
+            setDraft(draftFrom(saved));
+            setNotice({ text: "WhatsApp connected. Use Test connection to verify.", tone: "ok" });
+          } catch (caught) {
+            setNotice({ text: errorText(caught, "WhatsApp could not be connected."), tone: "error" });
+          } finally {
+            setBusy("");
+          }
+        },
+        { config_id: META_ES_CONFIG_ID, response_type: "code", override_default_response_type: true },
+      );
+    });
+  }
+
   const badge = STATUS_BADGE[config.status] ?? STATUS_BADGE.disconnected;
+  const esAvailable = !!(META_APP_ID && META_ES_CONFIG_ID);
 
   return (
     <div className="space-y-5">
@@ -179,6 +248,31 @@ export default function WhatsAppTab() {
         subtitle="Checked against Meta when you press Test connection."
         status={<span data-testid="wa-status" className={`rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}>{badge.label}</span>}
       >
+        {/* Embedded Signup v4 — quick-connect button */}
+        {canEdit && esAvailable && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              disabled={busy !== ""}
+              onClick={connectViaFacebook}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#1877F2] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166FE5] disabled:opacity-60"
+            >
+              {busy === "es" ? (
+                "Connecting…"
+              ) : (
+                <>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+                    <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.095 10.125 24v-8.437H7.078v-3.49h3.047V9.414c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.513c-1.491 0-1.956.93-1.956 1.885v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.095 24 18.1 24 12.073z"/>
+                  </svg>
+                  Connect with Facebook
+                </>
+              )}
+            </button>
+            {!config.configured && (
+              <span className="text-xs text-[#8A8F9C]">or fill in the credentials manually below</span>
+            )}
+          </div>
+        )}
         {config.configured ? (
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-[#8A8F9C]">Number</dt><dd className="font-semibold text-[#1A1C21]">{config.display_phone_number ?? "—"}</dd></div>
@@ -187,7 +281,7 @@ export default function WhatsAppTab() {
             <div><dt className="text-xs text-[#8A8F9C]">Last checked</dt><dd className="font-semibold text-[#1A1C21]">{formatWhen(config.last_checked_at)}</dd></div>
           </dl>
         ) : (
-          <p className="text-sm text-[#5B5F6B]">Enter your WhatsApp Business details below and save to connect.</p>
+          !esAvailable && <p className="text-sm text-[#5B5F6B]">Enter your WhatsApp Business details below and save to connect.</p>
         )}
         {config.last_error && config.status === "error" && (
           <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{config.last_error}</p>
@@ -213,6 +307,22 @@ export default function WhatsAppTab() {
         )}
       </Panel>
 
+      {esAvailable && (
+        <p className="text-xs text-[#8A8F9C]">
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById("wa-manual-credentials");
+              if (el) (el as HTMLDetailsElement).open = !(el as HTMLDetailsElement).open;
+            }}
+            className="font-semibold text-[#0E4D3A] hover:underline"
+          >
+            Advanced: enter credentials manually
+          </button>
+        </p>
+      )}
+      <details id="wa-manual-credentials" {...(esAvailable ? {} : { open: true })}>
+        {esAvailable && <summary className="sr-only">Manual credentials</summary>}
       <Panel title="Credentials" subtitle="From the Meta developer console and Business Manager. Secrets are stored encrypted and are never shown again.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -267,6 +377,7 @@ export default function WhatsAppTab() {
           )}
         </form>
       </Panel>
+      </details>
 
       <Panel title="Webhook" subtitle="In the Meta app: WhatsApp → Configuration → Webhook. Subscribe to messages and message_template_status_update.">
         {config.configured && config.verify_token ? (

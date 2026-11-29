@@ -71,3 +71,7 @@ export const rotateWhatsAppVerifyToken = (token: string): Promise<WhatsAppConfig
 /** DELETE /whatsapp/config — disconnects and deletes the stored credentials. */
 export const disconnectWhatsApp = (token: string): Promise<void> =>
   apiCall<void>(token, "DELETE", "/whatsapp/config");
+
+/** POST /whatsapp/config/embedded-signup — exchange a Meta ES v4 authorization code for credentials. */
+export const embeddedSignupConnect = (token: string, code: string): Promise<WhatsAppConfig> =>
+  apiCall<WhatsAppConfig>(token, "POST", "/whatsapp/config/embedded-signup", { code }, 30_000);
