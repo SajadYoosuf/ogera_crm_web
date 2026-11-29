@@ -46,6 +46,7 @@ export type ApiMessage = {
   media_mime: string | null;
   media_filename: string | null;
   has_media: boolean;
+  media_url: string | null;
   sent_by: number | null;
   status: string;
   is_read: boolean;

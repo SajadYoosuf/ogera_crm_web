@@ -20,7 +20,7 @@ import { format } from "date-fns";
 import { ReplyQuote } from "./reply-quote";
 import { MessageReactions } from "./message-reactions";
 import { LinkifyText } from "./linkify-text";
-import { MediaUnavailable } from "./message-media";
+import { MediaDisplay } from "./message-media";
 import { useTranslations, type Translator } from "./i18n";
 
 /**
@@ -93,13 +93,27 @@ function MessageContent({
     case "audio":
       return (
         <div>
-          <MediaUnavailable label={t(message.content_type === "image" ? "photo" : message.content_type)} t={t} />
+          <MediaDisplay
+            url={message.media_url}
+            contentType={message.content_type}
+            filename={message.media_filename}
+            label={t(message.content_type === "image" ? "photo" : message.content_type)}
+            t={t}
+          />
           {message.content_text && text(message.content_text, "mt-1 whitespace-pre-wrap break-words text-sm")}
         </div>
       );
 
     case "document":
-      return <MediaUnavailable label={message.content_text || t("document")} t={t} />;
+      return (
+        <MediaDisplay
+          url={message.media_url}
+          contentType="document"
+          filename={message.media_filename}
+          label={message.content_text || t("document")}
+          t={t}
+        />
+      );
 
     case "template":
       // Templates are almost always outbound, where the bubble fill IS

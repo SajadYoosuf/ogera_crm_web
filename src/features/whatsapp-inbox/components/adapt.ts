@@ -40,6 +40,8 @@ export function toMessage(row: ApiMessage): Message {
     content_type: row.content_type,
     content_text: row.body,
     template_name: row.template_name,
+    media_url: row.media_url,
+    media_filename: row.media_filename,
     status,
     created_at: utc(row.created_at),
     error_title: failed ? (row.error_message ?? (row.error_code ? `Error ${row.error_code}` : null)) : null,

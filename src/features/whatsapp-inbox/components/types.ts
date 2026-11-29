@@ -42,6 +42,10 @@ export type Message = {
   content_type: string;
   content_text: string | null;
   template_name: string | null;
+  /** Public URL of the cached media file; null until Phase 5 caching completes. */
+  media_url: string | null;
+  /** Original filename from Meta (documents). */
+  media_filename: string | null;
   status: MessageStatus;
   created_at: string;
   error_title: string | null;

@@ -21,7 +21,7 @@ const apiConv = (over: Partial<ApiConversation> = {}): ApiConversation => ({
 
 const apiMsg = (over: Partial<ApiMessage> = {}): ApiMessage => ({
   id: 1, conversation_id: 1, lead_id: 5, direction: "in", wamid: "wamid.1", content_type: "text", body: "Hi",
-  template_name: null, media_mime: null, media_filename: null, has_media: false, sent_by: null, status: "received",
+  template_name: null, media_mime: null, media_filename: null, has_media: false, media_url: null, sent_by: null, status: "received",
   is_read: false, error_code: null, error_message: null, created_at: "2026-11-24T05:00:00", sent_at: null,
   delivered_at: null, read_at: null, reply_to: null, reactions: [], ...over,
 });
