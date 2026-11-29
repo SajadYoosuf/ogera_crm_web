@@ -32,6 +32,7 @@ export default function LeadInfoPanel({
 
   const [lead, setLead] = useState<Lead | null>(null);
   const [error, setError] = useState("");
+  const [gone, setGone] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState("");
 
@@ -41,7 +42,13 @@ export default function LeadInfoPanel({
       const row = await getLead(token, leadId);
       setLead(row);
       setError("");
+      setGone(false);
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 404) {
+        setLead(null);
+        setGone(true);
+        return;
+      }
       setError(caught instanceof ApiError ? caught.message : "Could not load lead details.");
     }
   }, [token, leadId]);
@@ -69,6 +76,14 @@ export default function LeadInfoPanel({
     }
   }
 
+  if (gone) {
+    return (
+      <div role="status" className="space-y-2 p-4">
+        <p className="text-sm font-semibold text-[#1A1C21]">This lead is no longer available.</p>
+        <p className="text-sm text-[#6B7080]">It was deleted. The messages in this conversation are still kept.</p>
+      </div>
+    );
+  }
   if (error) {
     return (
       <div role="alert" className="p-4 text-sm text-red-600">
