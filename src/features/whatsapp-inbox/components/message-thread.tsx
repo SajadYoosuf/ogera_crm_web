@@ -60,6 +60,8 @@ interface MessageThreadProps {
   onToggleContactPanel?: () => void;
   /** The composer under the messages. */
   footer?: ReactNode;
+  onReply?: (msg: Message) => void;
+  onReact?: (msg: Message, emoji: string) => void;
 }
 
 function formatDateSeparator(dateStr: string, t: Translator): string {
@@ -130,6 +132,8 @@ export function MessageThread({
   contactPanelOpen,
   onToggleContactPanel,
   footer,
+  onReply,
+  onReact,
 }: MessageThreadProps) {
   const t = useTranslations("messageThread");
   const tTimer = useTranslations("sessionTimer");
@@ -422,7 +426,7 @@ export function MessageThread({
                 {/* Messages */}
                 <div className="space-y-2">
                   {group.messages.map((msg) => (
-                    <MessageActions key={msg.id} message={msg}>
+                    <MessageActions key={msg.id} message={msg} onReply={onReply} onReact={onReact}>
                       <MessageBubble
                         message={msg}
                         reply={

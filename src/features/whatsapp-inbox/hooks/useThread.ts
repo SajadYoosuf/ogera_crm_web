@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { listMessages, sendMessage } from "../api";
+import { listMessages, sendMessage, sendReaction as apiSendReaction } from "../api";
 import { toMessage } from "../components/adapt";
 import type { Message } from "../components/types";
 
@@ -73,5 +73,11 @@ export function useThread(conversationId: string) {
     setMessages((current) => merge(current, [toMessage(sent)]));
   }, [token, conversationId]);
 
-  return { messages, loading, error, hasOlder: hasOlder === true, loadingOlder, reload: load, loadOlder, send };
+  const sendReaction = useCallback(async (wamid: string, emoji: string) => {
+    if (!token) return;
+    await apiSendReaction(token, conversationId, wamid, emoji);
+    await load();
+  }, [token, conversationId, load]);
+
+  return { messages, loading, error, hasOlder: hasOlder === true, loadingOlder, reload: load, loadOlder, send, sendReaction };
 }

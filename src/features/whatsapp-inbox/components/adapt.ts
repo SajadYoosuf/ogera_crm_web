@@ -35,6 +35,7 @@ export function toMessage(row: ApiMessage): Message {
   return {
     id: String(row.id),
     conversation_id: String(row.conversation_id),
+    wamid: row.wamid,
     sender_type: inbound ? "customer" : "agent",
     content_type: row.content_type,
     content_text: row.body,

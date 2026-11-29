@@ -1,15 +1,17 @@
 "use client";
 
 // Copied from wacrm src/components/inbox/message-actions.tsx and lib/inbox/context-menu.ts
-// (MIT, © 2026 Arnas Donauskas). See THIRD_PARTY_NOTICES.md. Changed: only "Copy text" for now; reply
-// and react are plan Phase 4. This component also owns each message row's alignment and 75% width cap.
+// (MIT, © 2026 Arnas Donauskas). See THIRD_PARTY_NOTICES.md. Changed: Reply and emoji reactions
+// added in Phase 4; this component also owns each message row's alignment and 75% width cap.
 
 import { useRef, useState, type ReactNode } from "react";
-import { Copy } from "lucide-react";
+import { Copy, CornerUpLeft } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/features/whatsapp/ui/utils";
 import type { Message } from "./types";
 import { useTranslations } from "./i18n";
+
+const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"] as const;
 
 function shouldOpenTouchToolbar({ pointerType, coarsePointer, onLink }: { pointerType: string | null; coarsePointer: boolean; onLink: boolean }) {
   if (onLink) return false;
@@ -17,7 +19,17 @@ function shouldOpenTouchToolbar({ pointerType, coarsePointer, onLink }: { pointe
   return coarsePointer;
 }
 
-export function MessageActions({ message, children }: { message: Message; children: ReactNode }) {
+export function MessageActions({
+  message,
+  children,
+  onReply,
+  onReact,
+}: {
+  message: Message;
+  children: ReactNode;
+  onReply?: (msg: Message) => void;
+  onReact?: (msg: Message, emoji: string) => void;
+}) {
   const t = useTranslations("actions");
 
   // Touch devices have no hover. Long-press fires `contextmenu`; we capture
@@ -55,6 +67,16 @@ export function MessageActions({ message, children }: { message: Message; childr
     setTouchOpen(false);
   };
 
+  const handleReply = () => {
+    onReply?.(message);
+    setTouchOpen(false);
+  };
+
+  const handleReact = (emoji: string) => {
+    onReact?.(message, emoji);
+    setTouchOpen(false);
+  };
+
   // Row alignment lives here (not in MessageBubble) so the `group/actions`
   // hover region matches the bubble's content width — hovering empty space
   // in the row no longer reveals the toolbar.
@@ -86,6 +108,34 @@ export function MessageActions({ message, children }: { message: Message; childr
             isAgent ? "right-3" : "left-3",
           )}
         >
+          {/* Emoji reactions — only when the message has a wamid Meta can target */}
+          {message.wamid && onReact && EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => handleReact(emoji)}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-sm leading-none hover:bg-muted"
+              aria-label={t("reactWith").replace("{emoji}", emoji)}
+            >
+              {emoji}
+            </button>
+          ))}
+          {/* Visual separator between emoji buttons and action buttons */}
+          {message.wamid && onReact && (
+            <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+          )}
+          {/* Reply */}
+          {onReply && (
+            <button
+              type="button"
+              onClick={handleReply}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
+              aria-label={t("reply")}
+            >
+              <CornerUpLeft className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {/* Copy text */}
           <button
             type="button"
             onClick={handleCopy}

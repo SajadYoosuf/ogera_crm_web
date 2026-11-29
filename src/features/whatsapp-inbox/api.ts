@@ -83,8 +83,11 @@ export const listMessages = (token: string, id: string, beforeId?: string): Prom
 export const sendMessage = (
   token: string,
   id: string,
-  body: { message?: string; template_name?: string; template_params?: string[] },
+  body: { message?: string; template_name?: string; template_params?: string[]; reply_to_wamid?: string },
 ): Promise<ApiMessage> => apiCall<ApiMessage>(token, "POST", `/whatsapp/conversations/${id}/messages`, body);
+
+export const sendReaction = (token: string, conversationId: string, wamid: string, emoji: string): Promise<{ ok: boolean }> =>
+  apiCall<{ ok: boolean }>(token, "POST", `/whatsapp/conversations/${conversationId}/messages/${encodeURIComponent(wamid)}/react`, { emoji });
 
 export const markRead = (token: string, id: string): Promise<{ ok: boolean }> =>
   apiCall<{ ok: boolean }>(token, "POST", `/whatsapp/conversations/${id}/read`);

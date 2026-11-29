@@ -36,6 +36,8 @@ export type MessageReaction = {
 export type Message = {
   id: string;
   conversation_id: string;
+  /** The Meta message id — required for reactions and reply-to. Null for messages saved before wamid tracking. */
+  wamid: string | null;
   sender_type: "customer" | "agent";
   content_type: string;
   content_text: string | null;

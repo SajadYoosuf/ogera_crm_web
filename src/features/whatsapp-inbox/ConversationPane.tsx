@@ -5,7 +5,7 @@
  * Mount it with key={conversation.id} so switching conversation resets its state.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
@@ -15,7 +15,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { INBOX_UNREAD_EVENT, assignThread, markRead, setConversationStatus } from "./api";
 import { toConversation } from "./components/adapt";
 import { MessageThread } from "./components/message-thread";
-import type { Conversation, ConversationStatus } from "./components/types";
+import type { Conversation, ConversationStatus, Message } from "./components/types";
 import { useThread } from "./hooks/useThread";
 import ReplyBox from "./ReplyBox";
 
@@ -97,6 +97,19 @@ export default function ConversationPane({
   }, []);
   const windowOpen = !!conversation.last_inbound_at && Date.parse(conversation.last_inbound_at) + WINDOW_MS > now;
 
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const handleReply = useCallback((msg: Message) => setReplyTo(msg), []);
+  const handleClearReply = useCallback(() => setReplyTo(null), []);
+  const handleReact = useCallback(
+    (msg: Message, emoji: string) => {
+      if (!msg.wamid) return;
+      void thread.sendReaction(msg.wamid, emoji).catch((err: unknown) => {
+        toast.error(err instanceof ApiError ? err.message : "Reaction failed.");
+      });
+    },
+    [thread],
+  );
+
   return (
     <MessageThread
       conversation={conversation}
@@ -114,9 +127,13 @@ export default function ConversationPane({
       onRefresh={() => { void thread.reload(); onReload(); }}
       contactPanelOpen={contactPanelOpen}
       onToggleContactPanel={onToggleContactPanel}
+      onReply={handleReply}
+      onReact={handleReact}
       footer={
         <ReplyBox
           windowOpen={windowOpen}
+          replyTo={replyTo}
+          onClearReply={handleClearReply}
           onSend={async (body) => {
             await thread.send(body);
             onReload();
