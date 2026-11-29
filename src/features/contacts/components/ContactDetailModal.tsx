@@ -18,6 +18,7 @@ import { KIND_LABELS, type Contact } from "@/features/contacts/utils";
 import { canDo, isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/components/FollowupCard";
+import TagPicker from "@/features/tags/components/TagPicker";
 import ContactActivityLogModal from "./ContactActivityLogModal";
 import ContactFollowupModal from "./ContactFollowupModal";
 import VerifiedBadge from "./VerifiedBadge";
@@ -157,8 +158,12 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
           {listsError && <p className="px-6 pt-4 text-sm text-red-500">{listsError}</p>}
 
           {tab === "details" && (
-            <div className="px-6 py-5">
+            <div className="px-6 py-5 space-y-5">
               <ContactDetails contact={contact} />
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Tags</p>
+                <TagPicker entityType="contact" entityId={contact.id} />
+              </div>
             </div>
           )}
 
