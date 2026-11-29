@@ -23,10 +23,9 @@ src/features/contacts/
     ContactExportModal        ← modal to filter and download an Excel export
     ContactImportModal        ← 3-step modal: file upload → column map → results
     ContactRowMenu            ← per-row action menu (edit, delete, assign)
-    ContactsFilterMenu        ← filter panel (by source, type, district, assigned, verified)
+    ContactsFilterMenu        ← filter panel (by source, type, district, assigned)
     ContactsMoreMenu          ← "More" button menu (import, export, bulk assign)
     ContactsSortMenu          ← sort panel (by name, date, etc.)
-    VerifiedBadge             ← small badge shown on verified contacts
 
   hooks/
     useContactEditor.ts       ← state + logic for create/edit contact form
@@ -48,12 +47,12 @@ The page has three main areas:
 - "Add Contact" primary button
 
 **Filter + sort row**
-- Quick filter chips (contact type, verified status)
+- Quick filter chips (contact type)
 - Filter icon → opens `ContactsFilterMenu`
 - Sort icon → opens `ContactsSortMenu`
 
 **Contacts table**
-- Columns: Name, Phone, Type, Source, District, Assigned To, Verified, Actions
+- Columns: Name, Phone, Type, Source, District, Assigned To, Actions
 - Infinite scroll or pagination via `useContactsList`
 - Each row has a `ContactRowMenu` for quick actions
 
@@ -97,7 +96,6 @@ A side panel or dropdown showing filter options:
 - Lead source (dropdown populated from `useContactLookups`)
 - Assigned to (employee dropdown)
 - District (text input)
-- Verified / Unverified toggle
 
 Applying filters calls `setFilters()` from `useContactsList`, which re-fetches the list.
 
@@ -113,9 +111,6 @@ The `⋮` action menu on each row. Options:
 - View profile
 - Delete — soft delete with confirmation
 
-### `VerifiedBadge`
-
-Shows a green checkmark badge on verified contacts. No logic — just a display component.
 
 ---
 

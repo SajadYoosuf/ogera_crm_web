@@ -37,7 +37,7 @@ async function triggerDeleteContact(page: Page, contactName: string) {
 const makeContact = (overrides: Partial<MockContact> & Pick<MockContact, "id" | "contact_type" | "name" | "phone">): MockContact => ({
   district: "Kozhikode", address: null, profession_type: null,
   lead_stage: null, lead_source: null, assigned_to: { id: 4, name: "Sam Sales" },
-  created_by: null, created_at: "2026-10-01T09:00:00", is_verified: false, missing_fields: [],
+  created_by: null, created_at: "2026-10-01T09:00:00",
   ...overrides,
 });
 
@@ -177,7 +177,7 @@ test.describe("add contact modal — dealer email validation", () => {
 test.describe("contacts list — edit contact", () => {
   const PARTNER = makeContact({
     id: 10, contact_type: "partner", name: "Rajan Engineer", phone: "+919100000001",
-    profession_type: "engineer", is_verified: true, missing_fields: [],
+    profession_type: "engineer",
   });
 
   test("clicking a contact opens the edit modal pre-filled with the contact's name", async ({ page }) => {

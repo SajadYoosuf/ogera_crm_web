@@ -51,8 +51,6 @@ const seedContacts = Array.from({ length: 12 }, (_, i) => ({
   assigned_to: { id: 4, name: "Sam Sales" },
   created_by: { id: 1, name: "Ada Admin" },
   created_at: "2026-09-30T08:40:00",
-  is_verified: i % 2 === 0,
-  missing_fields: i % 2 === 0 ? [] : ["address", "location", "house_stage"],
 }));
 
 async function stubBackends(page: Page) {

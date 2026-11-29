@@ -1,7 +1,7 @@
 import type { ApiContact, ApiContactType, PartnerTypeOption } from "@/features/contacts/api/contacts";
 
-export type Filters = { type: string; partnerType: string; source: string; district: string; assignedTo: string; createdBy: string; verified: string };
-export const NO_FILTERS: Filters = { type: "", partnerType: "", source: "", district: "", assignedTo: "", createdBy: "", verified: "" };
+export type Filters = { type: string; partnerType: string; source: string; district: string; assignedTo: string; createdBy: string };
+export const NO_FILTERS: Filters = { type: "", partnerType: "", source: "", district: "", assignedTo: "", createdBy: "" };
 export const PAGE_SIZE = 10;
 export const KIND_LABELS: Record<string, string> = { consumer: "Consumer", partner: "Partner", dealer: "Dealer" };
 export const TYPE_TABS = [{ value: "", label: "All Contacts" }, { value: "consumer", label: "Consumer" }, { value: "partner", label: "Partner" }, { value: "dealer", label: "Dealer" }];
@@ -31,7 +31,6 @@ export interface Contact {
   branch?: string; address?: string; district?: string; assignedTo?: string; assignedToId?: number;
   /** Name of the employee who created the contact. */
   createdBy?: string; createdByBranch?: string; createdAt: string;
-  isVerified: boolean; missingFields: string[];
 }
 export interface ContactForm {
   name: string; phone: string; contactType: ApiContactType; source: ContactSource;
@@ -63,13 +62,7 @@ export const fromApi = (contact: ApiContact): Contact => ({
   createdBy: contact.created_by?.name ?? undefined,
   createdByBranch: contact.created_by_branch ?? undefined,
   createdAt: contact.created_at,
-  isVerified: contact.is_verified, missingFields: contact.missing_fields ?? [],
 });
-export const FIELD_LABELS: Record<string, string> = {
-  name: "Name", phone: "Phone number", district: "District", address: "Address", lead_source: "Lead source",
-  location: "GPS location", created_by: "Added by", house_stage: "House stage", work_area: "Work area",
-  interested_product: "Interested product",
-};
 export const displayLocation = (contact: Contact) => contact.address || contact.district || "Location not added";
 export const toForm = (contact: Contact): ContactForm => ({
   name: contact.name, phone: contact.phone, contactType: contact.kind, source: contact.source ?? "",

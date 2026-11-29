@@ -25,9 +25,6 @@ export type ApiContact = {
   /** Creator's employee branch, e.g. "malappuram"; null when unknown. */
   created_by_branch: string | null;
   created_at: string;
-  /** Computed by the backend: false while any required detail is pending. */
-  is_verified: boolean;
-  missing_fields: string[];
 };
 
 export type ContactList = { items: ApiContact[]; total: number; skip: number; limit: number };
@@ -35,7 +32,7 @@ export type ContactList = { items: ApiContact[]; total: number; skip: number; li
 /** GET /contacts — one page. */
 export type ContactSort = "newest" | "oldest" | "name_asc" | "name_desc";
 
-export async function listContacts(accessToken: string, params: { skip?: number; limit?: number; sort?: ContactSort; contact_type?: ApiContactType; partner_type?: string; search?: string; lead_source_id?: number; district?: string; assigned_to?: number; created_by?: number; verified?: boolean; created_from?: string; created_to?: string } = {}) {
+export async function listContacts(accessToken: string, params: { skip?: number; limit?: number; sort?: ContactSort; contact_type?: ApiContactType; partner_type?: string; search?: string; lead_source_id?: number; district?: string; assigned_to?: number; created_by?: number; created_from?: string; created_to?: string } = {}) {
   const query = new URLSearchParams({ skip: String(params.skip ?? 0), limit: String(params.limit ?? 10) });
   if (params.sort) query.set("sort", params.sort);
   if (params.contact_type) query.set("contact_type", params.contact_type);
@@ -45,7 +42,6 @@ export async function listContacts(accessToken: string, params: { skip?: number;
   if (params.district) query.set("district", params.district);
   if (params.assigned_to !== undefined) query.set("assigned_to", String(params.assigned_to));
   if (params.created_by !== undefined) query.set("created_by", String(params.created_by));
-  if (params.verified !== undefined) query.set("verified", String(params.verified));
   if (params.created_from) query.set("created_from", params.created_from);
   if (params.created_to) query.set("created_to", params.created_to);
   const label = `[contacts api] GET /contacts?${query}`;

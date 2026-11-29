@@ -35,7 +35,6 @@ export function useContactsList() {
         district: filters.district || undefined,
         assigned_to: filters.assignedTo ? Number(filters.assignedTo) : undefined,
         created_by: filters.createdBy ? Number(filters.createdBy) : undefined,
-        verified: filters.verified ? filters.verified === "verified" : undefined,
         search: submittedSearch || undefined,
       });
       setContacts(result.items.map(fromApi)); setTotal(result.total);

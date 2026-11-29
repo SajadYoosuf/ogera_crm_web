@@ -21,7 +21,6 @@ import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/compon
 import TagPicker from "@/features/tags/components/TagPicker";
 import ContactActivityLogModal from "./ContactActivityLogModal";
 import ContactFollowupModal from "./ContactFollowupModal";
-import VerifiedBadge from "./VerifiedBadge";
 import { SpinnerRow } from "@/components/Spinner";
 
 type Tab = "details" | "activity" | "followups";
@@ -113,7 +112,6 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
               </span>
               <span className="tabular-nums">{contact.phone}</span>
               {contact.branch && <span className="capitalize">{contact.branch}</span>}
-              <VerifiedBadge contact={contact} />
             </div>
           </div>
 
@@ -251,10 +249,6 @@ function ContactDetails({ contact }: { contact: Contact }) {
       <DetailRow label="Assigned to" value={contact.assignedTo} />
       <DetailRow label="Created by" value={contact.createdBy} />
       <DetailRow label="Added" value={formatDateTime(contact.createdAt)} />
-      <DetailRow label="Verified" value={contact.isVerified ? "Yes" : "No"} />
-      {contact.missingFields.length > 0 && (
-        <DetailRow label="Missing" value={contact.missingFields.join(", ")} />
-      )}
     </dl>
   );
 }

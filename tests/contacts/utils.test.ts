@@ -5,8 +5,7 @@ import type { Contact } from "@/features/contacts/utils";
 const baseContact = (overrides: Partial<Contact> = {}): Contact => ({
   id: 1, kind: "consumer", name: "Test Contact", phone: "+919000000001",
   source: "Meta", address: undefined, district: "Kozhikode",
-  assignedTo: "Sam Sales", assignedToId: 4, createdAt: "2026-10-01T09:00:00",
-  isVerified: true, missingFields: [], ...overrides,
+  assignedTo: "Sam Sales", assignedToId: 4, createdAt: "2026-10-01T09:00:00", ...overrides,
 });
 
 describe("blankContact", () => {

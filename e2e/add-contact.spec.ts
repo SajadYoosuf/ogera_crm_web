@@ -49,7 +49,7 @@ test.describe("add contact modal — type tabs", () => {
         id: 50, contact_type: "partner", name: "Rajan Engineer", phone: "+919100000001",
         district: "Kozhikode", address: null, profession_type: "engineer",
         lead_stage: null, lead_source: null, assigned_to: { id: 4, name: "Sam Sales" },
-        created_by: null, created_at: "2026-10-01T09:00:00", is_verified: true, missing_fields: [],
+        created_by: null, created_at: "2026-10-01T09:00:00",
       }],
     });
     await page.goto("/contacts");

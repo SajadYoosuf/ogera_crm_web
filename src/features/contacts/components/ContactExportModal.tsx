@@ -35,7 +35,7 @@ export default function ContactExportModal({ initial, extraFilterCount, leadSour
     let cancelled = false;
     listContacts(token, {
       limit: 1, contact_type: filters.contact_type, partner_type: filters.partner_type, search: filters.search, lead_source_id: filters.lead_source_id,
-      district: filters.district, assigned_to: filters.assigned_to, created_by: filters.created_by, verified: filters.verified,
+      district: filters.district, assigned_to: filters.assigned_to, created_by: filters.created_by,
       created_from: filters.created_from, created_to: filters.created_to,
     }).then((result) => { if (!cancelled) setCounted({ key: filterKey, total: result.total }); })
       .catch(() => { if (!cancelled) setCounted({ key: filterKey, total: null }); });
