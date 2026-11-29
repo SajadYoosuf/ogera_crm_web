@@ -7,8 +7,11 @@
  * outside that window the textarea is disabled and only templates can be sent.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api/auth";
+import { useAuth } from "@/context/AuthContext";
+import { listQuickReplies, type ApiQuickReply } from "./api";
+import { QuickReplyPicker } from "./components/QuickReplyPicker";
 import { ReplyQuote } from "./components/reply-quote";
 import type { Message } from "./components/types";
 
@@ -32,18 +35,39 @@ export default function ReplyBox({
   replyTo?: Message | null;
   onClearReply?: () => void;
 }) {
+  const { token } = useAuth();
   const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
   const [template, setTemplate] = useState("");
   const [params, setParams] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [quickReplies, setQuickReplies] = useState<ApiQuickReply[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerFilter, setPickerFilter] = useState("");
+  const repliesLoadedRef = useRef(false);
 
   const textDisabled = mode === "text" && !windowOpen;
   const canSend =
     !sending &&
     !textDisabled &&
     (mode === "text" ? text.trim().length > 0 : template.trim().length > 0);
+
+  function handleTextChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    const val = e.target.value;
+    setText(val);
+    if (val.startsWith("/") && token) {
+      const filter = val.slice(1);
+      setPickerFilter(filter);
+      if (!repliesLoadedRef.current) {
+        repliesLoadedRef.current = true;
+        void listQuickReplies(token).then((r) => setQuickReplies(r.items)).catch(() => {});
+      }
+      setPickerOpen(true);
+    } else {
+      setPickerOpen(false);
+    }
+  }
 
   async function send() {
     if (!canSend) return;
@@ -116,19 +140,30 @@ export default function ReplyBox({
         ))}
       </div>
       {mode === "text" ? (
-        <textarea
-          aria-label="WhatsApp message"
-          rows={2}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={textDisabled}
-          placeholder={
-            textDisabled
-              ? "Reply window closed — use a Template"
-              : "Type a message"
-          }
-          className="w-full resize-none rounded-lg border border-[#DEE1E5] px-3 py-2 text-base sm:text-sm disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#9BA3AF]"
-        />
+        <div className="relative">
+          {pickerOpen && (
+            <QuickReplyPicker
+              replies={quickReplies}
+              filter={pickerFilter}
+              onPick={(qr) => { setText(qr.body); setPickerOpen(false); }}
+              onClose={() => setPickerOpen(false)}
+            />
+          )}
+          <textarea
+            aria-label="WhatsApp message"
+            rows={2}
+            value={text}
+            onChange={handleTextChange}
+            onKeyDown={(e) => { if (e.key === "Escape") setPickerOpen(false); }}
+            disabled={textDisabled}
+            placeholder={
+              textDisabled
+                ? "Reply window closed — use a Template"
+                : "Type a message, or / for quick replies"
+            }
+            className="w-full resize-none rounded-lg border border-[#DEE1E5] px-3 py-2 text-base sm:text-sm disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#9BA3AF]"
+          />
+        </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2">
           <input

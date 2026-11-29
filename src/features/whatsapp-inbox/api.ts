@@ -109,3 +109,31 @@ export const assignConversation = (token: string, leadId: number, employeeId: nu
 
 /** Fired after the user reads a conversation so the sidebar badge refreshes at once. */
 export const INBOX_UNREAD_EVENT = "ogera-wa-unread-change";
+
+export type ApiQuickReply = {
+  id: number;
+  title: string;
+  shortcut: string;
+  body: string;
+  created_by: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type ApiQuickReplyInput = {
+  title: string;
+  shortcut: string;
+  body: string;
+};
+
+export const listQuickReplies = (token: string): Promise<{ items: ApiQuickReply[] }> =>
+  apiCall<{ items: ApiQuickReply[] }>(token, "GET", "/whatsapp/quick-replies");
+
+export const createQuickReply = (token: string, body: ApiQuickReplyInput): Promise<ApiQuickReply> =>
+  apiCall<ApiQuickReply>(token, "POST", "/whatsapp/quick-replies", body);
+
+export const updateQuickReply = (token: string, id: number, body: ApiQuickReplyInput): Promise<ApiQuickReply> =>
+  apiCall<ApiQuickReply>(token, "PATCH", `/whatsapp/quick-replies/${id}`, body);
+
+export const deleteQuickReply = (token: string, id: number): Promise<void> =>
+  apiCall<void>(token, "DELETE", `/whatsapp/quick-replies/${id}`);

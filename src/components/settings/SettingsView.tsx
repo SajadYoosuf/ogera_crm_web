@@ -27,8 +27,9 @@ import LeadStatusesTab from "./LeadStatusesTab";
 import ContactFieldsTab from "./ContactFieldsTab";
 import PipelineStagesTab from "./PipelineStagesTab";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
+import QuickRepliesTab from "./QuickRepliesTab";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "followups" | "contact_fields" | "pipeline_stages";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "quick_replies" | "lead_statuses" | "followups" | "contact_fields" | "pipeline_stages";
 
 type SectionItem = {
   key: SettingsTabKey;
@@ -113,6 +114,18 @@ const SECTIONS: SectionItem[] = [
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
         <polyline points="14 2 14 8 20 8" />
         <path d="M8 13h8M8 17h5" />
+      </svg>
+    ),
+  },
+  {
+    key: "quick_replies",
+    label: "Quick Replies",
+    description: "Saved reply snippets (type / in chat)",
+    module: "whatsapp_settings",
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <path d="M8 10h8M8 14h5" />
       </svg>
     ),
   },
@@ -233,6 +246,7 @@ export default function SettingsView() {
           {current === "integrations" && <IntegrationsTab />}
           {current === "whatsapp" && <WhatsAppTab />}
           {current === "templates" && <TemplatesTab />}
+          {current === "quick_replies" && <QuickRepliesTab />}
           {current === "lead_statuses" && <LeadStatusesTab />}
           {current === "contact_fields" && <ContactFieldsTab />}
           {current === "pipeline_stages" && <PipelineStagesTab />}
