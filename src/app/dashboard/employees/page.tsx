@@ -36,6 +36,11 @@ const ROLE_STYLES: Record<string, string> = {
 const DEFAULT_ROLE_STYLE = "bg-[#F0F0F3] text-[#3A3E4A]";
 
 const PAGE_SIZE = 10;
+/** A timed-out list load is retried automatically this many times, with a growing delay (3s, 6s, 9s). */
+const MAX_TIMEOUT_RETRIES = 3;
+const TIMEOUT_RETRY_BASE_MS = 3000;
+/** Wait after the last keystroke before the list is filtered by search. */
+const SEARCH_DEBOUNCE_MS = 250;
 
 /**
  * Copies text to the clipboard. `navigator.clipboard` only exists in secure contexts (https or localhost),
@@ -455,7 +460,13 @@ function EmployeesContent() {
   const [roles, setRoles] = useState<RoleSummary[]>([]);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   // Filters and page start from the URL, so a refresh or a shared link keeps the same view.
+  // searchInput follows every keystroke; search (used for filtering and the URL) follows it after a short pause.
+  const [searchInput, setSearchInput] = useState(() => searchParams.get("q") ?? "");
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+  const [lookupError, setLookupError] = useState("");
+  const [timeoutRetries, setTimeoutRetries] = useState(0);
   // "" means no filter chosen; the dropdowns then show only their label.
   const [roleFilter, setRoleFilter] = useState(() => searchParams.get("role") ?? "");
   const [branchFilter, setBranchFilter] = useState(() => searchParams.get("branch") ?? "");
@@ -477,20 +488,36 @@ function EmployeesContent() {
     return { id: user.id, role: user.role };
   }, [user]);
 
-  const load = useCallback(async (reason: string) => {
+  const load = useCallback(async (reason: string, options: { background?: boolean } = {}) => {
     logEvent(`load triggered: ${reason}`, { path: window.location.pathname, online: navigator.onLine });
     const accessToken = token;
     if (!accessToken) { setState({ status: "error", error: { kind: "auth", message: "Sign in to view your team." } }); return; }
-    setState({ status: "loading" });
+    // A background refresh keeps the current list on screen instead of showing the skeleton again.
+    if (options.background) setIsRefreshing(true); else setState({ status: "loading" });
     try {
-      const [{ employees }, roleList, branchList] = await Promise.all([
+      // Employees are required. Roles and branches only feed the filters and forms, so one failing does not hide the list.
+      const [employeesOutcome, rolesOutcome, branchesOutcome] = await Promise.allSettled([
         listAllEmployees(accessToken), listRoles(accessToken), listBranches(accessToken),
       ]);
-      setRoles(roleList.items);
-      setBranches(branchList);
-      setState({ status: "ready", employees, syncedAt: new Date() });
+      if (rolesOutcome.status === "fulfilled") setRoles(rolesOutcome.value.items);
+      if (branchesOutcome.status === "fulfilled") setBranches(branchesOutcome.value);
+      setLookupError(rolesOutcome.status === "rejected" || branchesOutcome.status === "rejected"
+        ? "Some filters couldn't be loaded. Refresh the page to try again." : "");
+      if (employeesOutcome.status === "rejected") throw employeesOutcome.reason;
+      setState({ status: "ready", employees: employeesOutcome.value.employees, syncedAt: new Date() });
+      setRefreshError("");
+      setTimeoutRetries(0);
     } catch (error) {
-      setState({ status: "error", error: error instanceof ApiError ? error : new ApiError("unknown", "Something went wrong. Please try again.") });
+      const apiError = error instanceof ApiError ? error : new ApiError("unknown", "Something went wrong. Please try again.");
+      if (options.background) {
+        // Keep the rows already on screen and say the refresh failed.
+        setState((previous) => (previous.status === "ready" ? previous : { status: "error", error: apiError }));
+        setRefreshError(apiError.message);
+      } else {
+        setState({ status: "error", error: apiError });
+      }
+    } finally {
+      setIsRefreshing(false);
     }
   }, [token]);
 
@@ -507,6 +534,17 @@ function EmployeesContent() {
     return () => window.clearTimeout(timer);
   }, [isOnline, failedOffline, load]);
 
+  // A timed-out load is retried a few times with a growing delay. A manual "Try again" still works after that.
+  const timedOut = state.status === "error" && state.error.kind === "timeout";
+  useEffect(() => {
+    if (!timedOut || timeoutRetries >= MAX_TIMEOUT_RETRIES) return;
+    const timer = window.setTimeout(() => {
+      setTimeoutRetries((count) => count + 1);
+      void load("timeout retry");
+    }, TIMEOUT_RETRY_BASE_MS * (timeoutRetries + 1));
+    return () => window.clearTimeout(timer);
+  }, [timedOut, timeoutRetries, load]);
+
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 4000);
@@ -522,6 +560,13 @@ function EmployeesContent() {
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [exportOpen]);
+
+  // Filtering waits briefly after the last keystroke, so typing a word doesn't re-filter on every letter.
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => { setSearch(searchInput); setPage(1); }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
 
   // Keep the filters and page in the URL. replaceState (not router.push) so typing never adds history entries.
   useEffect(() => {
@@ -588,6 +633,7 @@ function EmployeesContent() {
   }, [employees, search, roleFilter, branchFilter]);
 
   const isReady = state.status === "ready";
+  const isSearching = searchInput.trim() !== search.trim();
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -595,11 +641,11 @@ function EmployeesContent() {
   const rangeEnd = Math.min(currentPage * PAGE_SIZE, filtered.length);
 
   function handleSaved(message: string) {
-    setEditor(null); setSelected(null); setToast(message); void load("employee saved");
+    setEditor(null); setSelected(null); setToast(message); void load("employee saved", { background: true });
   }
 
   function clearFilters() {
-    setSearch(""); setRoleFilter(""); setBranchFilter(""); setPage(1);
+    setSearchInput(""); setSearch(""); setRoleFilter(""); setBranchFilter(""); setPage(1);
   }
 
   async function confirmDelete() {
@@ -608,7 +654,7 @@ function EmployeesContent() {
     try {
       await deleteEmployee(token, deleteTarget.id);
       setToast(`${deleteTarget.name} was removed.`);
-      setDeleteTarget(null); setSelected(null); void load("employee deleted");
+      setDeleteTarget(null); setSelected(null); void load("employee deleted", { background: true });
     } catch (error) {
       if (error instanceof ApiError && error.kind === "invalid_credentials") { router.push("/"); return; }
       setDeleteError(error instanceof ApiError ? error.message : "Employee could not be deleted. Please try again.");
@@ -675,25 +721,43 @@ function EmployeesContent() {
           </p>
         )}
 
+        {isRefreshing && (
+          <p role="status" className="text-xs font-medium text-[#6B7080]">Updating the list…</p>
+        )}
+        {refreshError && (
+          <p role="alert" className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+            <Icon>{icons.alert}</Icon> Couldn&apos;t refresh the list. Showing the last loaded data. {refreshError}
+          </p>
+        )}
+        {lookupError && (
+          <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+            <Icon>{icons.alert}</Icon> {lookupError}
+          </p>
+        )}
+
         <section aria-label="Employee list" className="flex flex-col overflow-hidden rounded-[14px] border border-[#E7E7EA] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05),0_1px_3px_rgba(16,24,40,0.08)]">
           {/* Toolbar: search and the two filters */}
           <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative flex w-full items-center lg:w-auto">
+            <div className="flex w-full flex-col gap-1 lg:w-auto">
+            <div className="relative flex w-full items-center">
               <label className="sr-only" htmlFor="employee-search">Search employees</label>
               <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]">{icons.search}</Icon>
               <input
                 id="employee-search"
                 type="text"
-                value={search}
-                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
                 placeholder="Search by name or email…"
-                className={`h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:h-[38px] sm:text-sm lg:w-[260px] ${search ? "pr-11 sm:pr-9" : "pr-3"}`}
+                className={`h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:h-[38px] sm:text-sm lg:w-[260px] ${searchInput ? "pr-11 sm:pr-9" : "pr-3"}`}
               />
-              {search && (
-                <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Clear search" className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#8A8F9C] hover:text-[#1A1C21] sm:right-2 sm:h-auto sm:w-auto sm:p-1 ${FOCUS_RING}`}>
+              {searchInput && (
+                <button type="button" onClick={() => { setSearchInput(""); setSearch(""); setPage(1); }} aria-label="Clear search" className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#8A8F9C] hover:text-[#1A1C21] sm:right-2 sm:h-auto sm:w-auto sm:p-1 ${FOCUS_RING}`}>
                   <Icon className="h-3.5 w-3.5">{icons.close}</Icon>
                 </button>
               )}
+            </div>
+              {/* Own line between the search box and the filters. Space is reserved so the layout doesn't jump. */}
+              <span role="status" className={`px-1 text-xs text-[#6B7080] ${isSearching ? "" : "invisible"}`}>Searching…</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
