@@ -15,6 +15,7 @@ import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMen
 import ContactsSortMenu from "@/features/contacts/components/ContactsSortMenu";
 import ContactsBulkAssignModal from "@/features/contacts/components/BulkAssignModal";
 import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
+import ContactFieldInput from "@/features/contacts/components/ContactFieldInput";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
@@ -97,41 +98,20 @@ export default function ContactsView() {
 
   const INPUT_CLS ="h-[42px] w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-[14px] text-[#1A1C21] placeholder:text-[#B4B8C2] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)]";
 
-  // Renders one field from contact_field_definitions dynamically.
-  // field_type drives the input: "dropdown" → SelectField, "number" → number input, "text" → text input.
+  // One shared renderer for every contact_field_definitions field: boolean → Yes / No, dropdown, number, text.
   const renderProfileField = (field: ContactFieldDefinition) => {
     const formKey = toCamel(field.field_name) as keyof ContactForm;
     const label = field.field_label ?? field.field_name;
     const currentValue = String((editor?.values as unknown as Record<string, unknown>)?.[formKey] ?? "");
-    if (field.field_type === "dropdown") {
-      const opts = field.options ?? [];
-      return (
-        <SelectField
-          key={field.id}
-          label={label}
-          value={currentValue}
-          onChange={(value) => updateForm(formKey, value as ContactForm[typeof formKey])}
-          placeholder="Not recorded"
-          options={[
-            { value: "", label: "Not recorded" },
-            ...(currentValue && !opts.includes(currentValue) ? [{ value: currentValue, label: currentValue }] : []),
-            ...opts.map((o) => ({ value: o, label: o.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") })),
-          ]}
-        />
-      );
-    }
     return (
-      <div key={field.id} className="flex flex-col gap-1.5">
-        <label className="text-[13px] font-semibold text-[#3A3F46]">{label}</label>
-        <input
-          type={field.field_type === "number" ? "number" : "text"}
-          min={field.field_type === "number" ? "0" : undefined}
-          autoComplete="off"
-          value={currentValue}
-          onChange={(e) => updateForm(formKey, e.target.value as ContactForm[typeof formKey])}
-          className={INPUT_CLS}
-        />
-      </div>
+      <ContactFieldInput
+        key={field.id}
+        label={label}
+        kind={field.field_type}
+        value={currentValue}
+        options={field.options ?? []}
+        onChange={(value) => updateForm(formKey, value as ContactForm[typeof formKey])}
+      />
     );
   };
 

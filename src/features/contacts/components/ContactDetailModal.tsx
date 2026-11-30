@@ -29,6 +29,7 @@ import { deleteContactInteraction, listContactInteractions } from "@/features/co
 import type { Interaction } from "@/lib/api/interactions";
 import ContactPipelineBar from "@/features/contacts/components/ContactPipelineBar";
 import ContactTimeline from "@/features/contacts/components/ContactTimeline";
+import WhatsAppButton from "@/features/leads/components/WhatsAppButton";
 
 type Tab = "details" | "activity" | "followups";
 
@@ -66,7 +67,9 @@ export default function ContactDetailModal({ contact, employees = [], onClose, o
 function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
   const { token, user } = useAuth();
   const canEdit = canDo(user, "contacts", "u");
-  const canDelete = canDo(user, "contacts", "d");
+  // Delete is for head roles only (admin / manager), on top of the module permission.
+  const canDelete = isLeadHead(user) && canDo(user, "contacts", "d");
+  const telHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : null;
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
   const dialogRef = useDialog<HTMLElement>(onClose);
@@ -151,6 +154,29 @@ function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: 
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {telHref && (
+              <a href={telHref}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5]">
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                </svg>
+                Call
+              </a>
+            )}
+            {contact.leadId ? (
+              <WhatsAppButton leadId={contact.leadId} alreadySent={false} />
+            ) : (
+              <button type="button" disabled title="Only contacts converted from a lead can get a WhatsApp message"
+                className="inline-flex h-9 cursor-not-allowed items-center rounded-[8px] bg-green-600/40 px-4 text-sm font-semibold text-white">
+                WhatsApp
+              </button>
+            )}
+            {canEdit && (
+              <button type="button" onClick={() => onEdit(contact)}
+                className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5]">
+                Edit
+              </button>
+            )}
             {canDelete && (
               <button type="button" onClick={() => onDelete(contact)}
                 className="h-9 rounded-[8px] border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50">
@@ -194,12 +220,6 @@ function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: 
               <section className="min-w-0">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Details</h3>
-                  {canEdit && (
-                    <button type="button" onClick={() => onEdit(contact)}
-                      className="h-8 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5]">
-                      Edit
-                    </button>
-                  )}
                 </div>
                 <ContactDetails contact={contact} />
               </section>
