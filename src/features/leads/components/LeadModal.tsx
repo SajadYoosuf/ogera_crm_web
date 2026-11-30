@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialog } from "@/features/leads/hooks/useDialog";
+
 /**
  * LeadModal — centered modal for creating and editing a lead.
  *
@@ -14,14 +16,14 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { getLead, deleteLead, isLeadConverted, type Lead, type LeadStatusOption } from "@/features/leads/api/leads";
+import { getLead, deleteLead, canConvertLead, type Lead, type LeadStatusOption } from "@/features/leads/api/leads";
 import type { BranchOption, LeadSource } from "@/features/contacts/api/contacts";
 import LeadStatusPill from "./LeadStatusPill";
 import LeadScoreBar from "./LeadScoreBar";
 import WhatsAppButton from "./WhatsAppButton";
 import LeadForm from "./LeadForm";
 import ErrorPopup from "@/components/ErrorPopup";
-import { useLeadEditor } from "@/features/leads/hooks/useLeadEditor";
+import { useLeadEditor, ownBranchId } from "@/features/leads/hooks/useLeadEditor";
 import { SkeletonLines } from "@/components/Spinner";
 
 function SkeletonLoading() {
@@ -51,7 +53,7 @@ export default function LeadModal(props: Props) {
 }
 
 function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = [], onClose, onConverted, onDeleted, onSaved }: Props) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const isEdit = leadId !== null;
   const [lead, setLead] = useState<Lead | null>(null);
   const [isLoading, setIsLoading] = useState(isEdit);
@@ -64,6 +66,8 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
     onSaved();
     onClose();
   });
+
+  const dialogRef = useDialog<HTMLElement>(onClose, { busy: editor.isSaving || isDeleting });
 
   useEffect(() => {
     if (leadId === null) return;
@@ -81,11 +85,24 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leadId]);
 
-  // Create mode: set up the blank form once the modal opens, so it starts on the employee's own branch.
+  // Create mode: set up the blank form once the modal opens.
   useEffect(() => {
     if (leadId === null) editor.open();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Create mode: a new lead starts on the signed-in employee's own branch. The branch list may still be
+  // loading when the modal opens, so this seeds the form as soon as the branch is known (once).
+  // An employee with no branch of their own must pick one, which the form marks as required.
+  const ownBranch = ownBranchId(user, branches);
+  const branchRequired = leadId === null && branches.length > 0 && ownBranch == null;
+  // No "already seeded" guard here: React runs effects twice in development (StrictMode), and the reset above
+  // runs again, so this must run after it each time. It only re-runs when the branch list or user changes.
+  useEffect(() => {
+    if (leadId !== null || ownBranch == null) return;
+    editor.setField("branch_id", ownBranch);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadId, ownBranch]);
 
   async function refreshLead() {
     if (!token || leadId === null) return;
@@ -121,7 +138,8 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <section
-        className="w-full max-w-[560px] max-h-[90dvh] bg-white rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)] flex flex-col overflow-hidden"
+        ref={dialogRef} tabIndex={-1}
+        className="w-full max-w-[560px] max-h-[90dvh] bg-white rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)] flex flex-col overflow-hidden outline-none"
         role="dialog" aria-modal="true" aria-labelledby="lead-form-title"
       >
         {/* Header */}
@@ -166,7 +184,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
 
             {(!isEdit || lead) && (
               <LeadForm form={editor.form} isEdit={isEdit} statuses={statuses} branches={branches} leadSources={leadSources} setField={editor.setField}
-                canManage={editor.canManage} assignees={employees} />
+                canManage={editor.canManage} assignees={employees} branchRequired={branchRequired} />
             )}
 
             {editor.saveError && <ErrorPopup message={editor.saveError} onDismiss={editor.clearSaveError} />}
@@ -182,7 +200,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
             <div>
               {isEdit && lead && (
                 <div className="flex items-center gap-2">
-                  {!isLeadConverted(lead) && lead.status !== "lost_lead" && (
+                  {canConvertLead(lead) && (
                     <button
                       type="button" onClick={() => onConverted(lead)}
                       className="h-10 rounded-[8px] bg-teal-50 px-4 text-[14px] font-semibold text-teal-700 transition-colors hover:bg-teal-100"
@@ -210,7 +228,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
                     <button
                       type="button" onClick={() => setConfirmingDelete(true)} disabled={isDeleting}
                       className="flex h-10 w-10 items-center justify-center rounded-[8px] text-red-500 transition-colors hover:bg-red-50 disabled:opacity-50"
-                      title="Delete lead"
+                      title="Delete lead" aria-label="Delete lead"
                     >
                       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
@@ -228,7 +246,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
                 Cancel
               </button>
               <button
-                type="button" disabled={editor.isSaving || (isEdit && !lead)} onClick={() => void editor.submit()}
+                type="button" disabled={editor.isSaving || (isEdit && !lead)} onClick={() => void editor.submit({ requireBranch: branchRequired })}
                 className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#0E4D3A] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#0B3E2F] disabled:opacity-60"
               >
                 {editor.isSaving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />}

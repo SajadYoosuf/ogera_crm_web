@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useDialog } from "@/features/leads/hooks/useDialog";
 import { getLeadStats, bulkAssignLeads, type BulkAssignRule } from "@/features/leads/api/leads";
 import { getEmployeeDirectory, type DirectoryEmployee } from "@/lib/api/employees";
 import type { LeadSource } from "@/features/contacts/api/contacts";
@@ -78,6 +79,7 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
 
   // ── Submit state ─────────────────────────────────────────────────────────────
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const dialogRef = useDialog<HTMLDivElement>(onClose, { active: isOpen, busy: isSubmitting });
   const [submitError, setSubmitError] = useState("");
 
   // ── Load data when modal opens ────────────────────────────────────────────────
@@ -192,6 +194,7 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
   }
 
   if (!isOpen) return null;
+  // (dialogRef is attached to the panel below; the hook itself runs above the early return.)
 
   const available = unassignedForSelected();
   const allocated = allocatedForCurrent();
@@ -204,7 +207,8 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl bg-white shadow-2xl max-h-[90vh] flex flex-col"
+        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Bulk assign leads"
+        className="w-full max-w-lg rounded-2xl bg-white shadow-2xl max-h-[90dvh] flex flex-col outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

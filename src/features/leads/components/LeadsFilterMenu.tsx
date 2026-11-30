@@ -27,7 +27,14 @@ export default function LeadsFilterMenu({ groups, onChange, onClear, onDeleteMat
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    // FilterSelect renders its option list in a portal on <body>, so a tap on an option is "outside"
+    // this panel. Treat those taps as inside, or the panel closes before the option is picked.
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('[role="listbox"]')) return;
+      setOpen(false);
+    };
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -52,7 +59,12 @@ export default function LeadsFilterMenu({ groups, onChange, onClear, onDeleteMat
         // Phones: a full-screen sheet that scrolls, so the nested option lists are never clipped.
         // Wider screens: a panel under the button.
         <div role="dialog" aria-label="Filter leads" style={isFloating ? popoverStyle : undefined} className="fixed inset-0 z-[1100] overflow-y-auto bg-white p-5 sm:absolute sm:inset-auto sm:z-30 sm:mt-2 sm:top-full sm:overflow-visible sm:rounded-2xl sm:shadow-xl sm:ring-1 sm:ring-slate-900/5">
-          <h2 className="text-sm font-semibold text-slate-900">Filter leads</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight text-[#0a192f]">Filter leads</h2>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close filters" className="flex size-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 sm:hidden">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
           <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
             {groups.map((group) => (
               <div key={group.key}>
@@ -69,8 +81,9 @@ export default function LeadsFilterMenu({ groups, onChange, onClear, onDeleteMat
               </div>
             ))}
           </div>
+          {/* Bulk delete is hidden on phones; it stays available in the desktop panel. */}
           {onDeleteMatching && (
-            <div className="mt-5 border-t border-slate-100 pt-4">
+            <div className="mt-5 hidden border-t border-slate-100 pt-4 sm:block">
               <button
                 type="button"
                 disabled={deleteDisabled}

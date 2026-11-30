@@ -77,6 +77,8 @@ export type LoginEmployee = {
   role_slug: string;
   permissions?: Record<string, string> | null;
   branch_id?: number | null;
+  /** Branch code, e.g. "malappuram" (EmployeeResponse.branch). */
+  branch?: string | null;
   is_active: 0 | 1;
   created_at: string;
   updated_at: string;

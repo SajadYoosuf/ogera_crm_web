@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialog } from "@/features/leads/hooks/useDialog";
+
 /**
  * LeadActivityLogModal — log a past activity on a lead or a contact.
  *
@@ -33,6 +35,7 @@ type Props = RecordTarget & {
 
 export default function LeadActivityLogModal(props: Props) {
   const { onSaved, onCancel } = props;
+  const dialogRef = useDialog<HTMLDivElement>(onCancel);
   const recordName = props.contactId !== undefined ? props.contactName : props.leadName;
   const { token } = useAuth();
   // The fallback list shows immediately and stays if the settings endpoint is unavailable.
@@ -77,8 +80,8 @@ export default function LeadActivityLogModal(props: Props) {
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
       role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="log-title"
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="log-title"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl outline-none">
         <h2 id="log-title" className="text-base font-semibold text-gray-900">Log Activity</h2>
         <p className="mt-0.5 text-sm text-gray-500">
           Record an interaction with <span className="font-medium">{recordName}</span>

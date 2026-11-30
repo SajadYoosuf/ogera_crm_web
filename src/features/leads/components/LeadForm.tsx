@@ -26,6 +26,8 @@ type Props = {
   /** Options for the "Assign to" picker (create mode, admin/manager only). */
   /** Admin/manager only: null = auto-assign on create or keep current on edit. */
   assignees?: { id: number; name: string; role_name?: string }[];
+  /** Create mode, and the signed-in employee has no branch of their own: the branch must be picked. */
+  branchRequired?: boolean;
 };
 
 const inputClass =
@@ -33,7 +35,7 @@ const inputClass =
 
 const labelClass = "mb-1 block text-xs font-medium text-gray-600";
 
-export default function LeadForm({ form, isEdit, statuses, branches, leadSources, setField, canManage = false, assignees = [] }: Props) {
+export default function LeadForm({ form, isEdit, statuses, branches, leadSources, setField, canManage = false, assignees = [], branchRequired = false }: Props) {
   return (
     <div className="space-y-4">
       {/* Name row — always 2-col */}
@@ -79,7 +81,7 @@ export default function LeadForm({ form, isEdit, statuses, branches, leadSources
             autoComplete="street-address"
             value={form.address}
             onChange={(e) => setField("address", e.target.value)}
-            placeholder="e.g. Calicut, Kerala"
+            placeholder="e.g. Street, area, city"
           />
         </div>
         <SelectField
@@ -90,13 +92,14 @@ export default function LeadForm({ form, isEdit, statuses, branches, leadSources
         />
       </div>
 
-      {/* Branch — optional; blank means "default to my own branch" (set server-side) */}
+      {/* Branch — create: starts on the employee's own branch; if they have none, it must be picked.
+          Edit: shows the lead's branch, and may be left unassigned. */}
       {branches.length > 0 && (
         <SelectField
-          label="Branch"
+          label={branchRequired ? "Branch *" : "Branch"}
           value={form.branch_id != null ? String(form.branch_id) : ""}
           onChange={(value) => setField("branch_id", value ? Number(value) : null)}
-          placeholder={isEdit ? "Not assigned" : "Your branch (default)"}
+          placeholder={isEdit ? "Not assigned" : branchRequired ? "Select a branch" : "Your branch (default)"}
           options={branches.map((b) => ({ value: String(b.id), label: b.name }))}
         />
       )}

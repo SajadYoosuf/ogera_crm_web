@@ -15,7 +15,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { getLead, updateLead, getLeadTimeline, isLeadConverted, type Lead, type LeadStatus, type LeadStatusOption, type LeadTimelineItem } from "@/features/leads/api/leads";
+import { getLead, updateLead, getLeadTimeline, isLeadConverted, canConvertLead, type Lead, type LeadStatus, type LeadStatusOption, type LeadTimelineItem } from "@/features/leads/api/leads";
 import type { BranchOption, LeadSource } from "@/features/contacts/api/contacts";
 import { deleteLeadInteraction, listLeadInteractions, type Interaction } from "@/lib/api/interactions";
 import { useLeadEditor } from "@/features/leads/hooks/useLeadEditor";
@@ -28,6 +28,7 @@ import LeadFollowupModal from "./LeadFollowupModal";
 import { FollowupCard, formatDateTime, typeLabel } from "./FollowupCard";
 import ErrorPopup from "@/components/ErrorPopup";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
+import { useDialog } from "@/features/leads/hooks/useDialog";
 import Spinner, { SkeletonLines, SpinnerRow } from "@/components/Spinner";
 
 type Tab = "details" | "activity" | "followups";
@@ -62,6 +63,7 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
   const head = canDo(user, "leads", "u");
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
+  const dialogRef = useDialog<HTMLElement>(onClose);
   const [tab, setTab] = useState<Tab>("details");
   const [lead, setLead] = useState<Lead | null>(initialLead ?? null);
   const [isLoading, setIsLoading] = useState(!initialLead);
@@ -171,7 +173,7 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
     ? `${lead.first_name ?? ""} ${lead.last_name ?? ""}`.trim() || `Lead #${leadId}`
     : `Lead #${leadId}`;
   const converted = !!lead && isLeadConverted(lead);
-  const canConvert = !!lead && !converted && lead.status !== "lost_lead";
+  const canConvert = !!lead && canConvertLead(lead);
 
   return (
     <div
@@ -179,7 +181,8 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <section
-        className="flex max-h-[90dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)]"
+        ref={dialogRef} tabIndex={-1}
+        className="flex max-h-[90dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
         role="dialog" aria-modal="true" aria-labelledby="lead-detail-title"
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EFEFF2] px-6 py-4">

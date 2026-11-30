@@ -38,6 +38,8 @@ export function useLogin() {
         phone: employee.phone,
         permissions: employee.permissions ?? null,
         branch_id: employee.branch_id ?? null,
+        // The backend sends the branch as a code (EmployeeResponse.branch); leads match it to the branch list.
+        branch: employee.branch ?? null,
         company: {
           id: company.id,
           name: company.name,

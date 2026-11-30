@@ -32,7 +32,7 @@ export default function LeadsMoreMenu({ onImport, onExport }: { onImport: () => 
         className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[#E1E1E6] bg-white px-2.5 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] sm:px-3.5"
       >
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" /></svg>
-        <span className="hidden sm:inline">Import / Export</span>
+        <span className="hidden lg:inline">Import / Export</span>
         <svg className="hidden h-3.5 w-3.5 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
 

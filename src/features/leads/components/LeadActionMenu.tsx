@@ -22,7 +22,7 @@
  */
 
 import RowActionMenu from "@/components/RowActionMenu";
-import type { LeadListItem } from "@/features/leads/api/leads";
+import { canConvertLead, type LeadListItem } from "@/features/leads/api/leads";
 
 type Props = {
   lead: LeadListItem;
@@ -35,9 +35,6 @@ type Props = {
 };
 
 export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
-  const isConverted = lead.status === "converted";
-  const isLost = lead.status === "lost_lead";
-
   return (
     <RowActionMenu
       label="Lead actions"
@@ -45,7 +42,7 @@ export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup
       onEdit={onEdit}
       onActivityLog={onActivityLog}
       onFollowup={onFollowup}
-      onConvert={isConverted || isLost ? undefined : onConvert}
+      onConvert={canConvertLead(lead) ? onConvert : undefined}
       onDelete={onDelete ? () => onDelete(lead.id) : undefined}
     />
   );

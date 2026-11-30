@@ -13,6 +13,7 @@
 import { useRouter } from "next/navigation";
 import type { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
 import { useDistrictNames } from "@/features/contacts/hooks/useDistrictNames";
+import { useDialog } from "@/features/leads/hooks/useDialog";
 
 type Props = { converter: ReturnType<typeof useLeadConvert> };
 
@@ -25,13 +26,14 @@ export default function ConvertLeadModal({ converter }: Props) {
   } = converter;
   const districtNames = useDistrictNames();
   const router = useRouter();
+  const dialogRef = useDialog<HTMLDivElement>(closeModal, { active: isOpen, busy: isConverting });
 
   if (!isOpen) return null;
 
   // ── Success screen ────────────────────────────────────────────────────────
   if (result) {
     return (
-      <Overlay>
+      <Overlay dialogRef={dialogRef}>
         <div role="dialog" aria-modal="true" aria-label="Lead converted"
           className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50">
@@ -59,7 +61,7 @@ export default function ConvertLeadModal({ converter }: Props) {
   // ── Step 2: Confirm ───────────────────────────────────────────────────────
   if (step === 2) {
     return (
-      <Overlay>
+      <Overlay dialogRef={dialogRef}>
         <div role="dialog" aria-modal="true" aria-labelledby="convert-confirm-title"
           className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
           <h2 id="convert-confirm-title" className="text-lg font-semibold text-gray-900">
@@ -101,7 +103,7 @@ export default function ConvertLeadModal({ converter }: Props) {
 
   // ── Step 1: Form ──────────────────────────────────────────────────────────
   return (
-    <Overlay>
+    <Overlay dialogRef={dialogRef}>
       <div role="dialog" aria-modal="true" aria-labelledby="convert-form-title"
         className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
         <h2 id="convert-form-title" className="text-lg font-semibold text-gray-900">
@@ -178,7 +180,8 @@ export default function ConvertLeadModal({ converter }: Props) {
             <Field label="Phone *">
               <input
                 type="tel"
-                placeholder="+91XXXXXXXXXX"
+                placeholder="Include the country code"
+                inputMode="tel" autoComplete="tel"
                 value={form.phone}
                 onChange={(e) => updateForm({ phone: e.target.value })}
                 className={inputCls}
@@ -233,9 +236,9 @@ export default function ConvertLeadModal({ converter }: Props) {
 
 // ── Small helpers ─────────────────────────────────────────────────────────────
 
-function Overlay({ children }: { children: React.ReactNode }) {
+function Overlay({ children, dialogRef }: { children: React.ReactNode; dialogRef: React.RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
+    <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm outline-none"
       role="presentation">
       {children}
     </div>

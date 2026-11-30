@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialog } from "@/features/leads/hooks/useDialog";
+
 /**
  * LeadFollowupModal — schedule a future task on a lead or a contact.
  * Pass leadId/leadName or contactId/contactName.
@@ -48,6 +50,7 @@ type Props = RecordTarget & {
 
 export default function LeadFollowupModal(props: Props) {
   const { initial, onSaved, onCancel } = props;
+  const dialogRef = useDialog<HTMLDivElement>(onCancel);
   const recordName = props.contactId !== undefined ? props.contactName : props.leadName;
   const { token, user } = useAuth();
   const { options: activityTypes } = useEnumOptions("activity_type", FALLBACK_TYPES);
@@ -159,8 +162,8 @@ export default function LeadFollowupModal(props: Props) {
   return (
     <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
       role="presentation">
-      <div role="dialog" aria-modal="true" aria-labelledby="followup-title"
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="followup-title"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl outline-none">
         <h2 id="followup-title" className="text-base font-semibold text-gray-900">Schedule Follow-up</h2>
         <p className="mt-0.5 text-sm text-gray-500">
           Set a reminder for <span className="font-medium">{recordName}</span>

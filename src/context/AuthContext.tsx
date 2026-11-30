@@ -63,8 +63,10 @@ export type SessionUser = {
   company: SessionCompany;
   /** Role permissions map from the backend, e.g. {"leads":"crud","contacts":"cru"}. */
   permissions?: Record<string, string> | null;
-  /** The employee's own branch. New leads default to it, so the lead form shows it. */
+  /** The employee's own branch id, when the session has one. Prefer `branch` for matching. */
   branch_id?: number | null;
+  /** The employee's own branch code (e.g. "malappuram"). New leads default to that branch. */
+  branch?: string | null;
 };
 
 type AuthState =

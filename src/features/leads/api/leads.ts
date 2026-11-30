@@ -28,6 +28,19 @@ export function isLeadConverted(lead: { status: LeadStatus; contact_id?: number 
   return lead.status === "converted" || lead.contact_id != null;
 }
 
+/**
+ * Statuses a lead cannot be converted from. `lost_lead` is a seeded slug (see
+ * tenant_provisioning.py), but tenants can rename or add statuses, so this list
+ * lives in one place and should become a backend flag (is_terminal) rather
+ * than growing here.
+ */
+export const NOT_CONVERTIBLE_STATUSES: readonly LeadStatus[] = ["lost_lead"];
+
+/** True when the Convert action should be offered for this lead. */
+export function canConvertLead(lead: { status: LeadStatus; contact_id?: number | null }): boolean {
+  return !isLeadConverted(lead) && !NOT_CONVERTIBLE_STATUSES.includes(lead.status);
+}
+
 /** One row from GET /leads/statuses — populates the status dropdown. */
 export type LeadStatusOption = {
   value: LeadStatus;
@@ -134,7 +147,8 @@ export type LeadUpdate = Partial<{
   notes: string;
   address: string;
   tags: string[];
-  assigned_to: number;
+  /** null unassigns the lead. The backend accepts it (schemas/lead.py: `int | None`). */
+  assigned_to: number | null;
 }>;
 
 // ── Response shapes for special actions ─────────────────────────────────────

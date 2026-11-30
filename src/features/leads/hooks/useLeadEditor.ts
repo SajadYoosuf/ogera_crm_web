@@ -50,6 +50,22 @@ const BLANK: LeadFormState = {
   assigned_to: null,
 };
 
+/**
+ * The branch id of the signed-in employee, or null if they have none.
+ *
+ * The backend's employee payload carries the branch as a code (`branch`, e.g.
+ * "malappuram"), not an id, so the code is matched against the branch list.
+ * A numeric `branch_id` is used when the session has one.
+ */
+export function ownBranchId(
+  user: { branch_id?: number | null; branch?: string | null } | null,
+  branches: { id: number; code: string }[],
+): number | null {
+  if (user?.branch_id != null) return user.branch_id;
+  if (!user?.branch) return null;
+  return branches.find((b) => b.code === user.branch)?.id ?? null;
+}
+
 export function useLeadEditor(onSuccess: () => void) {
   const { token, user } = useAuth();
   const canManage = canDo(user, "leads", "u");
@@ -76,8 +92,8 @@ export function useLeadEditor(onSuccess: () => void) {
       });
     } else {
       setEditingId(null);
-      // New leads start on the employee's own branch, so the form shows the branch name instead of a placeholder.
-      setForm({ ...BLANK, branch_id: user?.branch_id ?? null });
+      // The employee's own branch is seeded by LeadModal once the branch list is loaded (see ownBranchId).
+      setForm({ ...BLANK });
     }
     setSaveError("");
     setIsOpen(true);
@@ -92,11 +108,20 @@ export function useLeadEditor(onSuccess: () => void) {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  async function submit() {
+  /**
+   * requireBranch: set by the form when the signed-in employee has no branch of
+   * their own. A new lead then needs a branch picked explicitly.
+   */
+  async function submit(options: { requireBranch?: boolean } = {}) {
     if (!token) { setSaveError("Not signed in."); return; }
 
     const phoneCheck = validatePhone(form.phone);
     if (!phoneCheck.valid) { setSaveError(phoneCheck.message || "Enter a valid phone number."); return; }
+
+    if (!editingId && options.requireBranch && form.branch_id == null) {
+      setSaveError("Choose a branch for this lead. Your account has no branch of its own.");
+      return;
+    }
 
     const tags = form.tags
       .split(",")
