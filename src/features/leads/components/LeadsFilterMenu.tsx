@@ -82,19 +82,7 @@ export default function LeadsFilterMenu({ groups, onChange, onClear, onDeleteMat
             ))}
           </div>
           {/* Bulk delete is hidden on phones; it stays available in the desktop panel. */}
-          {onDeleteMatching && (
-            <div className="mt-5 hidden border-t border-slate-100 pt-4 sm:block">
-              <button
-                type="button"
-                disabled={deleteDisabled}
-                onClick={() => { setOpen(false); onDeleteMatching(); }}
-                className="h-10 w-full rounded-xl border border-rose-200 bg-white text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                Delete matching leads
-              </button>
-              {deleteDisabled && <p className="mt-2 text-xs text-slate-500">Set a filter or search first, so you don&apos;t delete every lead.</p>}
-            </div>
-          )}
+          
           <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
             <button type="button" onClick={onClear} disabled={activeCount === 0} className="text-sm font-semibold text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-40">
               Reset all
