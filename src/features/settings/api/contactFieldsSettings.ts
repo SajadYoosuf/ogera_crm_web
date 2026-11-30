@@ -9,7 +9,7 @@ export type FieldType = "text" | "dropdown" | "number" | "boolean";
 
 export type ContactFieldDefinition = {
   id: number;
-  entity_type: "consumer" | "partner";
+  entity_type: "consumer" | "partner" | "dealer";
   field_name: string;
   field_label: string | null;
   field_type: FieldType;
