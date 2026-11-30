@@ -144,6 +144,7 @@ function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: 
               <span className={`inline-flex items-center rounded-[6px] px-2.5 py-0.5 text-xs font-semibold ${contact.kind === "partner" ? "bg-[#E7F5EE] text-[#0E4D3A]" : "bg-[#EEF4FF] text-[#1D5BBF]"}`}>
                 {KIND_LABELS[contact.kind] ?? contact.kind}
               </span>
+              {contact.name && <span className="font-semibold text-[#1A1C21]">{contact.name}</span>}
               <span className="tabular-nums">{contact.phone}</span>
               {contact.branch && <span className="capitalize">{contact.branch}</span>}
             </div>

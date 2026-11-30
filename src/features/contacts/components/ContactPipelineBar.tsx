@@ -91,31 +91,26 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pipeline stage">
-        {loading && <span className="text-xs text-[#8A8F9C]">Loading pipeline…</span>}
-        {!loading && stages.length === 0 && (
-          <span className="text-xs text-[#8A8F9C]">No pipeline stages for this contact type.</span>
-        )}
-        {stages.map((stage) => {
-          const isCurrent = current?.stage_id === stage.id;
-          return (
-            <button
-              key={stage.id}
-              type="button"
-              aria-pressed={isCurrent}
-              disabled={!canMove || busy || isCurrent}
-              onClick={() => choose(stage)}
-              className={`h-8 rounded-full border px-3 text-xs font-semibold transition-colors disabled:cursor-default ${
-                isCurrent
-                  ? "border-[#0E4D3A] bg-[#0E4D3A] text-white"
-                  : "border-[#DEE1E5] bg-white text-[#3A3E4A] enabled:hover:bg-[#F3F3F5] disabled:opacity-60"
-              }`}
-            >
-              {stage.label}
-            </button>
-          );
-        })}
-      </div>
+      <label className="flex max-w-sm flex-col gap-1">
+        <span className="text-xs font-semibold text-[#3A3E4A]">Pipeline stage</span>
+        <select
+          aria-label="Pipeline stage"
+          value={current?.stage_id != null ? String(current.stage_id) : ""}
+          disabled={!canMove || busy || loading || stages.length === 0}
+          onChange={(e) => {
+            const stage = stages.find((item) => String(item.id) === e.target.value);
+            if (stage) choose(stage);
+          }}
+          className="h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm font-medium text-[#1A1C21] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)] disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#8A8F9C]"
+        >
+          {loading && <option value="">Loading pipeline…</option>}
+          {!loading && stages.length === 0 && <option value="">No pipeline stages for this contact type</option>}
+          {!loading && stages.length > 0 && current?.stage_id == null && <option value="">Select a stage</option>}
+          {stages.map((stage) => (
+            <option key={stage.id} value={String(stage.id)}>{stage.label}</option>
+          ))}
+        </select>
+      </label>
       <p className="text-xs text-[#6B7080]">
         {current ? `Current stage: ${current.stage_name}` : "No stage set yet."}
         {!canMove && " You can view the stage but not change it."}
