@@ -424,6 +424,7 @@ export default function ContactsView() {
 
       <ContactDetailModal
         contact={detailContact}
+        employees={employees.filter((employee) => employee.is_active)}
         onClose={() => setDetailContact(null)}
         onEdit={(c) => { setDetailContact(null); openEditor(c); }}
         onDelete={(c) => { setDetailContact(null); setFormError(""); setDeleteTarget(c); }}

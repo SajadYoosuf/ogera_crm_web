@@ -1,37 +1,47 @@
 "use client";
 
 /**
- * ContactDetailModal — opened by clicking a contact row.
+ * ContactDetailModal — opened by clicking a contact row. Mirrors LeadDetailModal.
  *
- * Header (always visible): name, type badge, phone, Edit and Delete buttons.
+ * Header (always visible): name, type, phone, branch, Delete. Under it: the pipeline bar.
  * Tabs:
- *   Details     — read-only contact details with an Edit button
- *   Activity Log — every logged activity, with New activity at the top right
- *   Follow-ups   — every scheduled task with status and priority, with New follow-up at the top right
+ *   Details & Timeline — contact details (Edit at the top right of the panel) and the timeline
+ *   Activity Log       — every logged activity, with New activity at the top right
+ *   Follow-ups         — every scheduled task with status and priority, with New follow-up at the top right
+ *
+ * Follow-up actions (Start, Complete, Reschedule, Reassign, Delete) come from LeadTaskActions in
+ * contact mode, and the backend checks the same rules.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { listContactInteractions, type Interaction } from "@/lib/api/interactions";
+import { useDialog } from "@/features/leads/hooks/useDialog";
 import { KIND_LABELS, type Contact } from "@/features/contacts/utils";
 import { canDo, isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/components/FollowupCard";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
+import LeadTaskActions from "@/features/leads/components/LeadTaskActions";
 import { SpinnerRow } from "@/components/Spinner";
+import { deleteContactInteraction, listContactInteractions } from "@/features/contacts/api/contactInteractions";
+import type { Interaction } from "@/lib/api/interactions";
+import ContactPipelineBar from "@/features/contacts/components/ContactPipelineBar";
+import ContactTimeline from "@/features/contacts/components/ContactTimeline";
 
 type Tab = "details" | "activity" | "followups";
 
 const TAB_LABELS: Record<Tab, string> = {
-  details: "Details",
+  details: "Details & Timeline",
   activity: "Activity Log",
   followups: "Follow-ups",
 };
 
 type Props = {
   contact: Contact | null;
+  /** Active employees, for reassigning follow-ups (admin/manager). */
+  employees?: { id: number; name: string }[];
   onClose: () => void;
   /** Open the edit form for this contact (opens the existing editor modal). */
   onEdit: (contact: Contact) => void;
@@ -39,70 +49,95 @@ type Props = {
   onDelete: (contact: Contact) => void;
 };
 
-export default function ContactDetailModal({ contact, onClose, onEdit, onDelete }: Props) {
+export default function ContactDetailModal({ contact, employees = [], onClose, onEdit, onDelete }: Props) {
   if (!contact) return null;
-  return <ContactDetailDialog key={contact.id} contact={contact} onClose={onClose} onEdit={onEdit} onDelete={onDelete} />;
+  return (
+    <ContactDetailDialog
+      key={contact.id}
+      contact={contact}
+      employees={employees}
+      onClose={onClose}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />
+  );
 }
 
-function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
+function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
   const { token, user } = useAuth();
   const canEdit = canDo(user, "contacts", "u");
   const canDelete = canDo(user, "contacts", "d");
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
+  const dialogRef = useDialog<HTMLElement>(onClose);
   const [tab, setTab] = useState<Tab>("details");
 
   const [logs, setLogs] = useState<Interaction[]>([]);
   const [tasks, setTasks] = useState<Interaction[]>([]);
   const [listsLoading, setListsLoading] = useState(true);
   const [listsError, setListsError] = useState("");
+  /** Bumped after any activity, follow-up or stage change, so the lists and the timeline reload. */
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [showLogModal, setShowLogModal] = useState(false);
   const [showFollowupModal, setShowFollowupModal] = useState(false);
 
-  const loadInteractions = useCallback(async () => {
-    if (!token) return;
-    setListsLoading(true);
-    setListsError("");
-    try {
-      const [activity, followups] = await Promise.all([
-        listContactInteractions(token, contact.id, "log"),
-        listContactInteractions(token, contact.id, "task"),
-      ]);
-      setLogs(activity);
-      setTasks(followups);
-    } catch (err) {
-      setListsError(err instanceof ApiError ? err.message : "Could not load activity and follow-ups.");
-    } finally {
-      setListsLoading(false);
-    }
-  }, [contact.id, token]);
-
   useEffect(() => {
-    void loadInteractions();
-  }, [loadInteractions]);
+    if (!token) return;
+    let cancelled = false;
+    Promise.all([
+      listContactInteractions(token, contact.id, "log"),
+      listContactInteractions(token, contact.id, "task"),
+    ])
+      .then(([activity, followups]) => {
+        if (cancelled) return;
+        setLogs(activity);
+        setTasks(followups);
+        setListsError("");
+      })
+      .catch((err) => {
+        if (!cancelled) setListsError(err instanceof ApiError ? err.message : "Could not load activity and follow-ups.");
+      })
+      .finally(() => {
+        if (!cancelled) setListsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [contact.id, token, refreshKey]);
+
+  const refreshAll = useCallback(() => setRefreshKey((key) => key + 1), []);
+
+  async function removeActivity(ia: Interaction) {
+    if (!token) return;
+    try {
+      await deleteContactInteraction(token, contact.id, ia.id);
+      refreshAll();
+    } catch (err) {
+      setListsError(err instanceof ApiError ? err.message : "Could not delete the activity.");
+    }
+  }
 
   function handleInteractionSaved() {
     setShowLogModal(false);
     setShowFollowupModal(false);
-    void loadInteractions();
+    refreshAll();
   }
 
   const contactName = contact.name || contact.phone;
 
   return (
     <div
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
+      className="fixed inset-0 z-[1100] flex items-end justify-center p-0 sm:items-center sm:p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <section
-        className="flex max-h-[90dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)]"
+        ref={dialogRef} tabIndex={-1}
+        className="flex max-h-[90dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
         role="dialog" aria-modal="true" aria-labelledby="contact-detail-title"
       >
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EFEFF2] px-6 py-4">
           <div className="min-w-0 space-y-2">
-            <h2 id="contact-detail-title" className="flex items-center gap-2 truncate text-[19px] font-bold tracking-[-0.01em] text-[#1A1C21]">
+            <h2 id="contact-detail-title" className="truncate text-[19px] font-bold tracking-[-0.01em] text-[#1A1C21]">
               {contactName}
             </h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-[#3A3E4A]">
@@ -115,12 +150,6 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            {canEdit && (
-              <button type="button" onClick={() => onEdit(contact)}
-                className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5]">
-                Edit
-              </button>
-            )}
             {canDelete && (
               <button type="button" onClick={() => onDelete(contact)}
                 className="h-9 rounded-[8px] border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-600 hover:bg-rose-50">
@@ -138,11 +167,16 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
           </div>
         </div>
 
+        {/* Pipeline bar */}
+        <div className="shrink-0 border-b border-[#EFEFF2] px-6 py-3">
+          <ContactPipelineBar contact={contact} canMove={canEdit} onMoved={refreshAll} />
+        </div>
+
         {/* Tab bar */}
-        <div className="flex shrink-0 border-b border-[#EFEFF2] px-6" role="tablist" aria-label="Contact sections">
+        <div className="flex shrink-0 overflow-x-auto border-b border-[#EFEFF2] px-6" role="tablist" aria-label="Contact sections">
           {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`mr-6 border-b-2 py-3 text-sm font-semibold transition-colors ${
+              className={`mr-6 shrink-0 border-b-2 py-3 text-sm font-semibold transition-colors ${
                 tab === t ? "border-[#0E4D3A] text-[#0E4D3A]" : "border-transparent text-[#6B7080] hover:text-[#3A3E4A]"
               }`}>
               {TAB_LABELS[t]}
@@ -155,8 +189,24 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
           {listsError && <p className="px-6 pt-4 text-sm text-red-500">{listsError}</p>}
 
           {tab === "details" && (
-            <div className="px-6 py-5">
-              <ContactDetails contact={contact} />
+            <div className="grid gap-6 px-6 py-5 md:grid-cols-2">
+              <section className="min-w-0">
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Details</h3>
+                  {canEdit && (
+                    <button type="button" onClick={() => onEdit(contact)}
+                      className="h-8 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5]">
+                      Edit
+                    </button>
+                  )}
+                </div>
+                <ContactDetails contact={contact} />
+              </section>
+
+              <section className="min-w-0">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Timeline</h3>
+                <ContactTimeline contactId={contact.id} refreshKey={refreshKey} />
+              </section>
             </div>
           )}
 
@@ -175,7 +225,9 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
               )}
               {logs.length > 0 && (
                 <ul className="space-y-3">
-                  {logs.map((ia) => <ActivityCard key={ia.id} interaction={ia} />)}
+                  {logs.map((ia) => (
+                    <ActivityCard key={ia.id} interaction={ia} onDelete={isLeadHead(user) ? () => void removeActivity(ia) : undefined} />
+                  ))}
                 </ul>
               )}
             </div>
@@ -199,7 +251,15 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
               {tasks.length > 0 && (
                 <ul className="space-y-3">
                   {tasks.map((t) => (
-                    <FollowupCard key={t.id} task={t} compact />
+                    <FollowupCard key={t.id} task={t} compact>
+                      <LeadTaskActions
+                        task={t}
+                        contactId={contact.id}
+                        contactName={contactName}
+                        employees={employees}
+                        onChanged={refreshAll}
+                      />
+                    </FollowupCard>
                   ))}
                 </ul>
               )}
@@ -232,7 +292,7 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
 
 function ContactDetails({ contact }: { contact: Contact }) {
   return (
-    <dl className="rounded-xl border border-[#EFEFF2] px-4 max-w-lg">
+    <dl className="rounded-xl border border-[#EFEFF2] px-4">
       <DetailRow label="Phone" value={contact.phone} />
       <DetailRow label="Type" value={KIND_LABELS[contact.kind] ?? contact.kind} />
       {contact.partnerType && <DetailRow label="Partner type" value={contact.partnerType.replace(/_/g, " ")} />}
@@ -259,7 +319,8 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
 
 // ── Activity card ──────────────────────────────────────────────────────────────
 
-function ActivityCard({ interaction: ia }: { interaction: Interaction }) {
+function ActivityCard({ interaction: ia, onDelete }: { interaction: Interaction; onDelete?: () => void }) {
+  const [confirming, setConfirming] = useState(false);
   return (
     <li className="rounded-xl border border-[#EFEFF2] bg-[#FAFAFA] p-4">
       <div className="flex items-start justify-between gap-3">
@@ -273,9 +334,18 @@ function ActivityCard({ interaction: ia }: { interaction: Interaction }) {
         </div>
         <span className="shrink-0 text-xs text-[#8A8F9C]">{formatDateTime(ia.logged_at)}</span>
       </div>
-      {ia.done_by_name && (
-        <p className="mt-2 text-xs text-[#8A8F9C]">Logged by {ia.done_by_name}</p>
-      )}
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="text-xs text-[#8A8F9C]">{ia.done_by_name ? `Logged by ${ia.done_by_name}` : ""}</p>
+        {onDelete && (confirming ? (
+          <span className="flex items-center gap-1.5 text-xs">
+            <span className="text-red-700">Delete?</span>
+            <button type="button" onClick={onDelete} className="rounded-md bg-red-600 px-2 py-0.5 font-semibold text-white">Yes</button>
+            <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-gray-200 px-2 py-0.5">No</button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button>
+        ))}
+      </div>
     </li>
   );
 }

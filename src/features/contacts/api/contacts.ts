@@ -339,3 +339,21 @@ export const updateContact = (accessToken: string, id: number, input: ContactInp
 
 /** DELETE /contacts/{id} — soft delete, 204. */
 export const deleteContact = (accessToken: string, id: number) => authed<void>("DELETE", `/contacts/${id}`, accessToken);
+
+/** One entry in a contact's history, from GET /contacts/{id}/timeline. Same shape as a lead's timeline item. */
+export type ContactTimelineItem = {
+  id: number;
+  action: string;
+  /** Human-readable sentence, e.g. "Stage changed from new to qualified". */
+  label: string;
+  /** Extra line for assignments and stage changes, or null. */
+  detail: string | null;
+  actor_name: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+};
+
+/** GET /contacts/{id}/timeline — history of the contact, newest first (the record_logs table). */
+export const getContactTimeline = (accessToken: string, id: number) =>
+  authed<ContactTimelineItem[]>("GET", `/contacts/${id}/timeline`, accessToken);

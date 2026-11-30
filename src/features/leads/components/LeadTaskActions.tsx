@@ -29,7 +29,14 @@ import {
   updateInteraction,
   type Interaction,
   type InteractionOutcome,
+  type UpdateTaskInput,
 } from "@/lib/api/interactions";
+import {
+  deleteContactInteraction,
+  reassignContactTask,
+  rescheduleContactTask,
+  updateContactTask,
+} from "@/features/contacts/api/contactInteractions";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 import { isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
@@ -54,18 +61,25 @@ const input = "h-8 rounded-md border border-[#DEE1E5] px-2 text-xs text-[#1A1C21
 const chip = (on: boolean) =>
   `h-8 rounded-md border px-2 text-xs font-semibold ${on ? "border-teal-600 bg-teal-50 text-teal-700" : "border-[#DEE1E5] text-[#4B5060] hover:bg-[#F7F7F9]"}`;
 
-export default function LeadTaskActions({ task, leadId, leadName, employees = [], onChanged, initialMode = "idle", onCancel }: {
+type TaskActionsProps = {
   task: Interaction;
-  leadId: number;
-  /** Shown in the "Schedule next follow-up" form. */
-  leadName?: string;
   employees?: { id: number; name: string }[];
   onChanged: () => void;
   /** Opens straight into one action (e.g. from the Tasks page menu). */
   initialMode?: TaskActionMode;
   /** Replaces the default cancel, which returns to the button row. */
   onCancel?: () => void;
-}) {
+} & (
+  | { leadId: number; leadName?: string; contactId?: undefined; contactName?: undefined }
+  | { contactId: number; contactName?: string; leadId?: undefined; leadName?: undefined }
+);
+
+export default function LeadTaskActions(props: TaskActionsProps) {
+  const { task, employees = [], onChanged, initialMode = "idle", onCancel } = props;
+  // A lead task or a contact task. Same buttons; the calls differ (contact tasks have their own routes).
+  const target = props.contactId !== undefined
+    ? { kind: "contact" as const, id: props.contactId, name: props.contactName }
+    : { kind: "lead" as const, id: props.leadId, name: props.leadName };
   const { token, user } = useAuth();
   const { settings } = useFollowupSettings();
   const { options: activityTypes } = useEnumOptions("activity_type", FALLBACK_TYPES);
@@ -94,6 +108,21 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
     if (!canWork) return null;
   }
 
+  const persistUpdate = (t: string, input: UpdateTaskInput) =>
+    target.kind === "contact" ? updateContactTask(t, task.id, input) : updateInteraction(t, task.id, input);
+  const persistReschedule = (t: string, dueAt: string, why: string) =>
+    target.kind === "contact"
+      ? rescheduleContactTask(t, target.id, task.id, dueAt, why)
+      : rescheduleLeadTask(t, target.id, task.id, dueAt, why);
+  const persistReassign = (t: string, assignedTo: number) =>
+    target.kind === "contact"
+      ? reassignContactTask(t, target.id, task.id, assignedTo)
+      : reassignLeadTask(t, target.id, task.id, assignedTo);
+  const persistDelete = (t: string) =>
+    target.kind === "contact"
+      ? deleteContactInteraction(t, target.id, task.id)
+      : deleteLeadInteraction(t, target.id, task.id);
+
   async function run(action: (t: string) => Promise<unknown>, after: () => void = () => { setMode("idle"); onChanged(); }) {
     if (!token) { setError("Sign in again to continue."); return; }
     setBusy(true); setError("");
@@ -111,7 +140,7 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
     if (!note.trim()) { setError("Add a short note about what happened."); return; }
     if (doneVia === "other" && !doneViaLabel.trim()) { setError("Name how you contacted them."); return; }
     void run(
-      (t) => updateInteraction(t, task.id, {
+      (t) => persistUpdate(t, {
         status: "completed",
         outcome,
         notes: note.trim(),
@@ -150,7 +179,7 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
       setError("The new time is in the past. Choose a later time.");
       return;
     }
-    void run((t) => rescheduleLeadTask(t, leadId, task.id, localDateTimeToIso(date, time, settings.default_due_time), reason));
+    void run((t) => persistReschedule(t, localDateTimeToIso(date, time, settings.default_due_time), reason));
   }
 
   function cancel() {
@@ -170,7 +199,7 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
         <div className="flex flex-wrap gap-1.5">
           {open && task.status === "todo" && (
             <button type="button" className={btn} disabled={busy}
-              onClick={() => void run((t) => updateInteraction(t, task.id, { status: "inprogress" }))}>
+              onClick={() => void run((t) => persistUpdate(t, { status: "inprogress" }))}>
               Start
             </button>
           )}
@@ -263,7 +292,7 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
             {employees.map((e) => <option key={e.id} value={String(e.id)}>{e.name}</option>)}
           </select>
           <button type="button" className={primary} disabled={busy || !assignee || Number(assignee) === task.assigned_to}
-            onClick={() => void run((t) => reassignLeadTask(t, leadId, task.id, Number(assignee)))}>
+            onClick={() => void run((t) => persistReassign(t, Number(assignee)))}>
             Reassign
           </button>
           <button type="button" className={btn} disabled={busy} onClick={cancel}>Cancel</button>
@@ -274,7 +303,7 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
         <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 p-3">
           <span className="text-xs font-semibold text-red-700">Delete this follow-up?</span>
           <button type="button" className="h-8 rounded-md bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={busy}
-            onClick={() => void run((t) => deleteLeadInteraction(t, leadId, task.id))}>
+            onClick={() => void run((t) => persistDelete(t))}>
             Yes, delete
           </button>
           <button type="button" className={btn} disabled={busy} onClick={cancel}>Cancel</button>
@@ -285,8 +314,9 @@ export default function LeadTaskActions({ task, leadId, leadName, employees = []
 
       {nextInitial && (
         <LeadFollowupModal
-          leadId={leadId}
-          leadName={leadName ?? `Lead #${leadId}`}
+          {...(target.kind === "contact"
+            ? { contactId: target.id, contactName: target.name ?? `Contact #${target.id}` }
+            : { leadId: target.id, leadName: target.name ?? `Lead #${target.id}` })}
           initial={nextInitial}
           onSaved={finishNext}
           onCancel={finishNext}
