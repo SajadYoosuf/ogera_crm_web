@@ -247,7 +247,14 @@ export default function Home() {
                   onChange={(event) => { setPassword(event.target.value); clearErrors(); }}
                   aria-describedby={message ? "login-message" : undefined}
                 />
-                <button className="login-eye" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? t.hidePassword : t.showPassword}>
+                <button
+                  className="login-eye"
+                  type="button"
+                  // Keep focus in the password field so the keyboard stays put and the layout doesn't shift before the tap lands.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? t.hidePassword : t.showPassword}
+                >
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     {showPassword ? (
                       <>
