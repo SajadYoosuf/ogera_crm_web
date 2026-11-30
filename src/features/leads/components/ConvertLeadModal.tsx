@@ -12,12 +12,7 @@
 
 import { useRouter } from "next/navigation";
 import type { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
-
-const KERALA_DISTRICTS = [
-  "Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam",
-  "Idukki", "Ernakulam", "Thrissur", "Palakkad", "Malappuram",
-  "Kozhikode", "Wayanad", "Kannur", "Kasaragod",
-];
+import { useDistrictNames } from "@/features/contacts/hooks/useDistrictNames";
 
 type Props = { converter: ReturnType<typeof useLeadConvert> };
 
@@ -28,6 +23,7 @@ export default function ConvertLeadModal({ converter }: Props) {
     partnerTypes, partnerTypesStatus, reloadPartnerTypes,
     closeModal, nextStep, prevStep, confirm,
   } = converter;
+  const districtNames = useDistrictNames();
   const router = useRouter();
 
   if (!isOpen) return null;
@@ -209,7 +205,7 @@ export default function ConvertLeadModal({ converter }: Props) {
               className={inputCls}
             >
               <option value="">— select district —</option>
-              {KERALA_DISTRICTS.map((d) => (
+              {districtNames.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
             </select>

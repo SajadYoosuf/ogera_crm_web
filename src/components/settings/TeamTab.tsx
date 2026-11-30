@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { canDo } from "@/lib/shared/roles";
-import { listRoles, updateRole, type RoleSummary } from "@/lib/api/settings";
-import { ErrorBlock, Panel, Spinner, Toast, errorText } from "./ui";
+import { createRole, deleteRole, listRoles, updateRole, type RoleSummary } from "@/lib/api/settings";
+import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, secondaryButton } from "./ui";
+
+/** admin and manager are built in: never deleted or turned off (the server enforces it too). */
+const BUILT_IN_ROLE_SLUGS = new Set(["admin", "manager"]);
 
 const MODULES = [
   { key: "leads", label: "Leads" },
@@ -154,6 +157,8 @@ export default function TeamTab() {
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
   const [editingRole, setEditingRole] = useState<RoleSummary | null>(null);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view roles."); return; }
@@ -163,6 +168,25 @@ export default function TeamTab() {
       setRoles(list.items);
     } catch (caught) { setLoadError(errorText(caught, "Roles could not be loaded.")); }
   }, [token]);
+
+  /** Runs one role change, shows the API's own message on failure, and reloads the list. */
+  async function change(action: (t: string) => Promise<unknown>, done: string) {
+    if (!token) { setNotice({ text: "Sign in again before saving.", tone: "error" }); return; }
+    setBusy(true); setNotice(null);
+    try {
+      await action(token);
+      setNotice({ text: done, tone: "ok" });
+      await load();
+    } catch (caught) {
+      setNotice({ text: errorText(caught, "Could not save. Please try again."), tone: "error" });
+    } finally { setBusy(false); }
+  }
+
+  async function addRole() {
+    const clean = newRoleName.trim().replace(/\s+/g, " ");
+    if (clean.length < 2) { setNotice({ text: "Enter a role name of at least 2 characters.", tone: "error" }); return; }
+    await change(async (t) => { await createRole(t, { name: clean }); setNewRoleName(""); }, `${clean} added.`);
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 0);
@@ -187,7 +211,26 @@ export default function TeamTab() {
         />
       )}
 
-      <Panel title="Roles & Permissions" subtitle="Click a role to edit its module permissions">
+      {canEdit && (
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(event) => { event.preventDefault(); void addRole(); }}
+        >
+          <input
+            value={newRoleName}
+            onChange={(event) => setNewRoleName(event.target.value)}
+            placeholder="New role name"
+            maxLength={80}
+            aria-label="New role name"
+            className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#E1E1E6] px-3 text-sm outline-none focus:border-[#0E4D3A]"
+          />
+          <button type="submit" disabled={busy || !newRoleName.trim()} className={accentButton}>
+            <Icon>{icons.plus}</Icon> Add role
+          </button>
+        </form>
+      )}
+
+      <Panel title="Roles & Permissions" subtitle="Click a role to edit its module permissions. Admin and manager cannot be turned off or deleted. Other roles must be turned off before they can be deleted, and only when no one uses them.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-[13px]">
             <thead>
@@ -219,12 +262,42 @@ export default function TeamTab() {
                   <td className="px-2.5 py-2.5 font-mono text-[11.5px] text-[#4B5060]">{role.permissions?.contacts ?? "—"}</td>
                   <td className="px-2.5 py-2.5 text-right">
                     {canEdit && (
-                      <button
-                        onClick={() => setEditingRole(role)}
-                        className="rounded-lg border border-[#DEE1E5] px-2.5 py-1 text-[11.5px] font-medium text-[#4B5060] hover:bg-[#F7F7F9]"
-                      >
-                        Edit
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setEditingRole(role)}
+                          className="rounded-lg border border-[#DEE1E5] px-2.5 py-1 text-[11.5px] font-medium text-[#4B5060] hover:bg-[#F7F7F9]"
+                        >
+                          Edit
+                        </button>
+                        {BUILT_IN_ROLE_SLUGS.has(role.slug) ? (
+                          <span className="px-1 text-[11px] text-[#8A8F9C]">Built in</span>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void change((t) => updateRole(t, role.id, { is_active: !role.is_active }), role.is_active ? `${role.name} turned off.` : `${role.name} turned on.`)}
+                              className={`${secondaryButton} h-7 px-2 text-[11.5px]`}
+                            >
+                              {role.is_active ? "Turn off" : "Turn on"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy || role.is_active}
+                              title={role.is_active ? "Turn the role off before deleting it" : "Delete this role"}
+                              aria-label={`Delete ${role.name}`}
+                              onClick={() => {
+                                if (window.confirm(`Delete the ${role.name} role? This cannot be undone.`)) {
+                                  void change((t) => deleteRole(t, role.id), `${role.name} deleted.`);
+                                }
+                              }}
+                              className={iconButton}
+                            >
+                              <Icon>{icons.trash}</Icon>
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>

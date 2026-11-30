@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { listAllEmployees, type Employee } from "@/lib/api/employees";
-import { KERALA_DISTRICTS } from "@/features/contacts/utils";
+import { useDistrictNames } from "@/features/contacts/hooks/useDistrictNames";
 import { listLeadSources, listPartnerTypes, listContactFieldDefinitions, listBranches, type LeadSource, type PartnerTypeOption, type ContactFieldDefinition, type BranchOption } from "@/features/contacts/api/contacts";
 import { useAuth } from "@/context/AuthContext";
 
@@ -16,7 +16,7 @@ import { useAuth } from "@/context/AuthContext";
  *     and DEFAULT_TANK_TYPES approach.
  *   - leadSources: for the Source picker on the contact form
  *   - partnerTypes: for the partner type dropdown (from GET /contacts/partner-types)
- *   - districtNames: Kerala districts for the district filter
+ *   - districtNames: active districts from Settings → Districts
  *   - employees: for the Assigned To picker
  *
  * HOW FIELD DEFINITIONS WORK:
@@ -60,8 +60,7 @@ export function useContactLookups() {
       .catch(() => setEmployeesFailed(true));
   }, [canAssign, employees.length, token]);
 
-  // Kerala districts are the standard list; not managed via field definitions.
-  const districtNames = useMemo(() => KERALA_DISTRICTS, []);
+  const districtNames = useDistrictNames();
 
   return { leadSources, partnerTypes, consumerFields, partnerFields, dealerFields, branches, districtNames, employees, canAssign };
 }

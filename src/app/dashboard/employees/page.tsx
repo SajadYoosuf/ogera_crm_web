@@ -7,10 +7,11 @@ import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import {
   createEmployee, deleteEmployee, getEmployee,
-  listAllEmployees, logEvent, updateEmployee, EMPLOYEE_BRANCHES,
+  listAllEmployees, logEvent, updateEmployee,
   type Employee, type EmployeeBranch, type EmployeeUpdate,
 } from "@/lib/api/employees";
 import { listRoles, type RoleSummary } from "@/lib/api/settings";
+import { listBranches, type BranchOption } from "@/features/contacts/api/contacts";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { dmSans } from "@/lib/auth-fonts";
 import FilterSelect, { type FilterOption } from "@/components/FilterSelect";
@@ -203,8 +204,8 @@ function SkeletonRows() {
   );
 }
 
-function EmployeeFormDialog({ employee, viewer, roles, onClose, onSaved }: {
-  employee?: Employee; viewer: Viewer; roles: RoleSummary[]; onClose: () => void; onSaved: (message: string) => void;
+function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSaved }: {
+  employee?: Employee; viewer: Viewer; roles: RoleSummary[]; branches: BranchOption[]; onClose: () => void; onSaved: (message: string) => void;
 }) {
   const router = useRouter();
   const { token } = useAuth();
@@ -322,7 +323,7 @@ function EmployeeFormDialog({ employee, viewer, roles, onClose, onSaved }: {
             <label className="crm-field-label">Branch
               <select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className="crm-select capitalize">
                 <option value="">— Select branch —</option>
-                {EMPLOYEE_BRANCHES.map((b) => <option key={b} value={b}>{b.charAt(0).toUpperCase() + b.slice(1)}</option>)}
+                {branches.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
               </select>
             </label>
             <div className="crm-field-label">
@@ -380,6 +381,7 @@ export default function EmployeesPage() {
   const isOnline = useOnlineStatus();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [roles, setRoles] = useState<RoleSummary[]>([]);
+  const [branches, setBranches] = useState<BranchOption[]>([]);
   const [search, setSearch] = useState("");
   // "" means no filter chosen; the dropdowns then show only their label.
   const [roleFilter, setRoleFilter] = useState("");
@@ -392,6 +394,8 @@ export default function EmployeesPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  /** Branch names come from the company's own branch list (Settings → Branches). employee.branch is the code. */
+  const branchName = (code: string) => branches.find((b) => b.code === code)?.name ?? code;
   const exportRef = useRef<HTMLDivElement>(null);
 
   const { token, user } = useAuth();
@@ -406,8 +410,11 @@ export default function EmployeesPage() {
     if (!accessToken) { setState({ status: "error", error: { kind: "auth", message: "Sign in to view your team." } }); return; }
     setState({ status: "loading" });
     try {
-      const [{ employees }, roleList] = await Promise.all([listAllEmployees(accessToken), listRoles(accessToken)]);
+      const [{ employees }, roleList, branchList] = await Promise.all([
+        listAllEmployees(accessToken), listRoles(accessToken), listBranches(accessToken),
+      ]);
       setRoles(roleList.items);
+      setBranches(branchList);
       setState({ status: "ready", employees, syncedAt: new Date() });
     } catch (error) {
       setState({ status: "error", error: error instanceof ApiError ? error : new ApiError("unknown", "Something went wrong. Please try again.") });
@@ -589,7 +596,7 @@ export default function EmployeesPage() {
               <FilterSelect fit clearable className="w-auto" label="Role" value={roleFilter} onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} />
               <FilterSelect fit clearable className="w-auto" label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }} options={[
                 { value: "", label: "All Branches" },
-                ...EMPLOYEE_BRANCHES.map((b) => ({ value: b, label: b.charAt(0).toUpperCase() + b.slice(1) })),
+                ...branches.map((b) => ({ value: b.code, label: b.name })),
               ]} />
             </div>
           </div>
@@ -658,7 +665,7 @@ export default function EmployeesPage() {
                             <a href={`mailto:${employee.email}`} className="font-medium text-[#1565D8] hover:underline">{employee.email}</a>
                           </td>
                           <td className="px-3"><RoleBadge role={employee.role} /></td>
-                          <td className="whitespace-nowrap px-3 text-sm text-[#3A3E4A] capitalize">{employee.branch ?? <span className="text-[#B4B8C2]">—</span>}</td>
+                          <td className="whitespace-nowrap px-3 text-sm text-[#3A3E4A] capitalize">{employee.branch ? branchName(employee.branch) : <span className="text-[#B4B8C2]">—</span>}</td>
                           <td className="px-3"><StatusPill active={employee.is_active} /></td>
                           <td className="whitespace-nowrap px-3 tabular-nums text-[#1A1C21]">{formatPhone(employee.phone) ?? <span className="text-[#B4B8C2]">Not added</span>}</td>
                           <td className="whitespace-nowrap px-4 text-right" onClick={stop}>
@@ -701,7 +708,7 @@ export default function EmployeesPage() {
                           <RoleBadge role={employee.role} />
                           <StatusPill active={employee.is_active} />
                           {employee.branch && (
-                            <span className="inline-flex items-center whitespace-nowrap rounded-[6px] bg-[#F0F7FF] px-2.5 py-[3px] text-xs font-semibold capitalize text-[#1D5BBF]">{employee.branch}</span>
+                            <span className="inline-flex items-center whitespace-nowrap rounded-[6px] bg-[#F0F7FF] px-2.5 py-[3px] text-xs font-semibold capitalize text-[#1D5BBF]">{branchName(employee.branch)}</span>
                           )}
                         </div>
                         <div className="mt-3 flex items-center gap-1.5 text-[12px] text-[#6B7080]">
@@ -783,7 +790,7 @@ export default function EmployeesPage() {
                 {[
                   { label: "Email", value: selected.email },
                   { label: "Phone", value: formatPhone(selected.phone) ?? "Not added" },
-                  { label: "Branch", value: selected.branch ? selected.branch.charAt(0).toUpperCase() + selected.branch.slice(1) : "Not assigned" },
+                  { label: "Branch", value: selected.branch ? branchName(selected.branch) : "Not assigned" },
                   { label: "Member since", value: formatDate(selected.created_at) },
                   { label: "Last updated", value: formatDate(selected.updated_at) },
                 ].map((row) => (
@@ -805,7 +812,7 @@ export default function EmployeesPage() {
         </div>
       )}
 
-      {editor && viewer && <EmployeeFormDialog employee={editor.employee} viewer={viewer} roles={roles} onClose={() => setEditor(null)} onSaved={handleSaved} />}
+      {editor && viewer && <EmployeeFormDialog employee={editor.employee} viewer={viewer} roles={roles} branches={branches} onClose={() => setEditor(null)} onSaved={handleSaved} />}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-[1110] grid place-items-center overflow-y-auto p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[5px]">

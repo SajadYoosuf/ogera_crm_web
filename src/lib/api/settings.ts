@@ -91,3 +91,29 @@ export const changePassword = (token: string, body: { current_password: string; 
 export const listRoles = (token: string) => apiCall<{ items: RoleSummary[]; total: number }>(token, "GET", "/roles");
 export const createRole = (token: string, body: { name: string; description?: string }) => apiCall<RoleSummary>(token, "POST", "/roles", body);
 export const updateRole = (token: string, id: number, body: { name?: string; description?: string; is_active?: boolean; permissions?: Record<string, string>; see_all_records?: boolean }) => apiCall<RoleSummary>(token, "PUT", `/roles/${id}`, body);
+
+// ---- Branches (admin and manager) ----
+
+export type BranchRow = { id: number; name: string; code: string; is_active: boolean };
+
+/** GET /branches/all — every branch, including turned-off ones. */
+export const listAllBranches = (token: string) => apiCall<BranchRow[]>(token, "GET", "/branches/all");
+export const createBranch = (token: string, name: string) => apiCall<BranchRow>(token, "POST", "/branches", { name });
+export const updateBranch = (token: string, id: number, patch: { name?: string; is_active?: boolean }) =>
+  apiCall<BranchRow>(token, "PATCH", `/branches/${id}`, patch);
+/** 409 while an employee or contact still uses the branch — the API message says to turn it off instead. */
+export const deleteBranch = (token: string, id: number) => apiCall<void>(token, "DELETE", `/branches/${id}`);
+
+// ---- Lead sources (admin and manager) ----
+
+export type LeadSourceRow = { id: number; name: string; slug: string; is_active: boolean; locked: boolean; usage_count: number };
+
+/** GET /lead-sources/all — every source, including turned-off ones. */
+export const listAllLeadSources = (token: string) => apiCall<LeadSourceRow[]>(token, "GET", "/lead-sources/all");
+export const createLeadSource = (token: string, name: string) => apiCall<LeadSourceRow>(token, "POST", "/lead-sources", { name });
+export const updateLeadSource = (token: string, id: number, patch: { name?: string; is_active?: boolean }) =>
+  apiCall<LeadSourceRow>(token, "PATCH", `/lead-sources/${id}`, patch);
+
+// ---- Roles (admin and manager) ----
+
+export const deleteRole = (token: string, id: number) => apiCall<void>(token, "DELETE", `/roles/${id}`);

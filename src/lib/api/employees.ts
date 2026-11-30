@@ -4,8 +4,8 @@ export type { Employee };
 
 export type EmployeeList = { items: Employee[]; total: number; skip: number; limit: number };
 
-export const EMPLOYEE_BRANCHES = ["malappuram", "perinthalmanna", "kottakkal"] as const;
-export type EmployeeBranch = (typeof EMPLOYEE_BRANCHES)[number];
+/** A branch code from GET /branches (Settings → Branches). The list is per company, so it is not hardcoded here. */
+export type EmployeeBranch = string;
 
 export type EmployeeCreate = {
   name: string;

@@ -26,9 +26,10 @@ import TemplatesTab from "./TemplatesTab";
 import LeadStatusesTab from "./LeadStatusesTab";
 import ContactFieldsTab from "./ContactFieldsTab";
 import PipelineStagesTab from "./PipelineStagesTab";
+import { BranchesTab, DistrictsTab, LeadSourcesTab } from "./CatalogTabs";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "followups" | "contact_fields" | "pipeline_stages";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "contact_fields" | "pipeline_stages";
 
 type SectionItem = {
   key: SettingsTabKey;
@@ -124,6 +125,43 @@ const SECTIONS: SectionItem[] = [
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+      </svg>
+    ),
+  },
+  {
+    key: "lead_sources",
+    label: "Lead Sources",
+    description: "Where leads come from",
+    module: "team",
+    headOnly: true,
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 3h18l-7 9v7l-4 2v-9z" />
+      </svg>
+    ),
+  },
+  {
+    key: "branches",
+    label: "Branches",
+    description: "Office branches",
+    module: "team",
+    headOnly: true,
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M9 13h1M14 9h1M14 13h1" />
+      </svg>
+    ),
+  },
+  {
+    key: "districts",
+    label: "Districts",
+    description: "Districts for addresses",
+    module: "team",
+    headOnly: true,
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="10" r="3" />
+        <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
       </svg>
     ),
   },
@@ -234,6 +272,9 @@ export default function SettingsView() {
           {current === "whatsapp" && <WhatsAppTab />}
           {current === "templates" && <TemplatesTab />}
           {current === "lead_statuses" && <LeadStatusesTab />}
+          {current === "lead_sources" && <LeadSourcesTab />}
+          {current === "branches" && <BranchesTab />}
+          {current === "districts" && <DistrictsTab />}
           {current === "contact_fields" && <ContactFieldsTab />}
           {current === "pipeline_stages" && <PipelineStagesTab />}
           {current === "followups" && <FollowupsSettingsTab />}

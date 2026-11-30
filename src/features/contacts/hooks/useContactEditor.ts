@@ -39,7 +39,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
     const newValues = {
       ...(initialType ? { ...blankContact, contactType: initialType as typeof blankContact.contactType } : blankContact),
       ...(showroomSource ? { source: showroomSource.name } : {}),
-      district: "Malappuram",
+      district: "",
     };
     setEditor(contact ? { contact, values: toForm(contact), loading: true } : { values: newValues });
     if (!contact) return;
