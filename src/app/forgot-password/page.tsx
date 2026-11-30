@@ -70,7 +70,12 @@ export default function ForgotPasswordPage() {
 
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email.trim() || busy) return;
+    if (busy) return;
+    if (!email.trim()) {
+      setMessage("Enter the email address on your account to get a code.");
+      document.getElementById("reset-email")?.focus();
+      return;
+    }
     await startSending();
   }
 
@@ -103,7 +108,11 @@ export default function ForgotPasswordPage() {
     setSubmitted(true);
     const errors = validateNewPassword(password, confirm);
     if (!confirm && !errors.password) errors.confirm = "Re-enter your new password.";
-    if (errors.password || errors.confirm) return;
+    if (errors.password || errors.confirm) {
+      // Focus the first field with an error so the user can correct it.
+      document.getElementById(errors.password ? "new-password" : "confirm-password")?.focus();
+      return;
+    }
 
     setBusy(true);
     setMessage("");
@@ -162,7 +171,7 @@ export default function ForgotPasswordPage() {
           {step === "email" && (
             <form className="login-form" onSubmit={handleEmailSubmit} noValidate>
               <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Reset your password</h2>
+                <h2 id="reset-title" className="login-form-title">Reset Your Password</h2>
                 <p className="login-note">Enter your account email and we&rsquo;ll send you a 6-digit verification code.</p>
               </div>
 
@@ -173,15 +182,19 @@ export default function ForgotPasswordPage() {
                   className="login-input"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@ogera.com"
+                  placeholder="you@ogera.com…"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => { setEmail(event.target.value); setMessage(""); }}
+                  aria-invalid={message ? true : undefined}
+                  aria-describedby={message ? "reset-message" : undefined}
                   autoFocus
                 />
+                {message && <p id="reset-message" className="login-field-error" role="alert">{message}</p>}
               </div>
 
-              <button className="login-submit" type="submit" disabled={busy || !email.trim()}>
-                Send code
+              <button className="login-submit" type="submit" disabled={busy}>
+                {busy && <span className="login-spinner" aria-hidden="true" />}
+                {busy ? "Sending…" : "Send Code"}
               </button>
 
               <div className="login-links"><Link href="/">← Back to Login</Link></div>
@@ -209,7 +222,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <div className="login-form-stack">
-                  <h2 id="reset-title" className="login-form-title">Sending your code…</h2>
+                  <h2 id="reset-title" className="login-form-title">Sending Your Code…</h2>
                   <p className="login-note">
                     We&rsquo;re sending a 6-digit verification code to <strong>{maskedEmail || "the admin email"}</strong>. This usually takes just a few seconds.
                   </p>
@@ -228,10 +241,11 @@ export default function ForgotPasswordPage() {
 
           {step === "send_failed" && (
             <div className="login-form">
-              <h2 id="reset-title" className="login-form-title">Check your email</h2>
+              <h2 id="reset-title" className="login-form-title">Check Your Email</h2>
               <p className="login-message" role="alert">{message}</p>
               <button className="login-submit" type="button" onClick={() => void startSending()} disabled={busy}>
-                {busy ? "Sending..." : "Try again"}
+                {busy && <span className="login-spinner" aria-hidden="true" />}
+                {busy ? "Sending…" : "Try Again"}
               </button>
               <div className="login-links"><Link href="/">Back to Login</Link></div>
             </div>
@@ -241,7 +255,7 @@ export default function ForgotPasswordPage() {
             <form className="login-form" onSubmit={handleVerify} noValidate>
               <Link href="/" className="login-back">← Back to Login</Link>
               <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Check your email</h2>
+                <h2 id="reset-title" className="login-form-title">Check Your Email</h2>
                 <p className="login-note">
                   We&rsquo;ve sent a 6-digit code to <strong>{maskedEmail}</strong>. Enter it below to continue.
                 </p>
@@ -255,7 +269,8 @@ export default function ForgotPasswordPage() {
               {message && <p className="login-message" role="alert">{message}</p>}
 
               <button className="login-submit" type="submit" disabled={busy || !codeComplete}>
-                {busy ? "Verifying..." : "Verify Code"}
+                {busy && <span className="login-spinner" aria-hidden="true" />}
+                {busy ? "Verifying…" : "Verify Code"}
               </button>
 
               <p className="login-links-line">
@@ -264,7 +279,7 @@ export default function ForgotPasswordPage() {
                   <span>Resend in {resendIn}s</span>
                 ) : (
                   <button type="button" className="login-text-button" onClick={() => void sendCode()} disabled={busy}>
-                    Resend code
+                    Resend Code
                   </button>
                 )}
                 {needsNewCode && resendIn <= 0 && <span> (request a new code)</span>}
@@ -276,7 +291,7 @@ export default function ForgotPasswordPage() {
             <form className="login-form" onSubmit={handleReset} noValidate>
               <Link href="/" className="login-back">← Back to Login</Link>
               <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Create a new password</h2>
+                <h2 id="reset-title" className="login-form-title">Create a New Password</h2>
                 <p className="login-note">Use 6 to 10 characters. You&rsquo;ll use this to log in next time.</p>
               </div>
 
@@ -325,13 +340,14 @@ export default function ForgotPasswordPage() {
               {message && <p className="login-message" role="alert">{message}</p>}
 
               <button className="login-submit" type="submit" disabled={busy}>
-                {busy ? "Resetting..." : "Reset Password"}
+                {busy && <span className="login-spinner" aria-hidden="true" />}
+                {busy ? "Resetting…" : "Reset Password"}
               </button>
 
               {needsNewCode && (
                 <p className="login-links-line">
                   <button type="button" className="login-text-button" onClick={() => { setNeedsNewCode(false); void startSending(); }}>
-                    Start again
+                    Start Again
                   </button>
                 </p>
               )}
@@ -344,7 +360,7 @@ export default function ForgotPasswordPage() {
                 <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#17703F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
               </span>
               <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Password updated</h2>
+                <h2 id="reset-title" className="login-form-title">Password Updated</h2>
                 <p className="login-note">You can now log in with your new password.</p>
               </div>
               <Link href="/" className="login-submit login-submit-link">Back to Login</Link>

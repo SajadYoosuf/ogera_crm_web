@@ -5,7 +5,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  * The routes sit on the API origin used by the app (localhost:8000 unless NEXT_PUBLIC_API_BASE_URL is set).
  */
 
-const API = "http://localhost:8000";
+const API = "http://localhost:8000/api/v1";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "content-type,authorization",
@@ -45,7 +45,7 @@ async function scriptApi(page: Page, script: Partial<Script> = {}): Promise<Scri
 /** Fills the email field and submits to move from the email step to OTP. */
 async function submitEmail(page: Page, email = TEST_EMAIL) {
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByRole("button", { name: "Send Code" }).click();
 }
 
 /** Types a code into the six boxes, one digit per box. */
@@ -65,7 +65,7 @@ test.describe("forgot password", () => {
     });
 
     await page.goto("/forgot-password");
-    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reset Your Password" })).toBeVisible();
 
     await submitEmail(page);
     await expect(page.getByText("o***t@gmail.com")).toBeVisible();
@@ -81,7 +81,7 @@ test.describe("forgot password", () => {
     // Right code: moves to the new password step.
     await typeCode(page, "123456");
     await page.getByRole("button", { name: "Verify Code" }).click();
-    await expect(page.getByRole("heading", { name: "Create a new password" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create a New Password" })).toBeVisible();
     expect(api.calls.filter((c) => c.path === "verify").at(-1)?.body).toEqual({ email: TEST_EMAIL, code: "123456" });
 
     // Validation: too short, then mismatch, then fixed.
@@ -95,7 +95,7 @@ test.describe("forgot password", () => {
     await page.getByLabel("Confirm new password").fill("NewPass123");
     await page.getByRole("button", { name: "Reset Password" }).click();
 
-    await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Password Updated" })).toBeVisible();
     expect(api.calls.find((c) => c.path === "reset")?.body).toEqual({ reset_token: "token-123", new_password: "NewPass123" });
     await expect(page.getByRole("link", { name: "Back to Login" })).toHaveAttribute("href", "/");
   });
@@ -112,7 +112,7 @@ test.describe("forgot password", () => {
     await page.getByRole("button", { name: "Verify Code" }).click();
 
     await expect(page.locator('p[role="alert"]')).toHaveText("This code has expired. Request a new code.");
-    await page.getByRole("button", { name: "Resend code" }).click();
+    await page.getByRole("button", { name: "Resend Code" }).click();
     await expect(page.getByRole("textbox", { name: "Digit 1" })).toHaveValue("");
   });
 
@@ -147,7 +147,7 @@ test.describe("forgot password", () => {
     await page.getByRole("button", { name: "Reset Password" }).click();
 
     await expect(page.locator('p[role="alert"]')).toHaveText("Your new password must be different from your current password.");
-    await expect(page.getByRole("heading", { name: "Create a new password" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Create a New Password" })).toBeVisible();
   });
 
   test("a used or expired reset link has to start again", async ({ page }) => {
@@ -166,7 +166,7 @@ test.describe("forgot password", () => {
     await page.getByRole("button", { name: "Reset Password" }).click();
 
     await expect(page.locator('p[role="alert"]')).toHaveText("This reset link has expired or was already used. Start again.");
-    await page.getByRole("button", { name: "Start again" }).click();
+    await page.getByRole("button", { name: "Start Again" }).click();
     await expect(page.getByText("o***t@gmail.com")).toBeVisible();
   });
 
@@ -179,7 +179,7 @@ test.describe("forgot password", () => {
     await submitEmail(page);
     await expect(page.locator('p[role="alert"]')).toHaveText("Reset code not sent: could not reach the mail server");
 
-    await page.getByRole("button", { name: "Try again" }).click();
+    await page.getByRole("button", { name: "Try Again" }).click();
     await expect(page.getByText("o***t@gmail.com")).toBeVisible();
     expect(api.calls.filter((c) => c.path === "request")).toHaveLength(2);
   });
@@ -188,7 +188,7 @@ test.describe("forgot password", () => {
     const api = await scriptApi(page, { request: [ok(SENT)] });
 
     await page.goto("/forgot-password");
-    await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reset Your Password" })).toBeVisible();
     await expect(page.getByLabel("Email address")).toBeVisible();
     await page.waitForTimeout(300);
     expect(api.calls).toHaveLength(0);

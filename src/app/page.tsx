@@ -21,7 +21,7 @@ const COPY = {
     pills: ["Every lead source", "Every follow-up", "Every stage"],
     copyright: "© 2026 Ogera Ventures Pvt. Ltd. · Made in Kerala",
     logoAlt: "Ogera logo",
-    title: "Welcome back!",
+    title: "Welcome Back!",
     emailLabel: "Email address",
     passwordLabel: "Password",
     passwordPlaceholder: "Enter your password",
@@ -74,6 +74,7 @@ export default function Home() {
   const [validationMessage, setValidationMessage] = useState("");
 
   const brandRef = useRef<HTMLElement>(null);
+  const offlineRef = useRef<HTMLParagraphElement>(null);
   const sideRef = useRef<HTMLElement>(null);
 
   // Line the left column's top with the right card's top ("Ogera CRM" row), so both start at the same height.
@@ -118,8 +119,15 @@ export default function Home() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
+    if (!isOnline) {
+      // No request while offline: bring the offline warning into focus so the user sees why nothing happened.
+      offlineRef.current?.focus();
+      return;
+    }
     if (!email.trim() || !password) {
       setValidationMessage(t.missingFields);
+      // Move focus to the first empty field so the user can fix it straight away.
+      document.getElementById(email.trim() ? "password" : "email")?.focus();
       return;
     }
     setValidationMessage("");
@@ -259,14 +267,15 @@ export default function Home() {
             </div>
 
             {!isOnline && (
-              <p className="login-message login-message-warn" role="status">
+              <p ref={offlineRef} tabIndex={-1} className="login-message login-message-warn" role="alert">
                 {t.offline}
               </p>
             )}
 
             {message && <p id="login-message" className="login-message" role="alert">{message}</p>}
 
-            <button className="login-submit" type="submit" disabled={isSubmitting || !isOnline} aria-busy={state.status === "loading"}>
+            <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={state.status === "loading"}>
+              {isSubmitting && <span className="login-spinner" aria-hidden="true" />}
               {state.status === "loading" ? t.signingIn : state.status === "success" ? t.redirecting : apiError?.retryable ? t.tryAgain : t.login}
             </button>
 
