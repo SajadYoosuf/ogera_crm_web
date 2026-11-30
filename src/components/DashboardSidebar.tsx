@@ -215,7 +215,7 @@ export default function DashboardSidebar() {
         aria-current={isActive ? "page" : undefined}
         title={collapsed ? item.label : undefined}
         aria-label={collapsed ? item.label : undefined}
-        className={`relative flex h-10 items-center gap-2.5 rounded-[8px] px-2.5 text-sm transition-colors duration-150 ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
+        className={`relative flex h-11 items-center gap-2.5 rounded-[8px] px-2.5 text-sm transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] lg:h-10 ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
           isActive
             ? "border border-[#9ED8B8] bg-white/85 font-semibold text-[#1A1C21] shadow-[0_4px_16px_rgba(31,38,135,0.08)]"
             : "text-[#4B5060] hover:bg-white/60 hover:text-[#1A1C21]"
@@ -252,8 +252,10 @@ export default function DashboardSidebar() {
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(true)}
-          className="fixed top-[17px] left-4 z-[1000] lg:hidden p-2 text-slate-700 rounded-xl bg-white/90 shadow-sm hover:bg-gray-100 active:scale-95 transition-all"
+          className="fixed top-[13px] left-4 z-[1000] lg:hidden flex size-11 items-center justify-center text-slate-700 rounded-xl bg-white/90 shadow-sm hover:bg-gray-100 active:scale-95 transition-[transform,background-color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
           aria-label="Open menu"
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="dashboard-sidebar"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16" />
@@ -267,7 +269,9 @@ export default function DashboardSidebar() {
       )}
 
       <aside
-        className={`fixed top-0 left-0 h-screen w-[248px] ${collapsed ? "lg:w-[72px]" : "lg:w-[248px]"} bg-white text-[#4B5060] z-[1001] flex flex-col border-r border-gray-200 shadow-[0_8px_32px_rgba(31,38,135,0.10)] lg:shadow-none transition-[transform,width] duration-300 lg:translate-x-0 ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        id="dashboard-sidebar"
+        aria-label="Main navigation"
+        className={`fixed top-0 left-0 h-dvh w-[248px] ${collapsed ? "lg:w-[72px]" : "lg:w-[248px]"} bg-white text-[#4B5060] z-[1001] flex flex-col border-r border-gray-200 shadow-[0_8px_32px_rgba(31,38,135,0.10)] lg:shadow-none transition-[transform,width,visibility] duration-300 motion-reduce:transition-none lg:translate-x-0 lg:visible ${isMobileMenuOpen ? "translate-x-0 visible" : "-translate-x-full invisible"}`}
       >
         {/* Brand row: Ogera logo with the CRM label, centred. The mobile close button sits in the corner. */}
         <div className={`relative flex shrink-0 items-center px-4 pb-2.5 pt-5 ${collapsed ? "lg:px-2" : ""}`}>
@@ -277,13 +281,13 @@ export default function DashboardSidebar() {
             </span>
             <span className="text-base font-bold tracking-[-0.01em] text-[#1A1C21]" style={{ fontFamily: "'Sora', 'DM Sans', sans-serif" }}>Ogera CRM</span>
           </Link>
-          <button onClick={() => setIsMobileMenuOpen(false)} className="absolute right-3 top-3.5 lg:hidden p-2 text-slate-500 rounded-lg hover:bg-white/60 hover:text-slate-800 transition-all active:scale-95" aria-label="Close menu">
+          <button type="button" onClick={() => setIsMobileMenuOpen(false)} className="absolute right-2.5 top-2.5 lg:hidden flex size-11 items-center justify-center text-slate-500 rounded-lg hover:bg-white/60 hover:text-slate-800 transition-[transform,background-color] duration-150 motion-reduce:transition-none active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]" aria-label="Close menu">
             <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </div>
 
         {/* Menu */}
-        <nav className={`flex-1 space-y-[22px] overflow-y-auto overflow-x-hidden px-3.5 pt-[22px] pb-4 ${collapsed ? "lg:px-2" : ""}`}>
+        <nav aria-label="Primary" className={`flex-1 space-y-[22px] overflow-y-auto overflow-x-hidden px-3.5 pt-[22px] pb-4 ${collapsed ? "lg:px-2" : ""}`}>
           {categories.map((cat) => {
             const items = visibleMenuItems.filter((item) => item.category === cat.key);
             if (items.length === 0) return null;
@@ -301,7 +305,7 @@ export default function DashboardSidebar() {
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden lg:flex absolute top-[13px] -right-[19px] z-10 items-center justify-center w-[38px] h-[38px] rounded-full bg-white border border-gray-200 text-gray-500 shadow-sm hover:text-[#0E4D3A] hover:border-blue-200 transition-colors"
+          className="hidden lg:flex absolute top-[13px] -right-[19px] z-10 items-center justify-center w-[38px] h-[38px] rounded-full bg-white border border-gray-200 text-gray-500 shadow-sm hover:text-[#0E4D3A] hover:border-blue-200 transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
@@ -316,15 +320,15 @@ export default function DashboardSidebar() {
           <button
             type="button"
             onClick={logout}
-            title={collapsed ? "Log out" : undefined}
-            aria-label={collapsed ? "Log out" : undefined}
-            className={`flex h-10 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+            title={collapsed ? "Log Out" : undefined}
+            aria-label={collapsed ? "Log Out" : undefined}
+            className={`flex h-11 w-full items-center gap-2.5 rounded-[8px] px-2.5 text-sm font-medium text-rose-600 transition-colors duration-150 motion-reduce:transition-none hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 lg:h-10 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
           >
             <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 17v1.5A1.5 1.5 0 0 1 13.5 20h-7A1.5 1.5 0 0 1 5 18.5v-13A1.5 1.5 0 0 1 6.5 4h7A1.5 1.5 0 0 1 15 5.5V7" />
               <path d="M10 12h10m0 0-3-3m3 3-3 3" />
             </svg>
-            <span className={collapsed ? "lg:hidden" : ""}>Log out</span>
+            <span className={collapsed ? "lg:hidden" : ""}>Log Out</span>
           </button>
         </div>
       </aside>
