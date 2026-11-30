@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * LeadFollowupModal — schedule a future task on a lead.
+ * LeadFollowupModal — schedule a future task on a lead or a contact.
+ * Pass leadId/leadName or contactId/contactName.
  *
  * Fields: Type (tile selector), custom_label (when type='other'), Title (auto-fills from type),
  * Priority (high/medium/low), Due Date, Due Time (optional), Assigned To, Notes (optional).
@@ -12,19 +13,20 @@
  *
  * Staff list is fetched internally. Non-head users only see themselves, so the "Assigned To"
  * dropdown is shown only to head roles (it is hidden for everyone else).
- * Uses POST /leads/{id}/interactions/task.
+ * Uses POST /leads/{id}/interactions/task or POST /contacts/{id}/interactions/task.
  */
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { ACTIVITY_TYPE_FALLBACK, localDateTimeToIso, scheduleLeadTask } from "@/lib/api/interactions";
+import { ACTIVITY_TYPE_FALLBACK, localDateTimeToIso, scheduleContactTask, scheduleLeadTask } from "@/lib/api/interactions";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 import { listAllEmployees } from "@/lib/api/employees";
 import { isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { duePresets, isPast, localDate } from "@/features/leads/followupPresets";
 import Spinner from "@/components/Spinner";
+import type { RecordTarget } from "@/features/leads/recordTarget";
 
 const FALLBACK_TYPES = staticOptions(ACTIVITY_TYPE_FALLBACK);
 
@@ -38,15 +40,15 @@ export type FollowupInitial = {
   notes?: string;
 };
 
-type Props = {
-  leadId: number;
-  leadName: string;
+type Props = RecordTarget & {
   initial?: FollowupInitial;
   onSaved: () => void;
   onCancel: () => void;
 };
 
-export default function LeadFollowupModal({ leadId, leadName, initial, onSaved, onCancel }: Props) {
+export default function LeadFollowupModal(props: Props) {
+  const { initial, onSaved, onCancel } = props;
+  const recordName = props.contactId !== undefined ? props.contactName : props.leadName;
   const { token, user } = useAuth();
   const { options: activityTypes } = useEnumOptions("activity_type", FALLBACK_TYPES);
   const { settings } = useFollowupSettings();
@@ -135,7 +137,7 @@ export default function LeadFollowupModal({ leadId, leadName, initial, onSaved, 
     setIsSaving(true);
     setError("");
     try {
-      await scheduleLeadTask(token, leadId, {
+      const input = {
         activity_type: activityType,
         ...(activityType === "other" ? { custom_label: customLabel.trim() } : {}),
         title: title.trim() || undefined,
@@ -143,7 +145,9 @@ export default function LeadFollowupModal({ leadId, leadName, initial, onSaved, 
         due_at: dueAt,
         assigned_to: Number(assigneeId),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-      });
+      };
+      if (props.contactId !== undefined) await scheduleContactTask(token, props.contactId, input);
+      else await scheduleLeadTask(token, props.leadId, input);
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save. Please try again.");
@@ -159,7 +163,7 @@ export default function LeadFollowupModal({ leadId, leadName, initial, onSaved, 
         className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
         <h2 id="followup-title" className="text-base font-semibold text-gray-900">Schedule Follow-up</h2>
         <p className="mt-0.5 text-sm text-gray-500">
-          Set a reminder for <span className="font-medium">{leadName}</span>
+          Set a reminder for <span className="font-medium">{recordName}</span>
         </p>
 
         <div className="mt-4 space-y-4">

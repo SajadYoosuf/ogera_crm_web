@@ -1,21 +1,23 @@
 "use client";
 
 /**
- * LeadActivityLogModal — log a past activity on a lead.
+ * LeadActivityLogModal — log a past activity on a lead or a contact.
  *
  * Fields: Type (tile selector), Title (optional), Notes (required).
  * No assignee, priority, or date — those belong on tasks (follow-ups).
  * "Other" type shows a free-text custom label field.
  *
- * Uses POST /leads/{id}/interactions/log.
+ * Pass leadId/leadName or contactId/contactName.
+ * Uses POST /leads/{id}/interactions/log or POST /contacts/{id}/interactions/log.
  */
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { ACTIVITY_TYPE_FALLBACK, logLeadActivity, type InteractionOutcome } from "@/lib/api/interactions";
+import { ACTIVITY_TYPE_FALLBACK, logContactActivity, logLeadActivity, type InteractionOutcome } from "@/lib/api/interactions";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 import Spinner from "@/components/Spinner";
+import type { RecordTarget } from "@/features/leads/recordTarget";
 
 const FALLBACK_TYPES = staticOptions(ACTIVITY_TYPE_FALLBACK);
 const OUTCOMES: { value: InteractionOutcome; label: string }[] = [
@@ -24,14 +26,14 @@ const OUTCOMES: { value: InteractionOutcome; label: string }[] = [
   { value: "no_answer", label: "No answer" },
 ];
 
-type Props = {
-  leadId: number;
-  leadName: string;
+type Props = RecordTarget & {
   onSaved: () => void;
   onCancel: () => void;
 };
 
-export default function LeadActivityLogModal({ leadId, leadName, onSaved, onCancel }: Props) {
+export default function LeadActivityLogModal(props: Props) {
+  const { onSaved, onCancel } = props;
+  const recordName = props.contactId !== undefined ? props.contactName : props.leadName;
   const { token } = useAuth();
   // The fallback list shows immediately and stays if the settings endpoint is unavailable.
   const { options: activityTypes } = useEnumOptions("activity_type", FALLBACK_TYPES);
@@ -55,13 +57,15 @@ export default function LeadActivityLogModal({ leadId, leadName, onSaved, onCanc
     setIsSaving(true);
     setError("");
     try {
-      await logLeadActivity(token, leadId, {
+      const input = {
         activity_type: activityType,
         ...(activityType === "other" ? { custom_label: customLabel.trim() } : {}),
         title: title.trim() || undefined,
         notes: notes.trim(),
         ...(outcome ? { outcome } : {}),
-      });
+      };
+      if (props.contactId !== undefined) await logContactActivity(token, props.contactId, input);
+      else await logLeadActivity(token, props.leadId, input);
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save. Please try again.");
@@ -77,7 +81,7 @@ export default function LeadActivityLogModal({ leadId, leadName, onSaved, onCanc
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
         <h2 id="log-title" className="text-base font-semibold text-gray-900">Log Activity</h2>
         <p className="mt-0.5 text-sm text-gray-500">
-          Record an interaction with <span className="font-medium">{leadName}</span>
+          Record an interaction with <span className="font-medium">{recordName}</span>
         </p>
 
         <div className="mt-4 space-y-4">
