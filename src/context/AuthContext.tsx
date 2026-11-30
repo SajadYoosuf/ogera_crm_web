@@ -107,6 +107,8 @@ function readStorage(): { token: string; user: SessionUser } | null {
     // company field. If the stored object is incomplete, discard it so the
     // user is prompted to log in again and gets a full session written.
     if (!user.company || typeof user.company.name !== "string") return null;
+    // A session without a name cannot show who is signed in, so treat it as signed out.
+    if (typeof user.name !== "string" || user.name.trim() === "") return null;
     return { token, user };
   } catch {
     return null;
