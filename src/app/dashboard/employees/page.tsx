@@ -37,6 +37,31 @@ const DEFAULT_ROLE_STYLE = "bg-[#F0F0F3] text-[#3A3E4A]";
 
 const PAGE_SIZE = 10;
 
+/**
+ * Copies text to the clipboard. `navigator.clipboard` only exists in secure contexts (https or localhost),
+ * so a phone opening the app over plain http (e.g. a LAN IP) has no Clipboard API. Falls back to execCommand.
+ * The fallback runs synchronously in the click handler so mobile browsers still treat it as a user gesture.
+ */
+async function copyText(text: string): Promise<boolean> {
+  if (window.isSecureContext && navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through to legacy copy */ }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  area.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  document.body.removeChild(area);
+  return ok;
+}
+
 /** Cryptographically random password: 12 chars, always has upper, lower and a digit. Skips look-alike characters (0/O, 1/l/I). */
 function generatePassword(length = 12): string {
   const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnopqrstuvwxyz", "23456789"];
@@ -377,7 +402,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
                   className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base sm:text-sm font-medium text-gray-900 outline-none placeholder:font-normal placeholder:text-gray-400"
                 />
                 {values.password && (
-                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(values.password).then(() => setCopied(true)).catch(() => {}); }} aria-label="Copy password" title={copied ? "Copied" : "Copy password"} className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-auto sm:w-auto sm:p-2 ${FOCUS_RING} ${copied ? "text-emerald-600" : "text-gray-400 hover:bg-gray-100 hover:text-gray-700"}`}>
+                  <button type="button" onClick={() => { void copyText(values.password).then((ok) => { if (ok) setCopied(true); else setError("Couldn't copy automatically. Select the password and copy it manually."); }); }} aria-label="Copy password" title={copied ? "Copied" : "Copy password"} className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-auto sm:w-auto sm:p-2 ${FOCUS_RING} ${copied ? "text-emerald-600" : "text-gray-400 hover:bg-gray-100 hover:text-gray-700"}`}>
                     <Icon>{copied ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><rect width="12" height="12" x="9" y="9" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>}</Icon>
                   </button>
                 )}
