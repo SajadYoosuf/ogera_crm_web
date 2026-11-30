@@ -110,6 +110,7 @@ export function FollowupCard({ task: t, heading, onOpen, compact = false, childr
           <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
           {t.title && <p className="text-sm font-semibold text-[#1A1C21]">{t.title}</p>}
         </div>
+        {t.notes && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#3A3E4A]">{t.notes}</p>}
         <p className="mt-1.5 text-xs text-[#6B7080]">
           {t.assigned_to_name ?? "Unassigned"}
           {t.due_at && ` · Due ${formatDate(t.due_at)}, ${formatTime(t.due_at)}`}
