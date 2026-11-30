@@ -730,16 +730,24 @@ button, input, select, textarea { font: inherit; }
     min-height: auto;
   }
   .login-brand {
-    padding: 40px 24px 32px;
+    padding: 28px 24px 24px;
+    gap: 16px;
   }
   .login-side {
     padding: 40px 24px;
   }
   .login-headline {
-    font-size: 44px;
-    margin-bottom: 20px;
+    font-size: 32px;
+    margin-bottom: 0;
   }
   .login-art {
+    display: none;
+  }
+  /* Phones: the sign-in form should be visible without scrolling past marketing copy.
+     Keep only the logo and the headline; the lede, Malayalam line, feature pills and copyright are hidden. */
+  .login-lede,
+  .login-malayalam,
+  .login-brand-bottom {
     display: none;
   }
 }
@@ -749,16 +757,14 @@ button, input, select, textarea { font: inherit; }
     padding-left: 16px;
     padding-right: 16px;
   }
+  .login-brand {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
   .login-headline {
-    font-size: 36px;
-  }
-  .login-lede {
-    font-size: 16px;
-  }
-  .login-malayalam {
-    font-size: 18px;
+    font-size: 28px;
   }
   .login-card {
-    gap: 40px;
+    gap: 32px;
   }
 }
