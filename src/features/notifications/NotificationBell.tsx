@@ -129,7 +129,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
         onClick={toggle}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-[#4B5060] shadow-sm transition-colors hover:text-[#0E4D3A]"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-[#4B5060] shadow-sm transition-colors hover:text-[#0E4D3A] sm:h-10 sm:w-10"
       >
         <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
@@ -142,12 +142,14 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
       </button>
 
       {open && (
+        // Phones: a full-width panel just under the page header, so it never runs off the screen edge.
+        // From sm up: a dropdown anchored to the bell.
         <div role="dialog" aria-label="Notifications"
-          className={`absolute ${align === "left" ? "left-0" : "right-0"} z-[1200] mt-2 w-[min(92vw,380px)] overflow-hidden rounded-[14px] border border-[#DEE1E5] bg-white shadow-[0_16px_40px_rgba(16,24,40,0.18)]`}>
+          className={`fixed inset-x-3 top-[80px] z-[1200] overflow-hidden rounded-[14px] border border-[#DEE1E5] bg-white shadow-[0_16px_40px_rgba(16,24,40,0.18)] sm:absolute sm:inset-x-auto sm:top-auto sm:mt-2 sm:w-[min(92vw,380px)] ${align === "left" ? "sm:left-0" : "sm:right-0"}`}>
           <div className="flex items-center justify-between border-b border-[#EFEFF2] px-4 py-3">
             <p className="text-sm font-bold text-[#1A1C21]">Notifications</p>
             <button type="button" onClick={() => void readAll()} disabled={unread === 0}
-              className="text-xs font-semibold text-[#0E7A4F] hover:underline disabled:text-gray-300 disabled:no-underline">
+              className="-my-2 inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[#0E7A4F] hover:underline disabled:text-gray-300 disabled:no-underline sm:my-0 sm:min-h-0">
               Mark all read
             </button>
           </div>
@@ -173,7 +175,7 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
                     <p className="mt-1 text-[11.5px] text-[#8A8F9C]">{timeAgo(n.created_at)}</p>
                   </button>
                   <button type="button" onClick={() => void dismiss(n)} aria-label={`Dismiss ${n.title}`}
-                    className="h-7 w-7 shrink-0 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg leading-none text-gray-400 hover:bg-gray-100 hover:text-gray-700 sm:h-7 sm:w-7 sm:text-base">
                     ×
                   </button>
                 </li>

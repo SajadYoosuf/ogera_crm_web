@@ -592,9 +592,9 @@ function EmployeesContent() {
 
   return (
     <div className={`${dmSans.className} flex min-h-full flex-col bg-[#F4FBF7]`}>
-      <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:px-7 lg:pl-7">
+      <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-1.5 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:px-7 lg:pl-7">
         <h1 className="min-w-0 truncate text-[20px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Employees</h1>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <div ref={exportRef} className="relative">
             <button
               type="button"
