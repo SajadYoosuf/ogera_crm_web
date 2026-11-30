@@ -108,6 +108,7 @@ export function FollowupCard({ task: t, heading, onOpen, compact = false, childr
       <li className="rounded-xl border border-[#EFEFF2] bg-[#FAFAFA] p-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
+          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusStyle.className}`}>{statusStyle.label}</span>
           {t.title && <p className="text-sm font-semibold text-[#1A1C21]">{t.title}</p>}
         </div>
         {t.notes && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#3A3E4A]">{t.notes}</p>}
