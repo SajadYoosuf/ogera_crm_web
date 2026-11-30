@@ -3,7 +3,9 @@
 /**
  * /dashboard/tasks — every lead follow-up in one place, table layout matching the Leads page.
  *
- *   Toolbar   search + bucket dropdown (Today/Overdue/Upcoming/Completed) + assignee filter
+ *   Toolbar   search + group chips (Today/Overdue/Upcoming/Completed) + due-date picker +
+ *             task type, priority, status, contact type and assignee filters. All filters except
+ *             search live in the URL (?tab, ?date, ?type, ?priority, ?status, ?contact, ?assignee).
  *   Table     Lead, Title, Type, Priority, Status, Due, Assigned To, Action
  *   Status    dropdown only the assignee can change; choosing Completed opens the completion form
  *   Action    three-dot menu: View Lead, Reschedule, Reassign, Delete (by role rules)
@@ -23,6 +25,7 @@ import {
   type InteractionStatus,
   type LeadTask,
   type LeadTaskBucket,
+  type TaskContactType,
 } from "@/lib/api/interactions";
 import { isLeadHead } from "@/lib/shared/roles";
 import {
@@ -37,7 +40,7 @@ import {
 } from "@/features/leads/components/FollowupCard";
 import LeadTaskActions, { type TaskActionMode } from "@/features/leads/components/LeadTaskActions";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
-import { useLeadTasks } from "../hooks/useLeadTasks";
+import { useLeadTasks, type TaskFilters } from "../hooks/useLeadTasks";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -51,6 +54,14 @@ const BUCKETS: { key: LeadTaskBucket; label: string; emptyMsg: string }[] = [
 
 const isBucket = (v: string | null): v is LeadTaskBucket => BUCKETS.some((b) => b.key === v);
 
+const CONTACT_TYPE_OPTIONS: { value: TaskContactType; label: string }[] = [
+  { value: "consumer", label: "Consumer" },
+  { value: "partner", label: "Partner" },
+  { value: "lead", label: "Leads" },
+];
+const isContactType = (v: string | null): v is TaskContactType => CONTACT_TYPE_OPTIONS.some((o) => o.value === v);
+const isIsoDate = (v: string | null): v is string => v !== null && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 const PRIORITY_FALLBACK = staticOptions([
   { value: "high",   label: "High" },
   { value: "medium", label: "Medium" },
@@ -59,7 +70,9 @@ const PRIORITY_FALLBACK = staticOptions([
 
 const FALLBACK_TYPES = staticOptions(ACTIVITY_TYPE_FALLBACK);
 
-const selectClass = "h-9 w-auto min-w-36 text-sm";
+// 44px tall and 16px text on phones (no iOS zoom); compact on larger screens.
+const selectClass = "h-11 w-full min-w-0 text-base sm:h-9 sm:w-auto sm:min-w-36 sm:text-sm";
+const filterInputClass = "h-11 w-full min-w-0 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-base text-[#1A1C21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-9 sm:w-auto sm:text-sm";
 
 type Employee = { id: number; name: string };
 type ActionMenu = { task: LeadTask; top: number; right: number };
@@ -188,24 +201,33 @@ export default function TasksView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const tabParam = params.get("tab");
-  const bucket: LeadTaskBucket = isBucket(tabParam) ? tabParam : "today";
 
-  const [search, setSearch]     = useState("");
-  const [assignee, setAssignee] = useState<string>("");
+  // Filters are read from the URL, so a filtered view survives refresh and can be shared.
+  const filters: TaskFilters = {
+    bucket: isBucket(params.get("tab")) ? (params.get("tab") as LeadTaskBucket) : "today",
+    assignedTo: head && params.get("assignee") ? Number(params.get("assignee")) : null,
+    dueDate: isIsoDate(params.get("date")) ? params.get("date")! : "",
+    activityType: params.get("type") ?? "",
+    priority: params.get("priority") ?? "",
+    status: params.get("status") ?? "",
+    contactType: isContactType(params.get("contact")) ? (params.get("contact") as TaskContactType) : "",
+  };
+  const { bucket } = filters;
+
+  const [search, setSearch] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [menu, setMenu] = useState<ActionMenu | null>(null);
   const [statusError, setStatusError] = useState("");
 
-  const assignedTo = head && assignee ? Number(assignee) : null;
   const { settings } = useFollowupSettings();
 
-  const { labelOf: activityLabel } = useEnumOptions("activity_type", FALLBACK_TYPES);
-  const { labelOf: priorityLabel } = useEnumOptions("task_priority", PRIORITY_FALLBACK);
+  const { labelOf: activityLabel, options: activityOptions } = useEnumOptions("activity_type", FALLBACK_TYPES);
+  const { labelOf: priorityLabel, options: priorityOptions } = useEnumOptions("task_priority", PRIORITY_FALLBACK);
+  const { options: statusOptions } = useEnumOptions("task_status", TASK_STATUS_FALLBACK);
 
   const { items, summary, total, isLoading, isLoadingMore, error, reload, loadMore, hasMore } =
-    useLeadTasks(bucket, assignedTo, search);
+    useLeadTasks(filters, search);
 
   useEffect(() => {
     if (!token || !head) return;
@@ -219,10 +241,20 @@ export default function TasksView() {
     return () => { cancelled = true; };
   }, [token, head]);
 
-  function selectBucket(key: LeadTaskBucket) {
+  /** Set or clear URL params (null removes one) and keep the rest. */
+  function setParams(updates: Record<string, string | null>) {
     const next = new URLSearchParams(params.toString());
-    next.set("tab", key);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  }
+
+  /** Clears search and every filter, but keeps the chosen group (Today, Overdue, ...). */
+  function clearFilters() {
+    setSearch("");
+    setParams({ assignee: null, date: null, type: null, priority: null, status: null, contact: null });
   }
 
   const openLead = (leadId: number) => router.push(`/dashboard/leads?lead=${leadId}`);
@@ -256,7 +288,10 @@ export default function TasksView() {
   const offline =
     error instanceof ApiError &&
     (error.kind === "offline" || error.kind === "network" || error.kind === "timeout");
-  const filtered = Boolean(search.trim() || assignedTo);
+  const filtered = Boolean(
+    search.trim() || filters.assignedTo || filters.dueDate || filters.activityType ||
+    filters.priority || filters.status || filters.contactType,
+  );
   const currentBucket = BUCKETS.find((b) => b.key === bucket)!;
 
   const tableColumns = ["Lead", "Title", "Type", "Priority", "Status", "Due", ...(head ? ["Assigned To"] : [])];
@@ -283,42 +318,94 @@ export default function TasksView() {
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
         <section aria-label="Task list" className="flex flex-col rounded-[14px] border border-[#E7E7EA] bg-white">
           {/* Toolbar */}
-          <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="relative">
-              <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" />
-              </svg>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search lead name, phone or task"
-                aria-label="Search tasks"
-                className="h-[38px] w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 pr-3 text-sm text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:w-[280px]"
-              />
+          <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="relative w-full lg:w-[280px]">
+                <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" />
+                </svg>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search lead name, phone or task"
+                  aria-label="Search tasks"
+                  className="h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 pr-3 text-base text-[#1A1C21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-[38px] sm:text-sm"
+                />
+              </div>
+
+              {/* Group chips: tap targets are 40px+, and the row scrolls sideways when narrow */}
+              <div role="group" aria-label="Task group" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+                {BUCKETS.map((b) => {
+                  const active = b.key === bucket;
+                  return (
+                    <button
+                      key={b.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setParams({ tab: b.key })}
+                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-9 ${
+                        active
+                          ? "border-[#0E4D3A] bg-[#0E4D3A] text-white"
+                          : "border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                      }`}
+                    >
+                      {b.label}{" "}
+                      <span className={`tabular-nums text-xs ${active ? "text-white/80" : "text-[#8A8F9C]"}`}>
+                        ({summary[b.key]})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <select
-                value={bucket}
-                onChange={(e) => selectBucket(e.target.value as LeadTaskBucket)}
-                aria-label="Task group"
-                className={selectClass}
-              >
-                {BUCKETS.map((b) => (
-                  <option key={b.key} value={b.key}>
-                    {b.label} ({summary[b.key]})
-                  </option>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <input
+                type="date"
+                aria-label="Due date"
+                title="Show tasks due on this day"
+                value={filters.dueDate}
+                onChange={(e) => setParams({ date: e.target.value || null })}
+                className={`${filterInputClass} col-span-2 sm:col-span-1`}
+              />
+
+              <select aria-label="Task type" value={filters.activityType} onChange={(e) => setParams({ type: e.target.value || null })} className={selectClass}>
+                <option value="">All Types</option>
+                {activityOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+
+              <select aria-label="Priority" value={filters.priority} onChange={(e) => setParams({ priority: e.target.value || null })} className={selectClass}>
+                <option value="">All Priorities</option>
+                {priorityOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+
+              <select aria-label="Filter by status" value={filters.status} onChange={(e) => setParams({ status: e.target.value || null })} className={selectClass}>
+                <option value="">All Statuses</option>
+                {statusOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+
+              <select aria-label="Contact type" value={filters.contactType} onChange={(e) => setParams({ contact: e.target.value || null })} className={selectClass}>
+                <option value="">All Contact Types</option>
+                {CONTACT_TYPE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
 
               {head && (
                 <select
-                  value={assignee}
-                  onChange={(e) => setAssignee(e.target.value)}
+                  value={filters.assignedTo ? String(filters.assignedTo) : ""}
+                  onChange={(e) => setParams({ assignee: e.target.value || null })}
                   aria-label="Assigned to"
                   className={selectClass}
                 >
-                  <option value="">Employee</option>
+                  <option value="">All Employees</option>
                   {employees.map((e) => (
                     <option key={e.id} value={String(e.id)}>{e.name}</option>
                   ))}
@@ -328,10 +415,10 @@ export default function TasksView() {
               {filtered && (
                 <button
                   type="button"
-                  onClick={() => { setSearch(""); setAssignee(""); }}
-                  className="h-[38px] rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-sm font-medium text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                  onClick={clearFilters}
+                  className="col-span-2 inline-flex h-11 items-center justify-center rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:col-span-1 sm:h-9"
                 >
-                  Clear
+                  Clear Filters
                 </button>
               )}
             </div>
@@ -355,7 +442,7 @@ export default function TasksView() {
                   onClick={reload}
                   className="mt-5 inline-flex h-9 items-center justify-center rounded-lg border border-[#E1E1E6] bg-white px-4 text-[13px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]"
                 >
-                  Try again
+                  Try Again
                 </button>
               </div>
             ) : (
@@ -393,10 +480,10 @@ export default function TasksView() {
                               {filtered && (
                                 <button
                                   type="button"
-                                  onClick={() => { setSearch(""); setAssignee(""); }}
-                                  className="mt-2 text-sm font-semibold text-[#0E4D3A] hover:underline"
+                                  onClick={clearFilters}
+                                  className="mt-2 inline-flex h-11 items-center text-sm font-semibold text-[#0E4D3A] hover:underline sm:h-auto"
                                 >
-                                  Clear filters
+                                  Clear Filters
                                 </button>
                               )}
                             </div>
@@ -485,7 +572,7 @@ export default function TasksView() {
                                   aria-label="Task actions"
                                   aria-haspopup="menu"
                                   onClick={(e) => openMenu(e, task)}
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-8 sm:w-8"
                                 >
                                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                     <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
@@ -515,7 +602,7 @@ export default function TasksView() {
                         disabled={isLoadingMore}
                         className="inline-flex h-9 items-center rounded-[8px] bg-[#0E4D3A] px-4 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        {isLoadingMore ? "Loading…" : "Load more"}
+                        {isLoadingMore ? "Loading…" : "Load More"}
                       </button>
                     )}
                   </nav>

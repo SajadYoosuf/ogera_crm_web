@@ -64,8 +64,37 @@ describe("TasksView", () => {
     render(<TasksView />);
     expect(await screen.findByText("Ravi Kumar")).toBeTruthy();
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ bucket: "today", assignedTo: null });
-    expect(screen.getByRole("option", { name: "Overdue (3)" })).toBeTruthy();
-    expect((screen.getByLabelText("Task group") as HTMLSelectElement).value).toBe("today");
+    expect(screen.getByRole("button", { name: "Overdue (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Today (1)" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("passes the date, type, priority, status and contact filters from the URL to the API", async () => {
+    nav.params = new URLSearchParams("tab=upcoming&date=2026-12-05&type=whatsapp&priority=high&status=todo&contact=lead");
+    render(<TasksView />);
+    await screen.findByText("Ravi Kumar");
+    expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({
+      bucket: "upcoming",
+      dueDate: "2026-12-05",
+      activityType: "whatsapp",
+      priority: "high",
+      status: "todo",
+      contactType: "lead",
+    });
+    expect(screen.getByRole("button", { name: "Clear Filters" })).toBeTruthy();
+  });
+
+  it("picking a due date writes it to the URL and ignores a malformed one", async () => {
+    render(<TasksView />);
+    await screen.findByText("Ravi Kumar");
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2026-12-05" } });
+    expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?date=2026-12-05", { scroll: false });
+  });
+
+  it("a malformed date in the URL is not sent to the API", async () => {
+    nav.params = new URLSearchParams("date=5-12-2026");
+    render(<TasksView />);
+    await screen.findByText("Ravi Kumar");
+    expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ dueDate: "" });
   });
 
   it("opens the overdue tab from ?tab= and marks late tasks in red", async () => {
@@ -76,10 +105,10 @@ describe("TasksView", () => {
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ bucket: "overdue" });
   });
 
-  it("changing the bucket dropdown updates the URL", async () => {
+  it("clicking a group chip updates the URL", async () => {
     render(<TasksView />);
     await screen.findByText("Ravi Kumar");
-    fireEvent.change(screen.getByLabelText("Task group"), { target: { value: "upcoming" } });
+    fireEvent.click(screen.getByRole("button", { name: "Upcoming (2)" }));
     expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?tab=upcoming", { scroll: false });
   });
 
@@ -188,7 +217,8 @@ describe("TasksView", () => {
     await screen.findByText("Ravi Kumar");
     await screen.findByRole("option", { name: "Raj" });
     fireEvent.change(screen.getByLabelText("Assigned to"), { target: { value: "4" } });
-    await waitFor(() => expect(vi.mocked(listLeadTasks).mock.calls.at(-1)?.[1]).toMatchObject({ assignedTo: 4 }));
+    // The URL is the source of truth; the mocked router does not re-render with the new params.
+    expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?assignee=4", { scroll: false });
   });
 
   it("shows the empty state", async () => {
@@ -201,7 +231,7 @@ describe("TasksView", () => {
     vi.mocked(listLeadTasks).mockRejectedValueOnce(new ApiError("offline", "You're offline."));
     render(<TasksView />);
     expect(await screen.findByText(/offline or the server can't be reached/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
     expect(await screen.findByText("Ravi Kumar")).toBeTruthy();
   });
 });

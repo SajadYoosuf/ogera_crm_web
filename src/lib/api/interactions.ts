@@ -172,13 +172,33 @@ export const rescheduleLeadTask = (token: string, leadId: number, interactionId:
   });
 
 /** GET /lead-tasks — follow-ups across leads for the Tasks page. Staff get only their own. */
+/** Linked contact type for the Tasks filter. "lead" = the lead is not converted yet. */
+export type TaskContactType = "consumer" | "partner" | "lead";
+
 export function listLeadTasks(
   token: string,
-  params: { bucket: LeadTaskBucket; assignedTo?: number | null; q?: string; skip?: number; limit?: number },
+  params: {
+    bucket: LeadTaskBucket;
+    assignedTo?: number | null;
+    q?: string;
+    /** IST calendar day, YYYY-MM-DD. */
+    dueDate?: string;
+    activityType?: string;
+    priority?: string;
+    status?: string;
+    contactType?: TaskContactType;
+    skip?: number;
+    limit?: number;
+  },
 ): Promise<LeadTaskList> {
   const query = new URLSearchParams({ bucket: params.bucket });
   if (params.assignedTo != null) query.set("assigned_to", String(params.assignedTo));
   if (params.q && params.q.trim()) query.set("q", params.q.trim());
+  if (params.dueDate) query.set("due_date", params.dueDate);
+  if (params.activityType) query.set("activity_type", params.activityType);
+  if (params.priority) query.set("priority", params.priority);
+  if (params.status) query.set("status", params.status);
+  if (params.contactType) query.set("contact_type", params.contactType);
   if (params.skip) query.set("skip", String(params.skip));
   if (params.limit) query.set("limit", String(params.limit));
   return apiCall<LeadTaskList>(token, "GET", `/lead-tasks?${query.toString()}`);

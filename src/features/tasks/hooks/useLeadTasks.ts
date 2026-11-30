@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { listLeadTasks, type LeadTask, type LeadTaskBucket } from "@/lib/api/interactions";
+import { listLeadTasks, type LeadTask, type LeadTaskBucket, type TaskContactType } from "@/lib/api/interactions";
 
 export const PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -22,7 +22,19 @@ const EMPTY_SUMMARY: TaskSummary = { today: 0, overdue: 0, upcoming: 0, complete
 /** Fired after any task change so other listeners (the sidebar's overdue badge) refresh. */
 export const TASKS_CHANGED_EVENT = "ogera-tasks-changed";
 
-export function useLeadTasks(bucket: LeadTaskBucket, assignedTo: number | null, search: string) {
+/** Everything the Tasks page filters on. Kept in the URL by the page, so links and Back/Forward work. */
+export type TaskFilters = {
+  bucket: LeadTaskBucket;
+  assignedTo: number | null;
+  dueDate: string;
+  activityType: string;
+  priority: string;
+  status: string;
+  contactType: TaskContactType | "";
+};
+
+export function useLeadTasks(filters: TaskFilters, search: string) {
+  const { bucket, assignedTo, dueDate, activityType, priority, status, contactType } = filters;
   const { token } = useAuth();
   const [items, setItems] = useState<LeadTask[]>([]);
   const [summary, setSummary] = useState<TaskSummary>(EMPTY_SUMMARY);
@@ -44,7 +56,18 @@ export function useLeadTasks(bucket: LeadTaskBucket, assignedTo: number | null, 
     if (skip === 0) setIsLoading(true); else setIsLoadingMore(true);
     setError(null);
     try {
-      const page = await listLeadTasks(token, { bucket, assignedTo, q: query, skip, limit: PAGE_SIZE });
+      const page = await listLeadTasks(token, {
+        bucket,
+        assignedTo,
+        q: query,
+        dueDate,
+        activityType,
+        priority,
+        status,
+        contactType: contactType || undefined,
+        skip,
+        limit: PAGE_SIZE,
+      });
       if (id !== requestId.current) return;
       setItems((prev) => (skip === 0 ? page.items : [...prev, ...page.items]));
       setSummary(page.summary);
@@ -55,7 +78,7 @@ export function useLeadTasks(bucket: LeadTaskBucket, assignedTo: number | null, 
     } finally {
       if (id === requestId.current) { setIsLoading(false); setIsLoadingMore(false); }
     }
-  }, [token, bucket, assignedTo, query]);
+  }, [token, bucket, assignedTo, query, dueDate, activityType, priority, status, contactType]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void fetchPage(0); }, 0);
