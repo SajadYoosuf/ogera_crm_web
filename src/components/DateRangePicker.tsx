@@ -204,9 +204,15 @@ export default function DateRangePicker({ label, from, to, onChange, className =
               ))}
             </div>
 
-            <p className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
-              {anchor ? `Start ${short(anchor, true)}. Now pick the end date.` : "Pick a start date, then an end date."}
-            </p>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+              <p className="text-xs text-gray-500">
+                {anchor ? `Start ${short(anchor, true)}. Now pick the end date.` : "Pick a start date, then an end date."}
+              </p>
+              <button type="button" onClick={() => { setAnchor(null); setHover(null); setOpen(false); }}
+                className="shrink-0 rounded-lg bg-[#0E4D3A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0B3D2E]">
+                Close
+              </button>
+            </div>
           </div>
         </>
       )}
