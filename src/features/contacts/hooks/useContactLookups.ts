@@ -5,6 +5,7 @@ import { listAllEmployees, type Employee } from "@/lib/api/employees";
 import { useDistrictNames } from "@/features/contacts/hooks/useDistrictNames";
 import { listLeadSources, listPartnerTypes, listContactFieldDefinitions, listBranches, type LeadSource, type PartnerTypeOption, type ContactFieldDefinition, type BranchOption } from "@/features/contacts/api/contacts";
 import { useAuth } from "@/context/AuthContext";
+import { isLeadHead } from "@/lib/shared/roles";
 
 /*
  * useContactLookups — loads all reference data the contacts screens need.
@@ -31,7 +32,7 @@ import { useAuth } from "@/context/AuthContext";
  */
 
 export function useContactLookups() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
   const [leadSources, setLeadSources] = useState<LeadSource[]>([]);
   const [partnerTypes, setPartnerTypes] = useState<PartnerTypeOption[]>([]);
   const [consumerFields, setConsumerFields] = useState<ContactFieldDefinition[]>([]);
@@ -40,7 +41,9 @@ export function useContactLookups() {
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [employeesFailed, setEmployeesFailed] = useState(false);
-  const canAssign = !employeesFailed;
+  // The staff list is for admin and manager only (GET /employees refuses other roles). Staff get no
+  // assignee filters, assignee picker or assignee columns, and no request is made for them.
+  const canAssign = isLeadHead(user) && !employeesFailed;
 
   useEffect(() => {
     if (!token) return;
