@@ -14,8 +14,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    console.log("isLoading", isLoading);
-    console.log("token", token);
     if (!isLoading && !token) router.replace("/");
   }, [isLoading, token, router]);
 

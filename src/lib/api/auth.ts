@@ -155,7 +155,7 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
     if (detail && detail.toLowerCase().includes("mobile app")) {
       return new ApiError("web_not_allowed", detail, status);
     }
-    return new ApiError("inactive_account", detail ?? "This account is inactive. Contact your administrator.", status);
+    return new ApiError("inactive_account", detail ?? "Your account has been deactivated. Please contact your administrator.", status);
   }
   if (status === 422) return new ApiError("validation", detail ?? "Please check the email and password you entered.", status);
   // 503 is used for "the server cannot do this right now" (for example, email is not configured), so its message is shown.
