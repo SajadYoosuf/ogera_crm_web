@@ -4,7 +4,7 @@ import { ADMIN, mockApi, signInAs, type MockContact } from "./fixtures/api";
 async function openContacts(page: Page, contacts: MockContact[] = []) {
   await signInAs(page, ADMIN);
   const api = await mockApi(page, { viewer: ADMIN, contacts });
-  await page.goto("/contacts");
+  await page.goto("/dashboard/contacts");
   await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
   return api;
 }
@@ -17,21 +17,10 @@ async function clickContact(page: Page, contactName: string) {
     .and(page.locator(":visible")).first().click();
 }
 
-/** Trigger the delete confirmation dialog regardless of layout.
- *  Desktop: "More actions" → "Delete contact" menu item.
- *  Mobile: direct delete icon button on the card.
- */
+/** Open the row menu (table or card, whichever is visible) and choose Delete, which asks inline. */
 async function triggerDeleteContact(page: Page, contactName: string) {
-  const moreBtn = page.getByRole("button", { name: `More actions for ${contactName}` });
-  const directBtn = page.getByRole("button", { name: `Delete ${contactName}` });
-  // Wait for the list to load — one of the two buttons must become visible.
-  await expect(moreBtn.or(directBtn).first()).toBeVisible();
-  if (await moreBtn.isVisible()) {
-    await moreBtn.click();
-    await page.getByRole("menuitem", { name: "Delete contact" }).click();
-  } else {
-    await directBtn.click();
-  }
+  await page.getByRole("button", { name: `More actions for ${contactName}` }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
 }
 
 const makeContact = (overrides: Partial<MockContact> & Pick<MockContact, "id" | "contact_type" | "name" | "phone">): MockContact => ({
@@ -215,28 +204,40 @@ test.describe("contacts list — delete contact", () => {
     id: 20, contact_type: "consumer", name: "Delete Me", phone: "+919200000002",
   });
 
-  test("delete shows confirmation dialog", async ({ page }) => {
+  test("the row menu offers the same actions as the leads menu", async ({ page }) => {
     await openContacts(page, [CONSUMER]);
+    await page.getByRole("button", { name: "More actions for Delete Me" }).click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Edit", "Activity Log", "Follow-up", "Delete"]);
+  });
+
+  test("delete asks before sending anything", async ({ page }) => {
+    const api = await openContacts(page, [CONSUMER]);
     await triggerDeleteContact(page, "Delete Me");
-    await expect(page.getByRole("dialog", { name: "Delete contact?" })).toBeVisible();
+    await expect(page.getByText("Delete this contact?")).toBeVisible();
+    expect(api.callsTo("DELETE", "/contacts/20")).toHaveLength(0);
   });
 
   test("confirming delete sends DELETE /contacts/20", async ({ page }) => {
     const api = await openContacts(page, [CONSUMER]);
     await triggerDeleteContact(page, "Delete Me");
-    const confirmDialog = page.getByRole("dialog", { name: "Delete contact?" });
-    await expect(confirmDialog).toBeVisible();
-    await confirmDialog.getByRole("button", { name: "Delete contact" }).click();
+    await page.getByRole("button", { name: "Yes, delete" }).click();
     await expect.poll(() => api.callsTo("DELETE", "/contacts/20").length).toBeGreaterThan(0);
   });
 
-  test("cancelling delete closes the dialog without sending DELETE", async ({ page }) => {
+  test("cancelling delete closes the question without sending DELETE", async ({ page }) => {
     const api = await openContacts(page, [CONSUMER]);
     await triggerDeleteContact(page, "Delete Me");
-    const confirmDialog = page.getByRole("dialog", { name: "Delete contact?" });
-    await expect(confirmDialog).toBeVisible();
-    await confirmDialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(confirmDialog).not.toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Delete this contact?")).not.toBeVisible();
     expect(api.callsTo("DELETE", "/contacts/20")).toHaveLength(0);
   });
+
+  test("a failed delete shows the reason", async ({ page }) => {
+    const api = await openContacts(page, [CONSUMER]);
+    api.failRequest("DELETE", "/contacts/20", 500);
+    await triggerDeleteContact(page, "Delete Me");
+    await page.getByRole("button", { name: "Yes, delete" }).click();
+    await expect(page.getByRole("dialog", { name: "Delete contact?" }).getByRole("alert")).toBeVisible();
+  });
+
 });

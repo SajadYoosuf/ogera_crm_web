@@ -128,6 +128,8 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
 
     const url = new URL(request.url());
+    // The app calls the backend under /api/v1; the mocks below are written without the prefix.
+    url.pathname = url.pathname.replace(/^\/api\/v1/, "");
     const method = request.method();
     const body = request.postDataJSON() as Record<string, unknown> | null;
     state.calls.push({ method, path: url.pathname, search: url.search, body });

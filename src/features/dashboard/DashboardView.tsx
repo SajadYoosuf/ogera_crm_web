@@ -12,7 +12,6 @@ import { istToday, shiftDate } from "@/components/DatePicker";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { SkeletonLines } from "@/components/Spinner";
 import { useAuth } from "@/context/AuthContext";
-import ContactActivityLogModal from "@/features/contacts/components/ContactActivityLogModal";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import { TASKS_CHANGED_EVENT } from "@/features/tasks/hooks/useLeadTasks";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -144,7 +143,7 @@ export default function DashboardView() {
         <LeadActivityLogModal leadId={logging.entityId} leadName={logging.name} onSaved={saved} onCancel={() => setLogging(null)} />
       )}
       {logging?.entityType === "contact" && (
-        <ContactActivityLogModal contactId={logging.entityId} contactName={logging.name} onSaved={saved} onCancel={() => setLogging(null)} />
+        <LeadActivityLogModal contactId={logging.entityId} contactName={logging.name} onSaved={saved} onCancel={() => setLogging(null)} />
       )}
 
       {completing && <CompleteDialog item={completing} onClose={saved} onChanged={saved} onCancel={() => setCompleting(null)} />}

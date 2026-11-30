@@ -246,9 +246,23 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
     } finally { setIsSaving(false); }
   }
 
+  /** Delete straight from a row menu, which has already asked. A failure opens the delete dialog with the reason. */
+  async function removeContact(contact: Contact) {
+    setFormError("");
+    if (!token) { setFormError("Sign in again before deleting this contact."); setDeleteTarget(contact); return; }
+    try {
+      await deleteContactApi(token, contact.id);
+      await onSaved();
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.kind === "invalid_credentials") { router.push("/"); return; }
+      setFormError(caught instanceof ApiError ? caught.message : "Contact could not be deleted. Please try again.");
+      setDeleteTarget(contact);
+    }
+  }
+
   return {
     editor, openEditor, closeEditor, updateForm, saveContact, searchReferral, sourceValue,
-    deleteTarget, setDeleteTarget, deleteContact,
+    deleteTarget, setDeleteTarget, deleteContact, removeContact,
     isSaving, formError, setFormError, selectedReferral, setSelectedReferral,
   };
 }

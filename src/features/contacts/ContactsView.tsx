@@ -14,6 +14,10 @@ import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMen
 import ContactsSortMenu from "@/features/contacts/components/ContactsSortMenu";
 import ContactsBulkAssignModal from "@/features/contacts/components/BulkAssignModal";
 import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
+import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
+import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
+import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
+import { canDo, isLeadHead } from "@/lib/shared/roles";
 import { useContactLookups } from "@/features/contacts/hooks/useContactLookups";
 import { useContactsList } from "@/features/contacts/hooks/useContactsList";
 import { useContactEditor } from "@/features/contacts/hooks/useContactEditor";
@@ -54,13 +58,19 @@ export default function ContactsView() {
   } = useContactsList();
   const {
     editor, openEditor, closeEditor, updateForm, saveContact, searchReferral, sourceValue,
-    deleteTarget, setDeleteTarget, deleteContact, isSaving, formError, setFormError, selectedReferral, setSelectedReferral,
+    deleteTarget, setDeleteTarget, deleteContact, removeContact, isSaving, formError, setFormError, selectedReferral, setSelectedReferral,
   } = useContactEditor({ leadSources, onSaved: loadContacts, consumerFields, partnerFields });
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const [ioDialog, setIoDialog] = useState<"import" | "export" | null>(null);
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [detailContact, setDetailContact] = useState<Contact | null>(null);
+  // Popups opened from a row menu, without opening the contact first.
+  const [activityContact, setActivityContact] = useState<Contact | null>(null);
+  const [followupContact, setFollowupContact] = useState<Contact | null>(null);
+  const { settings: followupSettings } = useFollowupSettings();
+  const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
+  const canDelete = canDo(user, "contacts", "d");
   const submitSearch = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
   const goToPage = (next: number) => { setPage(next); };
 
@@ -151,6 +161,16 @@ export default function ContactsView() {
   // Decided by this user's own list total, not the company-wide tab badge: an employee with no contacts of their own has total 0 here.
   const genuinelyEmpty = total === 0 && !submittedSearch && !hasNonTypeFilters;
   const emptyTypeLabel = filters.type ? (KIND_LABELS[filters.type] ?? filters.type) : "";
+
+  const rowMenu = (contact: Contact) => (
+    <ContactRowMenu
+      label={contact.name || contact.phone}
+      onEdit={() => { setDetailContact(null); openEditor(contact); }}
+      onActivityLog={() => setActivityContact(contact)}
+      onFollowup={canCreateFollowup ? () => setFollowupContact(contact) : undefined}
+      onDelete={canDelete ? () => removeContact(contact) : undefined}
+    />
+  );
 
   return (
     <div className="flex min-h-full flex-col bg-[#F4FBF7]">
@@ -301,7 +321,6 @@ export default function ContactsView() {
                   </thead>
                   <tbody>
                     {contacts.map((contact) => {
-                      const label = contact.name || contact.phone;
                       return (
                         <tr key={contact.id} onClick={() => setDetailContact(contact)} className="group cursor-pointer border-t border-[#EFEFF2] transition-colors hover:bg-[#FAFAFB] [&_td]:py-3.5">
                           <td className="px-3">
@@ -333,7 +352,7 @@ export default function ContactsView() {
                             </td>
                           )}
                           <td className={`sticky right-0 z-10 bg-white px-4 text-center transition-colors group-hover:bg-[#FAFAFB] ${STICKY_EDGE}`} onClick={(event) => event.stopPropagation()}>
-                            <ContactRowMenu label={label} onEdit={() => { setDetailContact(null); openEditor(contact); }} onDelete={() => { setFormError(""); setDeleteTarget(contact); }} />
+                            {rowMenu(contact)}
                           </td>
                         </tr>
                       );
@@ -348,7 +367,7 @@ export default function ContactsView() {
                     <button type="button" onClick={() => setDetailContact(contact)} className="block w-full rounded-xl p-4 text-left focus-visible:outline-2 focus-visible:outline-[#0E4D3A]">
                       <div className="flex items-center gap-3">
                         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${avatarTone(contact)}`}>{initialOf(contact)}</span>
-                        <div className="min-w-0 flex-1 pr-14">
+                        <div className="min-w-0 flex-1 pr-9">
                           <h3 className={`truncate text-[14px] font-semibold leading-snug ${contact.name ? "text-[#1A1C21]" : "italic text-[#6B7080]"}`}>{contact.name || "Unnamed contact"}</h3>
                           <p className="mt-0.5 text-[12px] font-medium text-[#6B7080]">{contact.phone}</p>
                         </div>
@@ -367,14 +386,7 @@ export default function ContactsView() {
                         {DATE_FORMAT.format(new Date(contact.createdAt))}
                       </div>
                     </button>
-                    <div className="absolute right-3 top-3.5 flex gap-1">
-                      <button type="button" onClick={() => { setDetailContact(null); openEditor(contact); }} aria-label={`Edit ${contact.name || contact.phone}`} title="Edit" className="rounded-md p-1.5 text-[#8A8F9C] transition-colors hover:bg-[#E7F5EE] hover:text-[#0E4D3A]">
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
-                      </button>
-                      <button type="button" onClick={() => { setFormError(""); setDeleteTarget(contact); }} aria-label={`Delete ${contact.name || contact.phone}`} title="Delete" className="rounded-md p-1.5 text-[#8A8F9C] transition-colors hover:bg-rose-50 hover:text-rose-600">
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
-                      </button>
-                    </div>
+                    <div className="absolute right-3 top-3.5">{rowMenu(contact)}</div>
                   </article>
                 ))}
               </div>
@@ -414,6 +426,23 @@ export default function ContactsView() {
         onEdit={(c) => { setDetailContact(null); openEditor(c); }}
         onDelete={(c) => { setDetailContact(null); setFormError(""); setDeleteTarget(c); }}
       />
+
+      {activityContact && (
+        <LeadActivityLogModal
+          contactId={activityContact.id}
+          contactName={activityContact.name || activityContact.phone}
+          onSaved={() => setActivityContact(null)}
+          onCancel={() => setActivityContact(null)}
+        />
+      )}
+      {followupContact && (
+        <LeadFollowupModal
+          contactId={followupContact.id}
+          contactName={followupContact.name || followupContact.phone}
+          onSaved={() => setFollowupContact(null)}
+          onCancel={() => setFollowupContact(null)}
+        />
+      )}
 
       {editor && (
         <div

@@ -19,8 +19,8 @@ import { canDo, isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/components/FollowupCard";
 import TagPicker from "@/features/tags/components/TagPicker";
-import ContactActivityLogModal from "./ContactActivityLogModal";
-import ContactFollowupModal from "./ContactFollowupModal";
+import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
+import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { SpinnerRow } from "@/components/Spinner";
 
 type Tab = "details" | "activity" | "followups";
@@ -214,7 +214,7 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
       </section>
 
       {showLogModal && (
-        <ContactActivityLogModal
+        <LeadActivityLogModal
           contactId={contact.id}
           contactName={contactName}
           onSaved={handleInteractionSaved}
@@ -222,7 +222,7 @@ function ContactDetailDialog({ contact, onClose, onEdit, onDelete }: Props & { c
         />
       )}
       {showFollowupModal && (
-        <ContactFollowupModal
+        <LeadFollowupModal
           contactId={contact.id}
           contactName={contactName}
           onSaved={handleInteractionSaved}

@@ -18,10 +18,9 @@ vi.mock("@/features/dashboard/api/dashboard", async (orig) => ({
   getDashboardSummary: vi.fn(),
 }));
 vi.mock("@/features/leads/components/LeadActivityLogModal", () => ({
-  default: ({ leadName, onSaved }: { leadName: string; onSaved: () => void }) => <button onClick={onSaved}>save log for {leadName}</button>,
-}));
-vi.mock("@/features/contacts/components/ContactActivityLogModal", () => ({
-  default: ({ contactName }: { contactName: string }) => <p>contact log for {contactName}</p>,
+  // One popup serves both: it gets leadName for a lead and contactName for a contact.
+  default: ({ leadName, contactName, onSaved }: { leadName?: string; contactName?: string; onSaved: () => void }) =>
+    contactName ? <p>contact log for {contactName}</p> : <button onClick={onSaved}>save log for {leadName}</button>,
 }));
 vi.mock("@/features/leads/components/LeadTaskActions", () => ({
   default: ({ task }: { task: { id: number } }) => <p>complete form {task.id}</p>,
