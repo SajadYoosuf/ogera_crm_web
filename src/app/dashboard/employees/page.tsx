@@ -1,7 +1,7 @@
 ﻿"use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
@@ -75,8 +75,11 @@ const formatJoined = (value: string | null | undefined) => value
   : "—";
 
 const ACCENT_BUTTON = "bg-[#0E4D3A] text-white transition-colors hover:bg-[#0B3E2F]";
-const primaryButton = `inline-flex h-10 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-semibold disabled:opacity-60 ${ACCENT_BUTTON}`;
-const secondaryButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50";
+/** Visible keyboard focus on every control (the design's focus colour). */
+const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]";
+// 44px tall on phones (touch target), 40px from sm up.
+const primaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-semibold disabled:opacity-60 sm:h-10 ${ACCENT_BUTTON} ${FOCUS_RING}`;
+const secondaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 sm:h-10 ${FOCUS_RING}`;
 
 /** Lets a row's buttons act without also opening the row. */
 const stop = (event: React.MouseEvent) => event.stopPropagation();
@@ -187,19 +190,35 @@ function Notice({ tone, icon, title, body, children }: { tone: "rose" | "amber" 
   );
 }
 
-/** Whole-page card, used only for the restricted view. */
+/** Placeholder shaped like the final list (table rows on xl, cards below) so nothing jumps when data arrives. */
 function SkeletonRows() {
   return (
-    <div aria-busy="true" aria-label="Loading employees" className="animate-pulse divide-y divide-[#EFEFF2]">
-      {Array.from({ length: PAGE_SIZE }, (_, row) => (
-        <div key={row} className="flex items-center gap-4 px-4 py-4">
-          <span className="h-8 w-8 shrink-0 rounded-full bg-[#ECECF0]" />
-          <span className="h-3.5 w-32 rounded bg-[#ECECF0]" />
-          <span className="hidden h-3.5 w-40 rounded bg-[#F3F3F5] md:block" />
-          <span className="hidden h-3.5 w-20 rounded bg-[#F3F3F5] lg:block" />
-          <span className="ml-auto h-5 w-20 rounded-full bg-[#F3F3F5]" />
-        </div>
-      ))}
+    <div aria-busy="true" aria-label="Loading employees" className="animate-pulse">
+      <div className="hidden divide-y divide-[#EFEFF2] xl:block">
+        {Array.from({ length: PAGE_SIZE }, (_, row) => (
+          <div key={row} className="flex items-center gap-4 px-4 py-4">
+            <span className="h-8 w-8 shrink-0 rounded-full bg-[#ECECF0]" />
+            <span className="h-3.5 w-32 rounded bg-[#ECECF0]" />
+            <span className="h-3.5 w-40 rounded bg-[#F3F3F5]" />
+            <span className="h-3.5 w-20 rounded bg-[#F3F3F5]" />
+            <span className="ml-auto h-5 w-20 rounded-full bg-[#F3F3F5]" />
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:hidden">
+        {Array.from({ length: 4 }, (_, card) => (
+          <div key={card} className="h-[150px] rounded-xl border border-[#EFEFF2] bg-[#FAFAFB] p-4">
+            <div className="flex items-center gap-3">
+              <span className="h-10 w-10 shrink-0 rounded-full bg-[#ECECF0]" />
+              <div className="flex-1 space-y-2">
+                <span className="block h-3.5 w-32 rounded bg-[#ECECF0]" />
+                <span className="block h-3 w-44 max-w-full rounded bg-[#F3F3F5]" />
+              </div>
+            </div>
+            <div className="mt-4 flex gap-1.5"><span className="h-5 w-20 rounded bg-[#ECECF0]" /><span className="h-5 w-16 rounded-full bg-[#F3F3F5]" /></div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -223,18 +242,33 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
     }
     return options;
   }, [roles, employee, viewer.role]);
-  const [values, setValues] = useState<FormValues>({
+  const [initialValues] = useState<FormValues>(() => ({
     name: employee?.name ?? "", email: employee?.email ?? "", phone: toIndianLocal(employee?.phone),
     role: employee?.role ?? roleOptions.find((role) => role.slug === "sales_executive")?.slug ?? roleOptions[0]?.slug ?? "",
     branch: (employee?.branch as EmployeeBranch) ?? "",
     is_active: employee?.is_active ?? true, password: "",
-  });
+  }));
+  const [values, setValues] = useState<FormValues>(initialValues);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [copied, setCopied] = useState(false);
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) => setValues((current) => ({ ...current, [key]: value }));
+  const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
+
+  // Closing (Cancel, ×, Escape) with unsaved edits asks first. Nothing closes while a save is in flight.
+  const requestClose = useCallback(() => {
+    if (isSaving) return;
+    if (isDirty && !window.confirm("Discard your unsaved changes?")) return;
+    onClose();
+  }, [isSaving, isDirty, onClose]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") requestClose(); };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [requestClose]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -284,7 +318,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
             <h2 id="employee-form-title" className="text-lg font-extrabold text-[#0a192f] tracking-tight">{isEdit ? "Edit employee" : "Add employee"}</h2>
             <p className="text-sm text-gray-500 mt-0.5">{isEdit ? "Update details, role or access." : "Create a login for a new team member."}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"><Icon className="w-5 h-5">{icons.close}</Icon></button>
+          <button type="button" onClick={requestClose} aria-label="Close" className={`flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors sm:h-9 sm:w-9 ${FOCUS_RING}`}><Icon className="w-5 h-5">{icons.close}</Icon></button>
         </header>
 
         <form onSubmit={submit} className="flex flex-1 flex-col min-h-0">
@@ -367,7 +401,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
           </div>
 
           <footer className="grid grid-cols-2 gap-3 px-4 py-4 border-t border-gray-100 bg-white shrink-0 sm:flex sm:justify-end sm:px-6">
-            <button type="button" disabled={isSaving} onClick={onClose} className={secondaryButton}>Cancel</button>
+            <button type="button" disabled={isSaving} onClick={requestClose} className={secondaryButton}>Cancel</button>
             <button type="submit" disabled={isSaving} className={primaryButton}>{isSaving ? "Saving…" : isEdit ? "Save changes" : "Add employee"}</button>
           </footer>
         </form>
@@ -377,16 +411,27 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
 }
 
 export default function EmployeesPage() {
+  // The list reads ?q, ?role, ?branch and ?page, which needs a Suspense boundary.
+  return (
+    <Suspense fallback={null}>
+      <EmployeesContent />
+    </Suspense>
+  );
+}
+
+function EmployeesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isOnline = useOnlineStatus();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [roles, setRoles] = useState<RoleSummary[]>([]);
   const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [search, setSearch] = useState("");
+  // Filters and page start from the URL, so a refresh or a shared link keeps the same view.
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   // "" means no filter chosen; the dropdowns then show only their label.
-  const [roleFilter, setRoleFilter] = useState("");
-  const [branchFilter, setBranchFilter] = useState("");
-  const [page, setPage] = useState(1);
+  const [roleFilter, setRoleFilter] = useState(() => searchParams.get("role") ?? "");
+  const [branchFilter, setBranchFilter] = useState(() => searchParams.get("branch") ?? "");
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page")) || 1));
   const [selected, setSelected] = useState<Employee | null>(null);
   const [editor, setEditor] = useState<{ employee?: Employee } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
@@ -449,6 +494,31 @@ export default function EmployeesPage() {
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [exportOpen]);
+
+  // Keep the filters and page in the URL. replaceState (not router.push) so typing never adds history entries.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const term = search.trim();
+    const entries: [string, string, string][] = [["q", term, ""], ["role", roleFilter, ""], ["branch", branchFilter, ""], ["page", String(page), "1"]];
+    for (const [key, value, fallback] of entries) {
+      if (value && value !== fallback) params.set(key, value); else params.delete(key);
+    }
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", next);
+  }, [search, roleFilter, branchFilter, page]);
+
+  // Escape closes the details or delete dialog. While the add/edit form is open, the form handles Escape itself.
+  useEffect(() => {
+    if (!selected && !deleteTarget) return;
+    if (editor) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (deleteTarget) { if (!isDeleting) setDeleteTarget(null); } else setSelected(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selected, deleteTarget, editor, isDeleting]);
 
   // Refresh the opened employee from GET /employees/{id} so the dialog is never stale.
   const selectedId = selected?.id;
@@ -526,11 +596,13 @@ export default function EmployeesPage() {
               disabled={!isReady || filtered.length === 0}
               aria-haspopup="true"
               aria-expanded={exportOpen}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#DEE1E5] bg-white px-3.5 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50"
+              aria-label="Export"
+              title="Export"
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] border border-[#DEE1E5] bg-white px-2.5 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 sm:h-10 sm:px-3.5 ${FOCUS_RING}`}
             >
               <Icon className="h-4 w-4 shrink-0">{icons.download}</Icon>
-              Export
-              <Icon className="h-3.5 w-3.5 opacity-60">{icons.chevronDown}</Icon>
+              <span className="hidden sm:inline">Export</span>
+              <Icon className="hidden h-3.5 w-3.5 opacity-60 sm:block">{icons.chevronDown}</Icon>
             </button>
             {exportOpen && (
               <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[160px] rounded-xl border border-[#E7E7EA] bg-white py-1.5 shadow-lg">
@@ -555,7 +627,7 @@ export default function EmployeesPage() {
               </div>
             )}
           </div>
-          <button type="button" onClick={() => setEditor({})} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[8px] px-2.5 text-sm font-semibold sm:px-4 ${ACCENT_BUTTON}`} title="Add Employee" aria-label="Add Employee">
+          <button type="button" onClick={() => setEditor({})} className={`inline-flex h-11 items-center justify-center gap-2 rounded-[8px] px-2.5 text-sm font-semibold sm:h-10 sm:px-4 ${ACCENT_BUTTON} ${FOCUS_RING}`} title="Add Employee" aria-label="Add Employee">
             <Icon className="h-4 w-4 shrink-0">{icons.plus}</Icon>
             <span className="hidden sm:inline">Add Employee</span>
           </button>
@@ -572,21 +644,22 @@ export default function EmployeesPage() {
           </p>
         )}
 
-        <section aria-label="Employee list" className="flex flex-col overflow-hidden rounded-[14px] border border-[#E7E7EA] bg-white">
-          {/* Toolbar: search, the three filters and refresh */}
+        <section aria-label="Employee list" className="flex flex-col overflow-hidden rounded-[14px] border border-[#E7E7EA] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05),0_1px_3px_rgba(16,24,40,0.08)]">
+          {/* Toolbar: search and the two filters */}
           <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative flex w-full items-center lg:w-auto">
               <label className="sr-only" htmlFor="employee-search">Search employees</label>
               <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]">{icons.search}</Icon>
               <input
                 id="employee-search"
+                type="text"
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder="Search by name or email…"
-                className={`h-[38px] w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-sm text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] lg:w-[260px] ${search ? "pr-9" : "pr-3"}`}
+                className={`h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:h-[38px] sm:text-sm lg:w-[260px] ${search ? "pr-11 sm:pr-9" : "pr-3"}`}
               />
               {search && (
-                <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8A8F9C] hover:text-[#1A1C21]">
+                <button type="button" onClick={() => { setSearch(""); setPage(1); }} aria-label="Clear search" className={`absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#8A8F9C] hover:text-[#1A1C21] sm:right-2 sm:h-auto sm:w-auto sm:p-1 ${FOCUS_RING}`}>
                   <Icon className="h-3.5 w-3.5">{icons.close}</Icon>
                 </button>
               )}
@@ -657,7 +730,7 @@ export default function EmployeesPage() {
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-2.5">
                               <Avatar employee={employee} size="sm" />
-                              <span className="whitespace-nowrap font-semibold text-[#1A1C21]">{employee.name}</span>
+                              <button type="button" onClick={() => setSelected(employee)} className={`whitespace-nowrap rounded-sm text-left font-semibold text-[#1A1C21] hover:underline ${FOCUS_RING}`}>{employee.name}</button>
                               {isSelf && <span className="rounded-full bg-[#E7F5EE] px-2 py-0.5 text-[11px] font-bold text-[#0E4D3A]">You</span>}
                             </div>
                           </td>
@@ -670,12 +743,12 @@ export default function EmployeesPage() {
                           <td className="whitespace-nowrap px-3 tabular-nums text-[#1A1C21]">{formatPhone(employee.phone) ?? <span className="text-[#B4B8C2]">Not added</span>}</td>
                           <td className="whitespace-nowrap px-4 text-right" onClick={stop}>
                             {canEdit && (
-                              <button type="button" onClick={() => setEditor({ employee })} aria-label={`Edit ${employee.name}`} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-semibold text-[#4B5060] transition-colors hover:bg-[#E7F5EE] hover:text-[#0E4D3A]">
+                              <button type="button" onClick={() => setEditor({ employee })} aria-label={`Edit ${employee.name}`} className={`inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-semibold text-[#4B5060] transition-colors hover:bg-[#E7F5EE] hover:text-[#0E4D3A] ${FOCUS_RING}`}>
                                 <Icon className="h-3.5 w-3.5">{icons.edit}</Icon> Edit
                               </button>
                             )}
                             {canDelete && (
-                              <button type="button" onClick={() => { setDeleteError(""); setDeleteTarget(employee); }} aria-label={`Delete ${employee.name}`} className="ml-1 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-semibold text-[#B42323] transition-colors hover:bg-rose-50">
+                              <button type="button" onClick={() => { setDeleteError(""); setDeleteTarget(employee); }} aria-label={`Delete ${employee.name}`} className={`ml-1 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[13px] font-semibold text-[#B42323] transition-colors hover:bg-rose-50 ${FOCUS_RING}`}>
                                 <Icon className="h-3.5 w-3.5">{icons.trash}</Icon> Delete
                               </button>
                             )}
@@ -692,11 +765,11 @@ export default function EmployeesPage() {
                   const canEdit = true;
                   const canDelete = employee.id !== viewer?.id;
                   return (
-                    <article key={employee.id} className="relative rounded-xl border border-[#E7E7EA] bg-white transition-colors hover:border-[#7EE2A8]">
-                      <button type="button" onClick={() => setSelected(employee)} className="block w-full rounded-xl p-4 text-left focus-visible:outline-2 focus-visible:outline-[#0E4D3A]">
+                    <article key={employee.id} className="flex flex-col overflow-hidden rounded-xl border border-[#E7E7EA] bg-white transition-colors hover:border-[#7EE2A8]">
+                      <button type="button" onClick={() => setSelected(employee)} className={`block w-full p-4 text-left ${FOCUS_RING}`}>
                         <div className="flex items-center gap-3">
                           <Avatar employee={employee} />
-                          <div className="min-w-0 flex-1 pr-16">
+                          <div className="min-w-0 flex-1">
                             <h3 className="flex items-center gap-2 text-[14px] font-semibold leading-snug text-[#1A1C21]">
                               <span className="truncate">{employee.name}</span>
                               {employee.id === viewer?.id && <span className="shrink-0 rounded-full bg-[#E7F5EE] px-1.5 py-0.5 text-[10px] font-bold text-[#0E4D3A]">You</span>}
@@ -718,13 +791,13 @@ export default function EmployeesPage() {
                         <div className="mt-3 border-t border-[#EFEFF2] pt-2.5 text-[11px] font-medium text-[#8A8F9C]">Joined {formatJoined(employee.created_at)}</div>
                       </button>
                       {canEdit && (
-                        <div className="absolute right-3 top-3.5 flex gap-1">
-                          <button type="button" onClick={() => setEditor({ employee })} aria-label={`Edit ${employee.name}`} title="Edit" className="rounded-md p-1.5 text-[#8A8F9C] transition-colors hover:bg-[#E7F5EE] hover:text-[#0E4D3A]">
-                            <Icon className="h-3.5 w-3.5">{icons.edit}</Icon>
+                        <div className="flex gap-2 border-t border-[#EFEFF2] bg-[#FAFAFB] px-3 py-2">
+                          <button type="button" onClick={() => setEditor({ employee })} aria-label={`Edit ${employee.name}`} className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#E7F5EE] hover:text-[#0E4D3A] ${FOCUS_RING}`}>
+                            <Icon className="h-3.5 w-3.5">{icons.edit}</Icon> Edit
                           </button>
                           {canDelete && (
-                            <button type="button" onClick={() => { setDeleteError(""); setDeleteTarget(employee); }} aria-label={`Delete ${employee.name}`} title="Delete" className="rounded-md p-1.5 text-[#8A8F9C] transition-colors hover:bg-rose-50 hover:text-rose-600">
-                              <Icon className="h-3.5 w-3.5">{icons.trash}</Icon>
+                            <button type="button" onClick={() => { setDeleteError(""); setDeleteTarget(employee); }} aria-label={`Delete ${employee.name}`} className={`inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-lg text-[13px] font-semibold text-[#B42323] transition-colors hover:bg-rose-50 ${FOCUS_RING}`}>
+                              <Icon className="h-3.5 w-3.5">{icons.trash}</Icon> Delete
                             </button>
                           )}
                         </div>
@@ -735,25 +808,29 @@ export default function EmployeesPage() {
               </div>
 
               <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFF2] px-3 py-3 sm:px-4 sm:py-3.5" aria-label="Employees pagination">
-                <p className="text-sm text-[#3A3E4A]">Showing {rangeStart} to {rangeEnd} of {filtered.length.toLocaleString()} employees{filtered.length !== employees.length ? ` (filtered from ${employees.length})` : ""}</p>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-[13px] font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:cursor-not-allowed disabled:opacity-40">
+                <p role="status" aria-live="polite" className="text-sm text-[#3A3E4A]">Showing {rangeStart} to {rangeEnd} of {filtered.length.toLocaleString()} employees{filtered.length !== employees.length ? ` (filtered from ${employees.length})` : ""}</p>
+                <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+                  <button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1} className={`inline-flex h-11 items-center gap-1.5 rounded-[8px] border border-[#E1E1E6] bg-white px-3.5 text-[13px] font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3 ${FOCUS_RING}`}>
                     <Icon className="h-3.5 w-3.5" >{icons.chevronLeft}</Icon>
                     Previous
                   </button>
-                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
-                    <button
-                      key={pageNumber}
-                      type="button"
-                      onClick={() => setPage(pageNumber)}
-                      aria-label={`Page ${pageNumber}`}
-                      aria-current={pageNumber === currentPage ? "page" : undefined}
-                      className={`h-9 min-w-9 rounded-[8px] px-2.5 text-[13px] font-semibold transition-colors ${pageNumber === currentPage ? ACCENT_BUTTON : "border border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"}`}
-                    >
-                      {pageNumber}
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages} className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#0E4D3A] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B3E2F] disabled:cursor-not-allowed disabled:opacity-40">
+                  {/* Phones: "Page x of y". Wider screens: one button per page. */}
+                  <span className="px-1 text-[13px] font-medium text-[#3A3E4A] sm:hidden">Page {currentPage} of {totalPages}</span>
+                  <div className="hidden flex-wrap items-center gap-1.5 sm:flex">
+                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+                      <button
+                        key={pageNumber}
+                        type="button"
+                        onClick={() => setPage(pageNumber)}
+                        aria-label={`Page ${pageNumber}`}
+                        aria-current={pageNumber === currentPage ? "page" : undefined}
+                        className={`h-9 min-w-9 rounded-[8px] px-2.5 text-[13px] font-semibold transition-colors ${FOCUS_RING} ${pageNumber === currentPage ? ACCENT_BUTTON : "border border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"}`}
+                      >
+                        {pageNumber}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages} className={`inline-flex h-11 items-center gap-1.5 rounded-[8px] bg-[#0E4D3A] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B3E2F] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3.5 ${FOCUS_RING}`}>
                     Next
                     <Icon className="h-3.5 w-3.5">{icons.chevronRight}</Icon>
                   </button>
