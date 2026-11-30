@@ -543,13 +543,16 @@ function EmployeesContent() {
       ? noAdmins.filter((e) => e.role !== "manager")
       : noAdmins;
   }, [state, viewer]);
-  // Managers cannot filter by admin or manager role either. No "All" entry: the clearable
-  // dropdown shows only its label until a role is picked, and picking it again clears the filter.
+  // Managers cannot filter by admin or manager role either. "All roles" (value "") is the default and is listed first,
+  // matching "All Branches", so the dropdown always shows which filter is active.
   const roleOptions = useMemo<FilterOption[]>(() => {
     const hidden = viewer?.role === "manager" ? ["admin", "manager"] : [];
-    return roles
-      .filter((role) => !hidden.includes(role.slug))
-      .map((role) => ({ value: role.slug, label: role.name }));
+    return [
+      { value: "", label: "All roles" },
+      ...roles
+        .filter((role) => !hidden.includes(role.slug))
+        .map((role) => ({ value: role.slug, label: role.name })),
+    ];
   }, [roles, viewer]);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -669,8 +672,8 @@ function EmployeesContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <FilterSelect fit clearable className="w-auto" label="Role" value={roleFilter} onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} />
-              <FilterSelect fit clearable className="w-auto" label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }} options={[
+              <FilterSelect fit className="w-auto" label="Role" value={roleFilter} onChange={(value) => { setRoleFilter(value); setPage(1); }} options={roleOptions} />
+              <FilterSelect fit className="w-auto" label="Branch" value={branchFilter} onChange={(value) => { setBranchFilter(value); setPage(1); }} options={[
                 { value: "", label: "All Branches" },
                 ...branches.map((b) => ({ value: b.code, label: b.name })),
               ]} />

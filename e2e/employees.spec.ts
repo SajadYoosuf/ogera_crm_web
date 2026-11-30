@@ -62,7 +62,7 @@ test.describe("employees list", () => {
     await openDropdown(page, "Role");
 
     const options = page.getByRole("listbox", { name: "Role" }).getByRole("option");
-    await expect(options).toHaveCount(7); // the 7 API roles; no "All" entry
+    await expect(options).toHaveCount(8); // "All roles" + the 7 API roles
     for (const role of ["admin", "manager", "team lead", "sales executive", "tele caller", "field executive", "support"]) {
       await expect(options.filter({ hasText: new RegExp(`^${role}`, "i") })).toHaveCount(1);
     }
@@ -73,12 +73,11 @@ test.describe("employees list", () => {
     // (Sam Sales and Ian Inactive are the two sales executives visible to an admin.)
   });
 
-  test("the role dropdown shows only its label until chosen, and re-picking clears the choice", async ({ page }) => {
+  test("the role dropdown starts on All roles and picking All roles clears the filter", async ({ page }) => {
     await openEmployees(page);
-    await expect(page.getByRole("button", { name: /^Role$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Role: All roles" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Joined date/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Status/ })).toHaveCount(0);
-    await expect(page.getByText("All roles")).toHaveCount(0);
 
     await openDropdown(page, "Role");
     await page.getByRole("option", { name: /^sales executive/i }).click();
@@ -86,9 +85,9 @@ test.describe("employees list", () => {
     await expect(page.getByRole("button", { name: /^Role: sales executive/i })).toBeVisible();
 
     await openDropdown(page, "Role");
-    await page.getByRole("option", { name: /^sales executive/i }).click();
+    await page.getByRole("option", { name: "All roles" }).click();
     await expect(people(page)).toHaveCount(7);
-    await expect(page.getByRole("button", { name: /^Role$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Role: All roles" })).toBeVisible();
   });
 
   test("the role dropdown closes on Escape", async ({ page }) => {
