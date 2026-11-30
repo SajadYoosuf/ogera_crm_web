@@ -63,6 +63,8 @@ export default function ContactsView() {
   } = useContactEditor({ leadSources, onSaved: loadContacts, consumerFields, partnerFields });
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  // Same rule as the Leads page: only admin and manager get import, export and bulk assign.
+  const canManage = isLeadHead(user);
   const [ioDialog, setIoDialog] = useState<"import" | "export" | null>(null);
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   const [detailContact, setDetailContact] = useState<Contact | null>(null);
@@ -179,17 +181,21 @@ export default function ContactsView() {
           <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Contacts</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}>
-          <ContactsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />
-          <button
-            type="button"
-            onClick={() => setIsBulkAssignOpen(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] hover:bg-[#0E4D3A]/5 transition-colors sm:px-4"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span className="hidden sm:inline">Bulk Assign</span>
-          </button>
+          {/* Import, export and bulk assign are admin/manager only, same as the Leads page; staff don't see them. */}
+          {canManage && <ContactsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />}
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setIsBulkAssignOpen(true)}
+              aria-label="Bulk assign contacts"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] hover:bg-[#0E4D3A]/5 transition-colors sm:px-4"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span className="hidden sm:inline">Bulk Assign</span>
+            </button>
+          )}
           <button type="button" aria-label="Add Contact" onClick={() => openEditor(undefined, filters.type || undefined)} className={`inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-sm font-semibold sm:px-4 ${ACCENT_BUTTON}`}>
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span className="hidden sm:inline" aria-hidden="true">Add Contact</span>
