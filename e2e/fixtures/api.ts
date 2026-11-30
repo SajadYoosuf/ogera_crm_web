@@ -11,7 +11,7 @@ export type MockContact = {
   id: number; contact_type: string; name: string; phone: string; district: string; address: string | null;
   profession_type: string | null; lead_stage: null;
   lead_source: { id: number; name: string } | null; assigned_to: { id: number; name: string };
-  created_by: { id: number; name: string } | null; created_at: string; is_verified: boolean; missing_fields: string[];
+  created_by: { id: number; name: string } | null; created_at: string;
 };
 
 export const LEAD_SOURCES = [
@@ -217,7 +217,7 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
         profession_type: profType, lead_stage: null, lead_source: null,
         assigned_to: { id: viewer.id, name: viewer.name },
         created_by: { id: viewer.id, name: viewer.name },
-        created_at: new Date().toISOString(), is_verified: false, missing_fields: [],
+        created_at: new Date().toISOString(),
       };
       state.contacts.push(created);
       return json(route, 201, created);

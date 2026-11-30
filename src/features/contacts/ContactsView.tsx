@@ -9,7 +9,6 @@ import SelectField from "@/components/SelectField";
 import ContactExportModal from "@/features/contacts/components/ContactExportModal";
 import ContactImportModal from "@/features/contacts/components/ContactImportModal";
 import ContactRowMenu from "@/features/contacts/components/ContactRowMenu";
-import VerifiedBadge from "@/features/contacts/components/VerifiedBadge";
 import ContactsMoreMenu from "@/features/contacts/components/ContactsMoreMenu";
 import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMenu";
 import ContactsSortMenu from "@/features/contacts/components/ContactsSortMenu";
@@ -84,7 +83,6 @@ export default function ContactsView() {
 
   const employeeFilterOptions = useMemo(() => employees.map((employee) => ({ value: String(employee.id), label: employee.name })), [employees]);
   const filterGroups: FilterGroup[] = [
-    { key: "verified", label: "Status", value: filters.verified, options: [{ value: "verified", label: "Verified" }, { value: "unverified", label: "Unverified" }] },
     { key: "source", label: "Lead source", value: filters.source, options: leadSources.map((item) => ({ value: String(item.id), label: item.name })) },
     { key: "district", label: "District", value: filters.district, options: districtNames.map((name) => ({ value: name, label: name })) },
     // Only admins and managers can read the employee list, so only they get the people filters.
@@ -156,7 +154,7 @@ export default function ContactsView() {
   }, [leadSources, sourceValue, editor?.contact]);
 
   // Created by / Assigned to are admin and manager columns, so they only show once the employee list loads.
-  const tableColumns = ["Contact", "Contact Type", "Contact Number", "Branch", "Location", "Source", "Stage", ...(canAssign ? ["Created by", "Assigned to"] : []), "Status"];
+  const tableColumns = ["Contact", "Contact Type", "Contact Number", "Branch", "Location", "Source", "Stage", ...(canAssign ? ["Created by", "Assigned to"] : [])];
   const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, total);
   const hasNonTypeFilters = Object.entries(filters).some(([k, v]) => k !== "type" && Boolean(v));
@@ -352,7 +350,6 @@ export default function ContactsView() {
                               {contact.assignedTo || <span className="text-[#8A8F9C]">Unassigned</span>}
                             </td>
                           )}
-                          <td className="whitespace-nowrap px-3"><VerifiedBadge contact={contact} /></td>
                           <td className={`sticky right-0 z-10 bg-white px-4 text-center transition-colors group-hover:bg-[#FAFAFB] ${STICKY_EDGE}`} onClick={(event) => event.stopPropagation()}>
                             {rowMenu(contact)}
                           </td>
@@ -376,7 +373,6 @@ export default function ContactsView() {
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-1.5">
                         <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${typeTone(contact)}`}>{KIND_LABELS[contact.kind] ?? contact.kind}</span>
-                        <VerifiedBadge contact={contact} />
                       </div>
                       <div className="mt-3 space-y-1.5 text-[12px] text-[#6B7080]">
                         {contact.branch && <p className="truncate capitalize font-medium text-[#3A3E4A]">{contact.branch}</p>}
@@ -757,10 +753,9 @@ export default function ContactsView() {
             district: filters.district || undefined,
             assigned_to: filters.assignedTo ? Number(filters.assignedTo) : undefined,
             created_by: filters.createdBy ? Number(filters.createdBy) : undefined,
-            verified: filters.verified ? filters.verified === "verified" : undefined,
             search: submittedSearch || undefined,
           }}
-          extraFilterCount={[filters.partnerType && filters.type === "partner", filters.district, filters.assignedTo, filters.createdBy, filters.verified, submittedSearch].filter(Boolean).length} />
+          extraFilterCount={[filters.partnerType && filters.type === "partner", filters.district, filters.assignedTo, filters.createdBy, submittedSearch].filter(Boolean).length} />
       )}
       {ioDialog === "import" && <ContactImportModal leadSources={leadSources} onClose={() => setIoDialog(null)} onImported={() => { setPage(1); void loadContacts(); }} />}
       <ContactsBulkAssignModal

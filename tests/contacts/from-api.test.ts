@@ -7,7 +7,7 @@ const apiRow = (overrides: Partial<ApiContact> = {}): ApiContact => ({
   id: 7, contact_type: "consumer", name: "Asha", phone: "+919000000007", branch: { id: 1, name: "Malappuram", code: "malappuram", is_active: true }, address: null, district: "Malappuram",
   partner_type: null, lead_stage: null, lead_source: null, assigned_to: null,
   created_by: { id: 3, name: "Anu Sales" }, created_by_branch: "kottakkal",
-  created_at: "2026-10-01T09:00:00", is_verified: true, missing_fields: [], ...overrides,
+  created_at: "2026-10-01T09:00:00", ...overrides,
 });
 
 describe("fromApi creator fields", () => {
