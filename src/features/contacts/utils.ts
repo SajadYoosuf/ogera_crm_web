@@ -31,6 +31,8 @@ export interface Contact {
   branch?: string; address?: string; district?: string; assignedTo?: string; assignedToId?: number;
   /** Name of the employee who created the contact. */
   createdBy?: string; createdByBranch?: string; createdAt: string;
+  /** Lead this contact was converted from; null for contacts created directly. */
+  leadId?: number | null;
 }
 export interface ContactForm {
   name: string; phone: string; contactType: ApiContactType; source: ContactSource;
@@ -62,6 +64,7 @@ export const fromApi = (contact: ApiContact): Contact => ({
   createdBy: contact.created_by?.name ?? undefined,
   createdByBranch: contact.created_by_branch ?? undefined,
   createdAt: contact.created_at,
+  leadId: contact.lead_id ?? null,
 });
 export const displayLocation = (contact: Contact) => contact.address || contact.district || "Location not added";
 export const toForm = (contact: Contact): ContactForm => ({

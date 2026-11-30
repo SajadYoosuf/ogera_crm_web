@@ -24,6 +24,8 @@ export type ApiContact = {
   created_by: NameRef | null;
   /** Creator's employee branch, e.g. "malappuram"; null when unknown. */
   created_by_branch: string | null;
+  /** Set when this contact was created by converting a lead; WhatsApp sends go through that lead. */
+  lead_id?: number | null;
   created_at: string;
 };
 

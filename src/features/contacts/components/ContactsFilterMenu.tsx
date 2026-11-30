@@ -14,7 +14,14 @@ export default function ContactsFilterMenu({ groups, onChange, onClear }: {
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    // FilterSelect renders its option list into <body> (a portal), so a tap on an option is outside
+    // rootRef. Without this check the whole sheet closed on mousedown and the option never applied.
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (rootRef.current?.contains(target)) return;
+      if (target.closest?.('[role="listbox"]')) return;
+      setOpen(false);
+    };
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
