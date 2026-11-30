@@ -45,7 +45,7 @@ const menuItems: MenuItem[] = [
   },
   {
     id: "pipeline",
-    label: "Pipeline",
+    label: "Opportunities",
     href: "/dashboard/pipeline",
     category: "MAIN",
     icon: (

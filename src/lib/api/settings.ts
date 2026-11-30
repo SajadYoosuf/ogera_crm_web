@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, apiCall, request } from "./auth";
+import { ApiError, apiCall, request } from "./auth";
 
 /** Mirrors the Settings section of the parent API.md. */
 export const ENUM_CATEGORIES = [
@@ -75,9 +75,6 @@ export async function uploadLogo(token: string, file: File): Promise<Company> {
     throw error;
   }
 }
-
-/** Uploaded logos come back as "/uploads/…" on the API server. */
-export const logoSrc = (url: string | null) => (!url ? null : url.startsWith("/") ? `${API_BASE_URL}${url}` : url);
 
 // ---- Roles ----
 
