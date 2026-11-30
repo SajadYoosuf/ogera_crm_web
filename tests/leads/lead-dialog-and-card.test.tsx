@@ -72,7 +72,7 @@ describe("useDialog", () => {
 
 const baseLead = {
   id: 9, first_name: "Asha", last_name: "Menon", phone: "+919876543210", email: null,
-  source_id: 1, source_name: "Website", status: "new", score: 40, tags: ["meta"],
+  source_id: 1, source_name: "Website", status: "new", tags: ["meta"],
   whatsapp_sent: false, assigned_to: null, assigned_name: null, created_by: 1,
   created_by_name: "Sajad", branch_id: null, branch_name: "calicut",
   created_at: "2026-11-30T10:00:00", updated_at: "2026-11-30T10:00:00",

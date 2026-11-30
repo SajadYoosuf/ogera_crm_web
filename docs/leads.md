@@ -36,7 +36,6 @@ src/
 │       ├── BulkAssignModal.tsx — bulk-assign unassigned leads by source
 │       ├── LeadStatusPill.tsx  — colour-coded status badge
 │       ├── LeadSourceBadge.tsx — source icon + label
-│       ├── LeadScoreBar.tsx    — 0–100 score bar
 │       ├── LeadAgeIndicator.tsx — age-based urgency ring
 │       └── WhatsAppButton.tsx  — trigger WhatsApp template from a lead
 │
@@ -220,7 +219,7 @@ On mobile (< 640px), all rows stack to single column. This keeps the form usable
 A slide-over panel that shows full lead details and an edit form. Opens when the user clicks a row in the table.
 
 **What it shows:**
-- Lead name, source badge, status pill, score bar
+- Lead name, source badge, status pill
 - Contact details: phone, email, address
 - WhatsApp status and "Send WhatsApp" button (`WhatsAppButton`)
 - Notes and tags
@@ -263,7 +262,6 @@ Simple two-step confirmation modal for converting a lead to a Contact. Driven en
 |---|---|
 | `LeadStatusPill` | Coloured pill for `new` / `contacted` / `qualified` / `converted` / `lost` |
 | `LeadSourceBadge` | Icon + label for each source (Walk-in, Meta Ads, etc.) |
-| `LeadScoreBar` | Thin horizontal bar coloured green→red by score (0–100) |
 | `LeadAgeIndicator` | Urgency ring: yellow if lead is > 24h old + still `new`, red if > 48h |
 | `WhatsAppButton` | "Send WhatsApp" button; calls `POST /leads/{id}/send-whatsapp` |
 
@@ -346,8 +344,8 @@ User fills form + clicks "Create Lead"
 
 | Breakpoint | Table columns hidden | Modal width | Form layout |
 |---|---|---|---|
-| Mobile (< 640px) | Source, WhatsApp, Score, Date | `max-w-md` (full width) | Single column |
-| Tablet (≥ 640px) | Score, Date (lg) | `max-w-xl` | 2-column rows |
+| Mobile (< 640px) | Source, WhatsApp, Date | `max-w-md` (full width) | Single column |
+| Tablet (≥ 640px) | Date (lg) | `max-w-xl` | 2-column rows |
 | Desktop (≥ 1024px) | Nothing | `max-w-xl` | 2-column rows |
 
 The page has a **single vertical scroll** on `<main>`. There is no inner table scroll — the table grows to its natural height and the page scrolls. `overflow-x-auto` is on the table wrapper only, to handle very wide screens with many columns.

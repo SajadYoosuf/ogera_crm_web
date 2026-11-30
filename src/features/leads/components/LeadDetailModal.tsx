@@ -431,7 +431,6 @@ function LeadDetails({ lead }: { lead: Lead }) {
       <DetailRow label="Source" value={lead.source_name} />
       <DetailRow label="Branch" value={lead.branch_name} />
       <DetailRow label="Status" value={lead.status} />
-      <DetailRow label="Score" value={String(lead.score)} />
       <DetailRow label="Assigned to" value={lead.assigned_name} />
       <DetailRow label="Created by" value={lead.created_by_name} />
       <DetailRow label="Created" value={formatDateTime(lead.created_at)} />

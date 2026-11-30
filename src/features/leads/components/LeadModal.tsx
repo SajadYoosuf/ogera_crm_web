@@ -19,7 +19,6 @@ import { useAuth } from "@/context/AuthContext";
 import { getLead, deleteLead, canConvertLead, type Lead, type LeadStatusOption } from "@/features/leads/api/leads";
 import type { BranchOption, LeadSource } from "@/features/contacts/api/contacts";
 import LeadStatusPill from "./LeadStatusPill";
-import LeadScoreBar from "./LeadScoreBar";
 import WhatsAppButton from "./WhatsAppButton";
 import LeadForm from "./LeadForm";
 import ErrorPopup from "@/components/ErrorPopup";
@@ -167,11 +166,10 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
             {isLoading && <SkeletonLoading />}
             {fetchError && <p className="text-sm text-red-500">{fetchError}</p>}
 
-            {/* Read-only summary row — status, score, WhatsApp. Only once the lead is loaded. */}
+            {/* Read-only summary row — status, WhatsApp. Only once the lead is loaded. */}
             {isEdit && lead && (
               <div className="flex items-center gap-3 flex-wrap">
                 <LeadStatusPill status={lead.status} label={currentStatusLabel} />
-                <LeadScoreBar score={lead.score} />
                 <WhatsAppButton leadId={lead.id} alreadySent={lead.whatsapp_sent} onSent={() => void refreshLead()} />
               </div>
             )}

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN, mockApi, signInAs } from "./fixtures/api";
 
-const API = "http://localhost:8000";
+const API = "http://localhost:8000/api/v1";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization,content-type",
@@ -11,7 +11,7 @@ const now = new Date().toISOString();
 
 const lead = (id: number, firstName: string) => ({
   id, first_name: firstName, last_name: "Test", phone: "9800000000", email: null,
-  source_id: 2, source_name: "Website", status: "new", score: 40, notes: null, address: "Calicut",
+  source_id: 2, source_name: "Website", status: "new", notes: null, address: "Calicut",
   tags: null, raw_payload: null, whatsapp_sent: false, whatsapp_sent_at: null,
   assigned_to: 1, assigned_name: "Ada Admin", created_by: null, created_by_name: null,
   branch_id: null, branch_name: null, converted_at: null, contact_id: null,

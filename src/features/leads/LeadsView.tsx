@@ -5,7 +5,7 @@
  *
  * Layout by screen size:
  *   phone (< md)    — one card per lead (LeadCard); the table is hidden
- *   tablet (md–xl)  — the table, with the lower-priority columns (tags, created by, score) hidden
+ *   tablet (md–xl)  — the table, with the lower-priority columns (tags, created by) hidden
  *   desktop (xl+)   — the full table
  *
  * Styling matches the Contacts screen (same header, card and table language):
@@ -35,7 +35,6 @@ import { useDialog } from "@/features/leads/hooks/useDialog";
 import LeadModal from "@/features/leads/components/LeadModal";
 import ConvertLeadModal from "@/features/leads/components/ConvertLeadModal";
 import LeadCard from "@/features/leads/components/LeadCard";
-import LeadScoreBar from "@/features/leads/components/LeadScoreBar";
 import LeadStatusSelect from "@/features/leads/components/LeadStatusSelect";
 import { isLeadConverted } from "@/features/leads/api/leads";
 import { createdAtClass, formatCreatedAt, formatCreatedAtFull, leadDisplayName } from "@/features/leads/leadDisplay";
@@ -147,7 +146,7 @@ function EmptyState({ hasFilters, onClear, onCreate }: { hasFilters: boolean; on
 // ── Component ─────────────────────────────────────────────────────────────────
 
 /** Lower-priority columns: shown from xl up. Tablets hide them to keep the table readable; phones show the same details on the card. */
-const WIDE_ONLY_COLUMNS = new Set(["Tags", "Created by", "Score"]);
+const WIDE_ONLY_COLUMNS = new Set(["Tags", "Created by"]);
 
 export default function LeadsView() {
   const { token, user } = useAuth();
@@ -335,7 +334,7 @@ export default function LeadsView() {
     }
   }
 
-  const tableColumns = ["Name", "Source", "Branch", "Tags", "WhatsApp", "Status", ...(canManage ? ["Assigned"] : []), "Created by", "Score", "Created"];
+  const tableColumns = ["Name", "Source", "Branch", "Tags", "WhatsApp", "Status", ...(canManage ? ["Assigned"] : []), "Created by", "Created"];
   const showEmpty = !list.isLoading && list.leads.length === 0;
 
   /** The action menu for one lead — the same menu in the table row and the phone card. */
@@ -564,9 +563,6 @@ export default function LeadsView() {
 
                             {/* Created by — wide screens only */}
                             <td className="hidden whitespace-nowrap px-3 text-[#3A3E4A] xl:table-cell">{lead.created_by_name || <span className="text-[#8A8F9C]">—</span>}</td>
-
-                            {/* Score — wide screens only */}
-                            <td className="hidden px-3 xl:table-cell"><LeadScoreBar score={lead.score} /></td>
 
                             {/* Created At — urgency colour for ageing new leads */}
                             <td className="px-3">

@@ -7,7 +7,7 @@ import { mockApi, signInAs, ADMIN } from "./fixtures/api";
 
 const lead = (id: number, first: string, last: string, status = "new") => ({
   id, first_name: first, last_name: last, phone: "+919876543210", email: null,
-  source_id: 1, source_name: "Website", status, score: 40, tags: ["meta"],
+  source_id: 1, source_name: "Website", status, tags: ["meta"],
   whatsapp_sent: false, assigned_to: null, assigned_name: null, created_by: 1,
   created_by_name: "Ada Admin", branch_id: null, branch_name: "calicut",
   created_at: "2026-11-30T10:00:00", updated_at: "2026-11-30T10:00:00",
@@ -106,7 +106,6 @@ test.describe("tablet (834 × 1112)", () => {
     await expect(table).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Tags" })).toBeHidden();
-    await expect(page.getByRole("columnheader", { name: "Score" })).toBeHidden();
   });
 });
 
@@ -155,7 +154,6 @@ test.describe("desktop (1440 × 900)", () => {
     await page.goto("/dashboard/leads");
 
     await expect(page.getByRole("columnheader", { name: "Tags" })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Score" })).toBeVisible();
 
     await page.getByRole("button", { name: /^Asha Menon/ }).click();
     const detail = page.getByRole("dialog").first();

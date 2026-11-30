@@ -129,7 +129,7 @@ describe("role helpers and hidden controls", () => {
   });
 
   it("the row action menu has no Delete without onDelete", () => {
-    const lead = { id: 1, first_name: "A", last_name: null, phone: null, email: null, source_id: null, source_name: null, status: "new", score: 0, tags: null, whatsapp_sent: false, assigned_to: 3, assigned_name: null, created_by: null, created_by_name: null, branch_id: null, branch_name: null, created_at: "", updated_at: "" };
+    const lead = { id: 1, first_name: "A", last_name: null, phone: null, email: null, source_id: null, source_name: null, status: "new", tags: null, whatsapp_sent: false, assigned_to: 3, assigned_name: null, created_by: null, created_by_name: null, branch_id: null, branch_name: null, created_at: "", updated_at: "" };
     render(<LeadActionMenu lead={lead} onEdit={vi.fn()} onActivityLog={vi.fn()} onFollowup={vi.fn()} onConvert={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Lead actions" }));
     expect(screen.getByText("Follow-up")).toBeTruthy();

@@ -6,14 +6,13 @@
  * The table has eleven columns and only works sideways on a small screen, so
  * phones get this card list instead. It shows the same information and the
  * same controls (status, assignee, action menu); the lower-priority columns
- * (tags, created by, score) appear inside the card.
+ * (tags, created by) appear inside the card.
  *
  * The name is a real button, so the lead can be opened from the keyboard too.
  */
 
 import type { ReactNode } from "react";
 import FilterSelect from "@/components/FilterSelect";
-import LeadScoreBar from "@/features/leads/components/LeadScoreBar";
 import LeadStatusSelect from "@/features/leads/components/LeadStatusSelect";
 import type { LeadListItem, LeadStatusOption } from "@/features/leads/api/leads";
 import { isLeadConverted } from "@/features/leads/api/leads";
@@ -107,8 +106,7 @@ export default function LeadCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#6B7080]">
-        <LeadScoreBar score={lead.score} />
-        {lead.created_by_name && <span className="truncate">Created by {lead.created_by_name}</span>}
+        {lead.created_by_name ? <span className="truncate">Created by {lead.created_by_name}</span> : <span />}
       </div>
     </li>
   );

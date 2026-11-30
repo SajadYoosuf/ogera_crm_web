@@ -68,7 +68,6 @@ export type Lead = {
   source_id: number | null;
   source_name: string | null;
   status: LeadStatus;
-  score: number;
   notes: string | null;
   address: string | null;
   tags: string[] | null;
@@ -98,7 +97,6 @@ export type LeadListItem = {
   source_id: number | null;
   source_name: string | null;
   status: LeadStatus;
-  score: number;
   tags: string[] | null;
   whatsapp_sent: boolean;
   assigned_to: number | null;
