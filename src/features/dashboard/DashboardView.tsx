@@ -7,6 +7,7 @@
  */
 
 import { useRouter } from "next/navigation";
+import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useEffect, useState, type ReactNode } from "react";
 import DateRangePicker from "@/components/DateRangePicker";
 import { istToday, shiftDate } from "@/components/DatePicker";
@@ -78,12 +79,14 @@ export default function DashboardView() {
 
   return (
     <div className="flex min-h-full flex-col bg-[#F4FBF7]">
-      <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:pr-7 lg:pl-7">
-        <div className="min-w-0">
-          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Dashboard</h1>
-          <p className="truncate text-xs text-[#8A8F9C]">{data ? TITLES[data.view] : "Loading"}</p>
+      <header className={PAGE_TOP_BAR}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <div className="min-w-0">
+            <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Dashboard</h1>
+            <p className="truncate text-xs text-[#8A8F9C]">{data ? TITLES[data.view] : "Loading"}</p>
+          </div>
         </div>
-        <NavbarUserSection />
+        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
       </header>
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">

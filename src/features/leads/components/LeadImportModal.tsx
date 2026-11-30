@@ -171,9 +171,9 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
   const dotClass = (on: boolean) => `h-1 w-[22px] rounded-full ${on ? "bg-[#0E4D3A]" : "bg-[#E7E7EA]"}`;
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-[rgba(17,18,20,0.45)] p-4 backdrop-blur-[5px]">
+    <div className="fixed inset-0 z-[1100] flex items-end justify-center bg-[rgba(17,18,20,0.45)] p-0 backdrop-blur-[5px] sm:items-center sm:p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="lead-import-title"
-        className="flex max-h-[min(820px,calc(100dvh-2rem))] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)]">
+        className="flex max-h-[92dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-t-2xl bg-white sm:max-h-[min(820px,calc(100dvh-2rem))] sm:rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)]">
 
         <header className="flex items-center justify-between gap-4 border-b border-[#EFEFF2] px-6 py-5">
           <div className="flex flex-col gap-0.5">
@@ -354,7 +354,7 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
           {error && step !== 1 && <p role="alert" className="mt-4 rounded-[8px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-[#EFEFF2] px-6 py-4">
+        <footer className="flex flex-col-reverse gap-3 border-t border-[#EFEFF2] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           {step === 1 && (
             <button type="button" onClick={() => void getTemplate()} className="text-[13px] font-semibold text-[#0E4D3A] hover:underline">Download template</button>
           )}
@@ -366,23 +366,23 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
           )}
           {step === 3 ? <span /> : null}
 
-          <div className="flex gap-2.5">
+          <div className="flex w-full gap-2.5 sm:w-auto">
             {step === 1 && (
               <>
-                <button type="button" onClick={onClose} className="h-10 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]">Cancel</button>
-                <button type="button" onClick={() => setStep(2)} disabled={!canContinue} className={`h-10 rounded-[8px] px-5 text-sm font-bold ${ACCENT_BUTTON}`}>Continue</button>
+                <button type="button" onClick={onClose} className="h-11 flex-1 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] sm:h-10 sm:flex-none">Cancel</button>
+                <button type="button" onClick={() => setStep(2)} disabled={!canContinue} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>Continue</button>
               </>
             )}
             {step === 2 && (
               <>
-                <button type="button" onClick={onClose} disabled={isImporting} className="h-10 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-60">Cancel</button>
-                <button type="button" onClick={() => void runImport()} disabled={!canImport} className={`h-10 rounded-[8px] px-5 text-sm font-bold ${ACCENT_BUTTON}`}>
+                <button type="button" onClick={onClose} disabled={isImporting} className="h-11 flex-1 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-60 sm:h-10 sm:flex-none">Cancel</button>
+                <button type="button" onClick={() => void runImport()} disabled={!canImport} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>
                   {isImporting ? "Importing…" : `Import ${importable} lead${importable === 1 ? "" : "s"}`}
                 </button>
               </>
             )}
             {step === 3 && (
-              <button type="button" onClick={onClose} className={`h-10 rounded-[8px] px-5 text-sm font-bold ${ACCENT_BUTTON}`}>Done</button>
+              <button type="button" onClick={onClose} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>Done</button>
             )}
           </div>
         </footer>

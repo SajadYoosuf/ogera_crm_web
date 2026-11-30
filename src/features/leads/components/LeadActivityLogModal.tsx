@@ -78,10 +78,10 @@ export default function LeadActivityLogModal(props: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 backdrop-blur-sm"
+    <div className="fixed inset-0 z-[1100] flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center"
       role="presentation">
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="log-title"
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl outline-none">
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl outline-none sm:rounded-2xl sm:pb-6">
         <h2 id="log-title" className="text-base font-semibold text-gray-900">Log Activity</h2>
         <p className="mt-0.5 text-sm text-gray-500">
           Record an interaction with <span className="font-medium">{recordName}</span>
@@ -173,13 +173,13 @@ export default function LeadActivityLogModal(props: Props) {
           <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
         )}
 
-        <div className="mt-5 flex gap-3">
+        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
           <button onClick={() => void save()} disabled={isSaving}
-            className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 transition-colors">
+            className="h-11 flex-1 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 transition-colors sm:h-auto sm:py-2.5">
             {isSaving ? "Saving…" : "Save Activity"}
           </button>
           <button onClick={onCancel} disabled={isSaving}
-            className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors">
+            className="h-11 flex-1 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors sm:h-auto sm:py-2.5">
             Cancel
           </button>
         </div>

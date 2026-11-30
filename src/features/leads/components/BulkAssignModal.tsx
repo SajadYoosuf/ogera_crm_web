@@ -203,12 +203,12 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
 
   return (
     <div
-      className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[1100] flex items-end justify-center bg-black/50 backdrop-blur-sm p-0 sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Bulk assign leads"
-        className="w-full max-w-lg rounded-2xl bg-white shadow-2xl max-h-[90dvh] flex flex-col outline-none"
+        className="w-full max-w-lg rounded-t-2xl bg-white shadow-2xl max-h-[90dvh] flex flex-col outline-none sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -385,17 +385,17 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
+        <div className="flex flex-col-reverse gap-3 border-t border-gray-100 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           <button
             onClick={onClose}
-            className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors sm:h-auto sm:py-2"
           >
             Cancel
           </button>
           <button
             onClick={() => void handleSubmit()}
             disabled={isSubmitting || !hasAnything || isOver}
-            className="rounded-xl bg-[#0E4D3A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#0a3a2b] disabled:opacity-50 transition-colors"
+            className="h-11 rounded-xl bg-[#0E4D3A] px-5 text-sm font-semibold text-white hover:bg-[#0a3a2b] disabled:opacity-50 transition-colors sm:h-auto sm:py-2"
           >
             {isSubmitting ? "Assigning…" : `Assign ${totalPendingCount()} lead${totalPendingCount() !== 1 ? "s" : ""} →`}
           </button>

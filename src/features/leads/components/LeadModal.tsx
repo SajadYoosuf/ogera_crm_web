@@ -133,12 +133,12 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
 
   return (
     <div
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
+      className="fixed inset-0 z-[1100] flex items-end justify-center p-0 sm:items-center sm:p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <section
         ref={dialogRef} tabIndex={-1}
-        className="w-full max-w-[560px] max-h-[90dvh] bg-white rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)] flex flex-col overflow-hidden outline-none"
+        className="w-full max-w-[560px] max-h-[90dvh] bg-white rounded-t-2xl sm:rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)] flex flex-col overflow-hidden outline-none"
         role="dialog" aria-modal="true" aria-labelledby="lead-form-title"
       >
         {/* Header */}
@@ -194,8 +194,8 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
           </div>
 
           {/* Footer */}
-          <div className="flex shrink-0 items-center justify-between gap-2.5 border-t border-[#EFEFF2] px-6 py-4">
-            <div>
+          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#EFEFF2] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 sm:px-6 sm:py-4">
+            <div className="min-w-0">
               {isEdit && lead && (
                 <div className="flex items-center gap-2">
                   {canConvertLead(lead) && (
@@ -236,16 +236,16 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
               <button
                 type="button" disabled={editor.isSaving} onClick={onClose}
-                className="h-10 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-[14px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50"
+                className="h-11 min-w-0 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-[14px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 sm:h-10"
               >
                 Cancel
               </button>
               <button
                 type="button" disabled={editor.isSaving || (isEdit && !lead)} onClick={() => void editor.submit({ requireBranch: branchRequired })}
-                className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#0E4D3A] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#0B3E2F] disabled:opacity-60"
+                className="inline-flex h-11 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] bg-[#0E4D3A] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60 sm:h-10"
               >
                 {editor.isSaving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />}
                 {editor.isSaving ? "Saving…" : isEdit ? "Save changes" : "Add lead"}

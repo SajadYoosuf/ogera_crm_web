@@ -44,6 +44,7 @@ import LeadsMoreMenu from "@/features/leads/components/LeadsMoreMenu";
 import LeadImportModal from "@/features/leads/components/LeadImportModal";
 import LeadExportModal from "@/features/leads/components/LeadExportModal";
 import FilterSelect from "@/components/FilterSelect";
+import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, getLead, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption, type Lead } from "@/features/leads/api/leads";
@@ -391,11 +392,12 @@ export default function LeadsView() {
         </div>
       )}
 
-      <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:pr-7 lg:pl-7">
-        <div className="min-w-0">
-          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Leads</h1>
+      {/* Phones: row 1 holds the title, level with the menu button; row 2 holds the actions, right-aligned. */}
+      <header className={PAGE_TOP_BAR}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.01em] text-[#1A1C21] sm:truncate sm:text-[26px]">Leads</h1>
         </div>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className={PAGE_TOP_BAR_ACTIONS}>
           {/* Import and export are for admin/manager only; staff don't see the menu at all. */}
           {canManage && <LeadsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />}
           {canManage && <button

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import PhoneField from "@/components/PhoneField";
 import SearchPicker from "@/components/SearchPicker";
 import type { FilterGroup } from "@/components/FilterPanel";
@@ -173,9 +174,11 @@ export default function ContactsView() {
 
   return (
     <div className="flex min-h-full flex-col bg-[#F4FBF7]">
-      <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:pr-7 lg:pl-7">
-        <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Contacts</h1>
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+      <header className={PAGE_TOP_BAR}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Contacts</h1>
+        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS}>
           <ContactsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />
           <button
             type="button"
