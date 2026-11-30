@@ -83,18 +83,27 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
   const [statusJustUpdated, setStatusJustUpdated] = useState(false);
   const [statusError, setStatusError] = useState("");
 
-  const editor = useLeadEditor(() => {
-    setEditing(false);
-    void refreshLead();
-    onChanged();
-  });
-
   const refreshLead = useCallback(async () => {
     if (!token) return;
     try {
       setLead(await getLead(token, leadId));
     } catch { /* keep the last loaded lead */ }
   }, [leadId, token]);
+
+  /** Re-reads only the timeline. Call after any change that writes a record_logs row. */
+  const refreshTimeline = useCallback(async () => {
+    if (!token) return;
+    try {
+      setTimeline(await getLeadTimeline(token, leadId));
+    } catch { /* keep the last loaded timeline */ }
+  }, [leadId, token]);
+
+  const editor = useLeadEditor(() => {
+    setEditing(false);
+    void refreshLead();
+    void refreshTimeline();
+    onChanged();
+  });
 
   const loadInteractions = useCallback(async () => {
     if (!token) return;
@@ -147,6 +156,7 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
     try {
       await updateLead(token, leadId, { status: value });
       await refreshLead();
+      void refreshTimeline();
       onChanged();
       setStatusJustUpdated(true);
       setTimeout(() => setStatusJustUpdated(false), 1500);
@@ -209,7 +219,7 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            {lead && <WhatsAppButton leadId={lead.id} alreadySent={lead.whatsapp_sent} onSent={() => void refreshLead()} />}
+            {lead && <WhatsAppButton leadId={lead.id} alreadySent={lead.whatsapp_sent} onSent={() => { void refreshLead(); void refreshTimeline(); }} />}
             {lead && <WhatsAppChatLink phone={lead.phone} firstName={lead.first_name} />}
             {canConvert && lead && (
               <button type="button" onClick={() => onConverted(lead)}
