@@ -81,6 +81,9 @@ const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus
 const primaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-semibold disabled:opacity-60 sm:h-10 ${ACCENT_BUTTON} ${FOCUS_RING}`;
 const secondaryButton = `inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 sm:h-10 ${FOCUS_RING}`;
 
+/** Form fields: 16px on phones so iOS doesn't zoom on focus; green focus ring to match the theme. */
+const FIELD_CLASS = "text-base sm:text-sm focus:border-[#0E4D3A] focus:ring-[#0E4D3A]/15";
+
 /** Lets a row's buttons act without also opening the row. */
 const stop = (event: React.MouseEvent) => event.stopPropagation();
 
@@ -323,8 +326,8 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
 
         <form onSubmit={submit} className="flex flex-1 flex-col min-h-0">
           <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="crm-field-label sm:col-span-2">Full name<input required maxLength={120} value={values.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Anu Raj" className="crm-input" /></label>
-            <label className="crm-field-label">Email<input required type="email" value={values.email} onChange={(e) => set("email", e.target.value)} placeholder="anu@ogera.com" className="crm-input" /></label>
+            <label className="crm-field-label sm:col-span-2">Full name<input required maxLength={120} value={values.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Anu Raj" className={`crm-input ${FIELD_CLASS}`} /></label>
+            <label className="crm-field-label">Email<input required type="email" value={values.email} onChange={(e) => set("email", e.target.value)} placeholder="anu@ogera.com" className={`crm-input ${FIELD_CLASS}`} /></label>
             <div className="crm-field-label">
               <label htmlFor="employee-phone">Phone</label>
               <div className={`flex items-center rounded-lg border bg-white shadow-xs transition-colors focus-within:ring-2 ${phoneTouched && values.phone && !INDIAN_MOBILE.test(values.phone) ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/15" : "border-gray-200 hover:border-gray-300 focus-within:border-[#0E4D3A] focus-within:ring-[#0E4D3A]/15"}`}>
@@ -341,7 +344,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
                   onBlur={() => setPhoneTouched(true)}
                   placeholder="98765 43210"
                   aria-invalid={phoneTouched && !!values.phone && !INDIAN_MOBILE.test(values.phone)}
-                  className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-gray-900 outline-none placeholder:font-normal placeholder:text-gray-400"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base sm:text-sm font-medium text-gray-900 outline-none placeholder:font-normal placeholder:text-gray-400"
                 />
               </div>
               {phoneTouched && values.phone && !INDIAN_MOBILE.test(values.phone) && (
@@ -349,13 +352,13 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
               )}
             </div>
             <label className="crm-field-label">Role
-              <select value={values.role} disabled={isSelf} onChange={(e) => set("role", e.target.value)} className="crm-select capitalize">
+              <select value={values.role} disabled={isSelf} onChange={(e) => set("role", e.target.value)} className={`crm-select capitalize ${FIELD_CLASS}`}>
                 {roleOptions.map((role) => <option key={role.slug} value={role.slug}>{role.name}</option>)}
               </select>
               {isSelf && <span className="text-[11px] font-normal text-gray-400">You can&apos;t change your own role.</span>}
             </label>
             <label className="crm-field-label">Branch
-              <select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className="crm-select capitalize">
+              <select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className={`crm-select capitalize ${FIELD_CLASS}`}>
                 <option value="">— Select branch —</option>
                 {branches.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
               </select>
@@ -371,19 +374,19 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
                   value={values.password}
                   onChange={(e) => { set("password", e.target.value); setCopied(false); }}
                   placeholder={isEdit ? "Leave blank to keep current" : "8+ chars, letter and digit"}
-                  className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium text-gray-900 outline-none placeholder:font-normal placeholder:text-gray-400"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent px-3 text-base sm:text-sm font-medium text-gray-900 outline-none placeholder:font-normal placeholder:text-gray-400"
                 />
                 {values.password && (
-                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(values.password).then(() => setCopied(true)).catch(() => {}); }} aria-label="Copy password" title={copied ? "Copied" : "Copy password"} className={`p-2 rounded-lg transition-colors ${copied ? "text-emerald-600" : "text-gray-400 hover:bg-gray-100 hover:text-gray-700"}`}>
+                  <button type="button" onClick={() => { void navigator.clipboard?.writeText(values.password).then(() => setCopied(true)).catch(() => {}); }} aria-label="Copy password" title={copied ? "Copied" : "Copy password"} className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors sm:h-auto sm:w-auto sm:p-2 ${FOCUS_RING} ${copied ? "text-emerald-600" : "text-gray-400 hover:bg-gray-100 hover:text-gray-700"}`}>
                     <Icon>{copied ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><rect width="12" height="12" x="9" y="9" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></>}</Icon>
                   </button>
                 )}
-                <button type="button" onClick={() => setShowPassword((previous) => !previous)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} title={showPassword ? "Hide password" : "Show password"} className="p-2 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors">
+                <button type="button" onClick={() => setShowPassword((previous) => !previous)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} title={showPassword ? "Hide password" : "Show password"} className={`flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 sm:h-auto sm:w-auto sm:p-2 ${FOCUS_RING}`}>
                   <Icon>{showPassword
                     ? <><path d="M3 3l18 18" /><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9.5 6a14.6 14.6 0 0 1-3.2 3.6M6.5 7.6A14.4 14.4 0 0 0 2.5 12c1 1.5 4.5 6 9.5 6a9.6 9.6 0 0 0 4-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>
                     : <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="3" /></>}</Icon>
                 </button>
-                <button type="button" onClick={() => { set("password", generatePassword()); setShowPassword(true); setCopied(false); }} aria-label="Generate a strong password" title="Generate a strong password" className="m-1 inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2.5 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition-colors">
+                <button type="button" onClick={() => { set("password", generatePassword()); setShowPassword(true); setCopied(false); }} aria-label="Generate a strong password" title="Generate a strong password" className={`m-1 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-[#E7F5EE] px-2.5 text-xs font-bold text-[#0E4D3A] transition-colors hover:bg-[#D3EEDF] sm:min-h-0 sm:py-2 ${FOCUS_RING}`}>
                   <Icon className="w-3.5 h-3.5"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" /></Icon>
                   Generate
                 </button>
@@ -400,7 +403,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
             {error && <p role="alert" className="sm:col-span-2 px-3 py-2.5 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-700">{error}</p>}
           </div>
 
-          <footer className="grid grid-cols-2 gap-3 px-4 py-4 border-t border-gray-100 bg-white shrink-0 sm:flex sm:justify-end sm:px-6">
+          <footer className="grid grid-cols-2 gap-3 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white shrink-0 sm:flex sm:justify-end sm:px-6 sm:pb-4">
             <button type="button" disabled={isSaving} onClick={requestClose} className={secondaryButton}>Cancel</button>
             <button type="submit" disabled={isSaving} className={primaryButton}>{isSaving ? "Saving…" : isEdit ? "Save changes" : "Add employee"}</button>
           </footer>
@@ -587,7 +590,7 @@ function EmployeesContent() {
   return (
     <div className={`${dmSans.className} flex min-h-full flex-col bg-[#F4FBF7]`}>
       <header className="sticky top-0 z-20 flex h-[72px] shrink-0 items-center justify-between gap-2 border-b border-[#E7E7EA] bg-white pl-16 pr-3 sm:gap-4 sm:px-7 lg:pl-7">
-        <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Employees</h1>
+        <h1 className="min-w-0 truncate text-[20px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Employees</h1>
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
           <div ref={exportRef} className="relative">
             <button
@@ -598,11 +601,11 @@ function EmployeesContent() {
               aria-expanded={exportOpen}
               aria-label="Export"
               title="Export"
-              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] border border-[#DEE1E5] bg-white px-2.5 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 sm:h-10 sm:px-3.5 ${FOCUS_RING}`}
+              className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-[8px] border border-[#DEE1E5] bg-white px-2.5 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50 md:h-10 md:px-3.5 ${FOCUS_RING}`}
             >
               <Icon className="h-4 w-4 shrink-0">{icons.download}</Icon>
-              <span className="hidden sm:inline">Export</span>
-              <Icon className="hidden h-3.5 w-3.5 opacity-60 sm:block">{icons.chevronDown}</Icon>
+              <span className="hidden md:inline">Export</span>
+              <Icon className="hidden h-3.5 w-3.5 opacity-60 md:block">{icons.chevronDown}</Icon>
             </button>
             {exportOpen && (
               <div role="menu" className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[160px] rounded-xl border border-[#E7E7EA] bg-white py-1.5 shadow-lg">
@@ -610,7 +613,7 @@ function EmployeesContent() {
                   role="menuitem"
                   type="button"
                   onClick={() => { downloadCsv(filtered); setExportOpen(false); }}
-                  className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                  className="flex w-full items-center gap-2.5 px-4 py-3 text-sm text-[#3A3E4A] hover:bg-[#F3F3F5] sm:py-2"
                 >
                   <Icon className="h-4 w-4 shrink-0">{icons.download}</Icon>
                   CSV
@@ -619,7 +622,7 @@ function EmployeesContent() {
                   role="menuitem"
                   type="button"
                   onClick={() => { downloadXls(filtered); setExportOpen(false); }}
-                  className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                  className="flex w-full items-center gap-2.5 px-4 py-3 text-sm text-[#3A3E4A] hover:bg-[#F3F3F5] sm:py-2"
                 >
                   <Icon className="h-4 w-4 shrink-0">{icons.download}</Icon>
                   Excel (.xls)
@@ -845,9 +848,9 @@ function EmployeesContent() {
       {selected && viewer && (
         <div className="fixed inset-0 z-[1100] bg-white overflow-y-auto sm:grid sm:place-items-center sm:p-4 sm:bg-[rgba(17,18,20,0.45)] sm:backdrop-blur-[5px]" onClick={() => setSelected(null)}>
           <section onClick={(event) => event.stopPropagation()} className="flex min-h-dvh w-full flex-col bg-gray-50 sm:min-h-0 sm:max-h-[90vh] sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="employee-title">
-            <header className="relative overflow-hidden bg-gradient-to-br from-[#071428] via-[#0c2148] to-[#1a4a8a] px-5 pt-5 pb-6 text-white shrink-0">
-              <div className="pointer-events-none absolute -bottom-20 -right-10 w-56 h-56 rounded-full bg-[#1d7ac4]/30 blur-3xl" />
-              <button type="button" onClick={() => setSelected(null)} aria-label="Close" className="absolute top-4 right-4 z-10 p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"><Icon className="w-5 h-5">{icons.close}</Icon></button>
+            <header className="relative overflow-hidden bg-gradient-to-br from-[#0a2e23] via-[#0E4D3A] to-[#167A44] px-5 pt-5 pb-6 text-white shrink-0">
+              <div className="pointer-events-none absolute -bottom-20 -right-10 w-56 h-56 rounded-full bg-[#2DB565]/25 blur-3xl" />
+              <button type="button" onClick={() => setSelected(null)} aria-label="Close" className={`absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white sm:top-4 sm:right-4 ${FOCUS_RING}`}><Icon className="w-5 h-5">{icons.close}</Icon></button>
               <div className="relative flex items-center gap-4 pr-10">
                 <Avatar employee={selected} size="lg" />
                 <div className="min-w-0">
@@ -879,7 +882,7 @@ function EmployeesContent() {
               </dl>
             </div>
 
-            <footer className="grid grid-cols-2 gap-3 px-5 py-4 border-t border-gray-100 bg-white shrink-0 sm:flex sm:justify-end">
+            <footer className="grid grid-cols-2 gap-3 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white shrink-0 sm:flex sm:justify-end sm:pb-4">
               {selected.id !== viewer.id && (
                 <button type="button" onClick={() => { setDeleteError(""); setDeleteTarget(selected); }} className="min-h-11 inline-flex items-center justify-center gap-2 px-4 rounded-xl border border-rose-200 bg-white text-sm font-semibold text-rose-600 hover:bg-rose-50 transition-colors"><Icon>{icons.trash}</Icon> Delete</button>
               )}
@@ -892,16 +895,17 @@ function EmployeesContent() {
       {editor && viewer && <EmployeeFormDialog employee={editor.employee} viewer={viewer} roles={roles} branches={branches} onClose={() => setEditor(null)} onSaved={handleSaved} />}
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-[1110] grid place-items-center overflow-y-auto p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[5px]">
-          <section className="w-full max-w-md bg-white rounded-2xl shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="delete-employee-title">
+        // Phones: bottom sheet. From sm up: centred dialog.
+        <div className="fixed inset-0 z-[1110] flex items-end overflow-y-auto overscroll-contain bg-[rgba(17,18,20,0.45)] backdrop-blur-[5px] sm:grid sm:place-items-center sm:p-4">
+          <section className="w-full max-w-md rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" role="alertdialog" aria-modal="true" aria-labelledby="delete-employee-title">
             <div className="px-6 pt-6">
               <h2 id="delete-employee-title" className="text-lg font-extrabold text-[#0a192f]">Delete employee?</h2>
               <p className="mt-2 text-sm text-gray-500 leading-relaxed"><strong className="text-gray-900">{deleteTarget.name}</strong> will no longer be able to sign in. Their email stays reserved and their records are kept.</p>
               {deleteError && <p role="alert" className="mt-4 px-3 py-2.5 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-700">{deleteError}</p>}
             </div>
-            <footer className="flex justify-end gap-2.5 px-6 py-4 mt-6 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+            <footer className="grid grid-cols-2 gap-2.5 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] mt-6 border-t border-gray-100 bg-gray-50 sm:flex sm:justify-end sm:px-6 sm:pb-4 sm:rounded-b-2xl">
               <button type="button" disabled={isDeleting} onClick={() => setDeleteTarget(null)} className={secondaryButton}>Cancel</button>
-              <button type="button" disabled={isDeleting} onClick={() => void confirmDelete()} className="min-h-11 px-4 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60 transition-colors">{isDeleting ? "Deleting…" : "Delete employee"}</button>
+              <button type="button" disabled={isDeleting} onClick={() => void confirmDelete()} className={`inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[8px] bg-rose-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-60 ${FOCUS_RING}`}>{isDeleting ? "Deleting…" : <>Delete<span className="hidden sm:inline"> employee</span></>}</button>
             </footer>
           </section>
         </div>
