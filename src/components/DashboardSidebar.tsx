@@ -76,6 +76,17 @@ const menuItems: MenuItem[] = [
     ),
   },
   {
+    id: "sales",
+    label: "Sales",
+    href: "/dashboard/sales",
+    category: "MAIN",
+    icon: (
+      <>
+        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />
+      </>
+    ),
+  },
+  {
     id: "tasks",
     label: "Tasks",
     href: "/dashboard/tasks",
