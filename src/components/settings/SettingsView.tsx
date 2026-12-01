@@ -10,6 +10,7 @@
  *   WhatsApp       — admin (Meta credentials, webhook URL and verify token)
  *   Templates      — admin (WhatsApp message templates: create, send to Meta, status)
  *   Lead Statuses  — admin
+ *   Products & Fields — admin and manager (product list; contact and product field lists)
  *   Follow-ups     — admin and manager (timings, reminders, staff permissions, task status labels)
  */
 
@@ -25,12 +26,12 @@ import IntegrationsTab from "./IntegrationsTab";
 import WhatsAppTab from "./WhatsAppTab";
 import TemplatesTab from "./TemplatesTab";
 import LeadStatusesTab from "./LeadStatusesTab";
-import ContactFieldsTab from "./ContactFieldsTab";
+import ProductsFieldsSettingsTab from "@/features/settings/components/ProductsFieldsSettingsTab";
 import PipelineStagesTab from "./PipelineStagesTab";
 import { BranchesTab, DistrictsTab, LeadSourcesTab } from "./CatalogTabs";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "contact_fields" | "pipeline_stages";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "products_fields" | "pipeline_stages";
 
 type SectionItem = {
   key: SettingsTabKey;
@@ -167,9 +168,9 @@ const SECTIONS: SectionItem[] = [
     ),
   },
   {
-    key: "contact_fields",
-    label: "Contact Fields",
-    description: "Consumer & partner profile fields",
+    key: "products_fields",
+    label: "Products & Fields",
+    description: "Products, contact fields & product fields",
     module: "team",
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -278,7 +279,7 @@ export default function SettingsView() {
           {current === "lead_sources" && <LeadSourcesTab />}
           {current === "branches" && <BranchesTab />}
           {current === "districts" && <DistrictsTab />}
-          {current === "contact_fields" && <ContactFieldsTab />}
+          {current === "products_fields" && <ProductsFieldsSettingsTab />}
           {current === "pipeline_stages" && <PipelineStagesTab />}
           {current === "followups" && <FollowupsSettingsTab />}
         </div>

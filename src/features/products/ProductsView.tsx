@@ -1,0 +1,32 @@
+"use client";
+
+/**
+ * /dashboard/products — the product catalogue. All staff can view it.
+ * Admin and manager can add and edit (the table shows those actions only to them).
+ */
+
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { useAuth } from "@/context/AuthContext";
+import { isHeadRole } from "@/lib/shared/roles";
+import ProductsTable from "./components/ProductsTable";
+
+export default function ProductsView() {
+  const { user, token } = useAuth();
+  const canManage = isHeadRole(user?.role);
+
+  return (
+    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+      <header className={PAGE_TOP_BAR}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Products</h1>
+        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+      </header>
+
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+        <ProductsTable token={token ?? ""} canManage={canManage} />
+      </main>
+    </div>
+  );
+}
