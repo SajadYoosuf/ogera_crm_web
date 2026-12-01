@@ -18,6 +18,8 @@ import {
   type PipelineContact,
 } from "./api/contacts";
 import { fromApi } from "./utils";
+import { centsToRupees, sumProductCents, usePipelineProductTotals } from "./hooks/usePipelineProductTotals";
+import { formatRupees } from "@/lib/shared/format";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -94,6 +96,9 @@ export default function PipelineView() {
     onChanged: () => load(tab, { silent: true }),
   });
 
+  const productTotals = usePipelineProductTotals(contacts);
+  const boardTotalCents = sumProductCents(contacts, productTotals);
+
   const handleTabChange = (next: PipelineTab) => {
     setTab(next);
   };
@@ -107,12 +112,13 @@ export default function PipelineView() {
   return (
     <div className="flex flex-col h-full">
       {/* Page header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-gray-200 bg-white/80 backdrop-blur-sm px-6 py-4">
-        <div>
+      {/* On small screens the page starts below the fixed menu button (pt-16) and the tabs take the full width. */}
+      <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 bg-white/80 px-4 pb-3 pt-16 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
+        <div className="min-w-0">
           <h1 className="text-xl font-bold text-[#1A1C21]">Pipeline</h1>
           <p className="mt-0.5 text-sm text-[#6B7080]">Track contacts through your sales pipeline</p>
         </div>
-        <div className="w-[300px]">
+        <div className="w-full lg:w-[300px]">
           <PipelineTabBar active={tab} onChange={handleTabChange} />
         </div>
       </div>
@@ -129,13 +135,18 @@ export default function PipelineView() {
       />
 
       {/* Count row */}
-      <div className="shrink-0 flex items-center gap-6 px-6 py-3 border-b border-gray-100">
+      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-b border-gray-100 sm:px-6 sm:py-3 sm:gap-x-6">
         <span className="text-sm text-[#6B7080]">
-          <span className="font-semibold text-[#1A1C21]">{counts[tab]}</span> contacts
+          <span className="font-semibold tabular-nums text-[#1A1C21]">{counts[tab]}</span> contacts
         </span>
         {stages.length > 0 && (
           <span className="text-sm text-[#6B7080]">
-            <span className="font-semibold text-[#1A1C21]">{stages.length}</span> stages
+            <span className="font-semibold tabular-nums text-[#1A1C21]">{stages.length}</span> stages
+          </span>
+        )}
+        {contacts.length > 0 && (
+          <span className="text-sm text-[#6B7080]">
+            Needed <span className="font-semibold tabular-nums text-[#0E4D3A]">{formatRupees(centsToRupees(boardTotalCents))}</span>
           </span>
         )}
         {!isLoading && !error && hasFilters && contacts.length === 0 && (
@@ -144,7 +155,7 @@ export default function PipelineView() {
       </div>
 
       {/* Board area */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 py-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4">
         {isLoading && (
           <div className="flex h-full items-center justify-center">
             <div className="flex items-center gap-3 text-[#6B7080]">
@@ -176,6 +187,7 @@ export default function PipelineView() {
           <PipelineBoard
             stages={stages}
             contacts={contacts}
+            productTotals={productTotals}
             onCardClick={(c) => actions.openDetail(fromApi(c as unknown as ApiContact))}
           />
         )}

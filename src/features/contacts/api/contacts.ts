@@ -24,6 +24,9 @@ export type ApiContact = {
   created_by: NameRef | null;
   /** Creator's employee branch, e.g. "malappuram"; null when unknown. */
   created_by_branch: string | null;
+  /** Products attached to the contact: line count and sum of quantity × quoted price (Decimal string). */
+  products_count?: number;
+  products_total?: string;
   /** Set when this contact was created by converting a lead; WhatsApp sends go through that lead. */
   lead_id?: number | null;
   created_at: string;
@@ -263,6 +266,9 @@ export type PipelineContact = {
   district: string;
   assigned_to: { id: number; name: string } | null;
   lead_stage: { stage_id: number; stage_slug: string; stage_name: string; changed_at: string } | null;
+  /** Products attached to the contact (GET /contacts). products_total is a Decimal string, e.g. "2175.75". */
+  products_count: number;
+  products_total: string;
   created_at: string;
 };
 

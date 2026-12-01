@@ -1,6 +1,8 @@
 "use client";
 
 import type { PipelineContact } from "@/features/contacts/api/contacts";
+import { centsToRupees, type ProductSummary } from "@/features/contacts/hooks/usePipelineProductTotals";
+import { formatRupees } from "@/lib/shared/format";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
@@ -14,10 +16,12 @@ const AVATAR_TONES = [
 
 interface Props {
   contact: PipelineContact;
+  /** Undefined while loading or when the products could not be loaded. */
+  summary?: ProductSummary;
   onClick?: () => void;
 }
 
-export default function PipelineCard({ contact, onClick }: Props) {
+export default function PipelineCard({ contact, summary, onClick }: Props) {
   const initial = (contact.name || contact.phone).charAt(0).toUpperCase();
   const tone = AVATAR_TONES[contact.id % AVATAR_TONES.length];
   const addedDate = DATE_FORMAT.format(new Date(contact.created_at));
@@ -28,28 +32,38 @@ export default function PipelineCard({ contact, onClick }: Props) {
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => e.key === "Enter" && onClick?.()}
-      className="group cursor-pointer rounded-xl border border-gray-200 bg-white p-3 shadow-sm hover:border-[#9ED8B8] hover:shadow-md transition-all duration-150"
+      className="cursor-pointer rounded-xl border border-gray-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 hover:border-[#9ED8B8] hover:shadow-md active:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] motion-reduce:transition-none"
     >
       <div className="flex items-start gap-2.5">
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`} aria-hidden="true">
           {initial}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#1A1C21] leading-tight">{contact.name}</p>
-          <p className="text-xs text-[#6B7080]">{contact.phone}</p>
+          <p className="truncate text-sm font-semibold leading-tight text-[#1A1C21]">{contact.name}</p>
+          <p className="truncate text-xs text-[#6B7080]">{contact.phone}</p>
         </div>
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2">
-        <span className="text-xs text-[#9BA3B4]">{contact.district || "—"}</span>
+      {/* Products attached to this contact: how many, and the amount they add up to */}
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#F4FAF7] px-2.5 py-1.5">
+        <span className="text-[11px] text-[#6B7080]">
+          {summary === undefined ? "Products —" : summary.count === 0 ? "No products" : `${summary.count} product${summary.count === 1 ? "" : "s"}`}
+        </span>
+        <span className="text-xs font-semibold tabular-nums text-[#0E4D3A]">
+          {summary === undefined ? "—" : formatRupees(centsToRupees(summary.totalCents))}
+        </span>
+      </div>
+
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="truncate text-xs text-[#9BA3B4]">{contact.district || "—"}</span>
         {contact.assigned_to && (
-          <span className="text-xs text-[#6B7080] truncate max-w-[90px]" title={contact.assigned_to.name}>
+          <span className="max-w-[90px] truncate text-xs text-[#6B7080]" title={contact.assigned_to.name}>
             {contact.assigned_to.name.split(" ")[0]}
           </span>
         )}
       </div>
 
-      <div className="mt-1.5 text-[11px] text-[#C4C9D4]">{addedDate}</div>
+      <div className="mt-1.5 text-[11px] text-[#9BA3B4]">{addedDate}</div>
     </div>
   );
 }

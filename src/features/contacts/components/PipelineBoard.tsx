@@ -2,14 +2,16 @@
 
 import PipelineColumn from "./PipelineColumn";
 import type { PipelineContact, PipelineStageItem } from "@/features/contacts/api/contacts";
+import type { ProductSummaryMap } from "@/features/contacts/hooks/usePipelineProductTotals";
 
 interface Props {
   stages: PipelineStageItem[];
   contacts: PipelineContact[];
+  productTotals: ProductSummaryMap;
   onCardClick?: (contact: PipelineContact) => void;
 }
 
-export default function PipelineBoard({ stages, contacts, onCardClick }: Props) {
+export default function PipelineBoard({ stages, contacts, productTotals, onCardClick }: Props) {
   const byStage = new Map<number, PipelineContact[]>();
   for (const stage of stages) byStage.set(stage.id, []);
 
@@ -24,12 +26,14 @@ export default function PipelineBoard({ stages, contacts, onCardClick }: Props) 
     }
   }
 
+  // On phones the columns snap one at a time, so each stage stays readable without a wide horizontal swipe.
   return (
-    <div className="flex h-full min-h-0 gap-3 overflow-x-auto pb-4 pt-1">
+    <div className="flex h-full min-h-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-4 pt-1 scroll-pl-0">
       {unassigned.length > 0 && (
         <PipelineColumn
           stage={{ id: 0, slug: "_unassigned", label: "No Stage", order_index: -1, contact_type: "" }}
           contacts={unassigned}
+          productTotals={productTotals}
           onCardClick={onCardClick}
         />
       )}
@@ -38,6 +42,7 @@ export default function PipelineBoard({ stages, contacts, onCardClick }: Props) 
           key={stage.id}
           stage={stage}
           contacts={byStage.get(stage.id) ?? []}
+          productTotals={productTotals}
           onCardClick={onCardClick}
         />
       ))}
