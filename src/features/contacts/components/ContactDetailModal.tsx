@@ -9,8 +9,8 @@
  *   Activity Log       — every logged activity, with New activity at the top right
  *   Follow-ups         — every scheduled task with status and priority, with New follow-up at the top right
  *
- * Follow-up actions (Start, Complete, Reschedule, Reassign, Delete) come from LeadTaskActions in
- * contact mode, and the backend checks the same rules.
+ * The Follow-ups tab is read-only, the same as the lead modal's tab. Changing a follow-up is done
+ * on the Tasks page.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -23,7 +23,6 @@ import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettin
 import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/components/FollowupCard";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
-import LeadTaskActions from "@/features/leads/components/LeadTaskActions";
 import { SpinnerRow } from "@/components/Spinner";
 import { deleteContactInteraction, listContactInteractions } from "@/features/contacts/api/contactInteractions";
 import type { Interaction } from "@/lib/api/interactions";
@@ -41,8 +40,8 @@ const TAB_LABELS: Record<Tab, string> = {
 
 type Props = {
   contact: Contact | null;
-  /** Active employees, for reassigning follow-ups (admin/manager). */
-  employees?: { id: number; name: string }[];
+  /** Tab to show when the dialog opens. Defaults to Details & Timeline. */
+  initialTab?: Tab;
   onClose: () => void;
   /** Open the edit form for this contact (opens the existing editor modal). */
   onEdit: (contact: Contact) => void;
@@ -50,13 +49,13 @@ type Props = {
   onDelete: (contact: Contact) => void;
 };
 
-export default function ContactDetailModal({ contact, employees = [], onClose, onEdit, onDelete }: Props) {
+export default function ContactDetailModal({ contact, initialTab, onClose, onEdit, onDelete }: Props) {
   if (!contact) return null;
   return (
     <ContactDetailDialog
       key={contact.id}
       contact={contact}
-      employees={employees}
+      initialTab={initialTab}
       onClose={onClose}
       onEdit={onEdit}
       onDelete={onDelete}
@@ -64,7 +63,7 @@ export default function ContactDetailModal({ contact, employees = [], onClose, o
   );
 }
 
-function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
+function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
   const { token, user } = useAuth();
   const canEdit = canDo(user, "contacts", "u");
   // Delete is for head roles only (admin / manager), on top of the module permission.
@@ -73,7 +72,7 @@ function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: 
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
   const dialogRef = useDialog<HTMLElement>(onClose);
-  const [tab, setTab] = useState<Tab>("details");
+  const [tab, setTab] = useState<Tab>(initialTab ?? "details");
 
   const [logs, setLogs] = useState<Interaction[]>([]);
   const [tasks, setTasks] = useState<Interaction[]>([]);
@@ -272,15 +271,7 @@ function ContactDetailDialog({ contact, employees, onClose, onEdit, onDelete }: 
               {tasks.length > 0 && (
                 <ul className="space-y-3">
                   {tasks.map((t) => (
-                    <FollowupCard key={t.id} task={t} compact>
-                      <LeadTaskActions
-                        task={t}
-                        contactId={contact.id}
-                        contactName={contactName}
-                        employees={employees}
-                        onChanged={refreshAll}
-                      />
-                    </FollowupCard>
+                    <FollowupCard key={t.id} task={t} compact />
                   ))}
                 </ul>
               )}

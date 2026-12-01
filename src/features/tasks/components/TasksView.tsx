@@ -40,6 +40,9 @@ import {
 } from "@/features/leads/components/FollowupCard";
 import LeadTaskActions, { type TaskActionMode } from "@/features/leads/components/LeadTaskActions";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
+import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
+import { listContacts } from "@/features/contacts/api/contacts";
+import { fromApi, type Contact } from "@/features/contacts/utils";
 import { useLeadTasks, type TaskFilters } from "../hooks/useLeadTasks";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 
@@ -219,8 +222,29 @@ export default function TasksView() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [menu, setMenu] = useState<ActionMenu | null>(null);
   const [statusError, setStatusError] = useState("");
+  const [contactDetail, setContactDetail] = useState<Contact | null>(null);
+  const [, setOpeningContactId] = useState<number | null>(null);
+  const [openError, setOpenError] = useState("");
 
   const { settings } = useFollowupSettings();
+
+  /** Contact follow-up row: load the contact and open its Follow-ups tab. */
+  async function openContactTask(task: LeadTask) {
+    if (!token) return;
+    setOpenError("");
+    setOpeningContactId(task.entity_id);
+    try {
+      // The list returns the full contact shape the modal needs, with the same visibility rules as the contacts page.
+      const page = await listContacts(token, { search: task.lead_phone ?? "", limit: 100 });
+      const match = page.items.find((item) => item.id === task.entity_id);
+      if (!match) throw new Error("not-found");
+      setContactDetail(fromApi(match));
+    } catch (caught) {
+      setOpenError(caught instanceof ApiError ? caught.message : "Could not open this contact. Try again.");
+    } finally {
+      setOpeningContactId(null);
+    }
+  }
 
   const { labelOf: activityLabel, options: activityOptions } = useEnumOptions("activity_type", FALLBACK_TYPES);
   const { labelOf: priorityLabel, options: priorityOptions } = useEnumOptions("task_priority", PRIORITY_FALLBACK);
@@ -448,6 +472,7 @@ export default function TasksView() {
             ) : (
               <>
                 {statusError && <p role="alert" className="px-4 pt-3 text-sm text-red-600">{statusError}</p>}
+                {openError && <p role="alert" className="px-4 pt-3 text-sm text-red-600">{openError}</p>}
                 <div className="w-full overflow-x-auto">
                   <table className="w-max min-w-full border-collapse text-base [&_td]:whitespace-nowrap">
                     <thead className="bg-[#F7F7F9] text-left text-sm font-medium text-[#4B5060]">
@@ -500,13 +525,24 @@ export default function TasksView() {
                           return (
                             <tr
                               key={task.id}
-                              onClick={() => setDetail({ task, mode: "idle" })}
+                              onClick={() => {
+                                // Lead follow-ups open the task card; contact follow-ups open the contact's Follow-ups tab.
+                                if (task.entity_type === "lead") setDetail({ task, mode: "idle" });
+                                else void openContactTask(task);
+                              }}
                               className="group cursor-pointer border-t border-[#EFEFF2] transition-colors hover:bg-[#FAFAFB] [&_td]:py-3.5"
                             >
                               <td className="px-3">
                                 <div className="max-w-[200px]">
-                                  <div className="truncate font-semibold text-[#1A1C21] underline decoration-transparent decoration-2 underline-offset-2 transition-colors group-hover:text-[#0E4D3A] group-hover:decoration-[#0E4D3A]">
-                                    {task.lead_name}
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="truncate font-semibold text-[#1A1C21] underline decoration-transparent decoration-2 underline-offset-2 transition-colors group-hover:text-[#0E4D3A] group-hover:decoration-[#0E4D3A]">
+                                      {task.lead_name}
+                                    </span>
+                                    {task.entity_type === "contact" && (
+                                      <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-[1px] text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+                                        Contact
+                                      </span>
+                                    )}
                                   </div>
                                   {task.lead_phone && (
                                     <div className="text-xs tabular-nums text-[#6B7080]">{task.lead_phone}</div>
@@ -638,6 +674,15 @@ export default function TasksView() {
           onChanged={() => { reload(); setDetail(null); }}
         />
       )}
+
+      {/* Contact follow-up (Phase 4.2): the contact's Follow-ups tab, so the task is handled from the contact. */}
+      <ContactDetailModal
+        contact={contactDetail}
+        initialTab="followups"
+        onClose={() => { setContactDetail(null); reload(); }}
+        onEdit={() => { setContactDetail(null); }}
+        onDelete={() => { setContactDetail(null); }}
+      />
     </div>
   );
 }
