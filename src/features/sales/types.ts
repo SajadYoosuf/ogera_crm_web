@@ -55,3 +55,82 @@ export type SaleListResponse = {
   page: number;
   limit: number;
 };
+
+// ── New sale (POST /sales), customer lookup and restore ──────────────────────
+
+export type CustomerBranch = { id: number; name: string | null } | null;
+
+/** Customer card for an existing live contact (GET /sales/customer-lookup). */
+export type CustomerCard = {
+  id: number;
+  name: string | null;
+  phone: string;
+  branch: CustomerBranch;
+  owner: { id: number; name: string | null } | null;
+  last_purchase_at: string | null;
+  open_balance: Money;
+};
+
+/** Card for an open lead with this number. */
+export type LeadCard = {
+  id: number;
+  name: string | null;
+  phone: string;
+  status: string;
+  branch: CustomerBranch;
+  owner: { id: number; name: string | null } | null;
+};
+
+export type CustomerLookup =
+  | { status: "none"; contact: null; lead: null }
+  | { status: "contact"; contact: CustomerCard; lead: null }
+  | { status: "lead"; contact: null; lead: LeadCard }
+  | { status: "deleted_contact"; contact: { id: number; name: string | null; phone: string }; lead: null };
+
+export type SaleLinePayload = {
+  product_id?: number | null;
+  name?: string | null;
+  quantity: string;
+  unit_price: string;
+  discount: string;
+  price_override_reason?: string | null;
+};
+
+export type SalePaymentPayload = {
+  amount: string;
+  method: PaymentMethod;
+  other_note?: string | null;
+  reference?: string | null;
+};
+
+export type SaleCreatePayload = {
+  phone: string;
+  name?: string | null;
+  contact_id?: number | null;
+  lead_id?: number | null;
+  branch_id: number;
+  source: SaleSource;
+  items: SaleLinePayload[];
+  payments: SalePaymentPayload[];
+  /** ISO datetime with offset. Managers and admins only. */
+  sold_at?: string;
+  notes?: string | null;
+  idempotency_key: string;
+};
+
+export type SaleCreateResult = {
+  id: number;
+  sale_no: string;
+  contact_id: number;
+  lead_id: number | null;
+  branch_id: number;
+  source: SaleSource;
+  order_status: OrderStatus;
+  sold_at: string;
+  customer_match: "contact" | "lead" | "new";
+  replayed: boolean;
+  total_amount: Money;
+  paid_amount: Money;
+  balance_due: Money;
+  payment_status: PaymentStatus;
+};

@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { formatDate, formatRupees } from "@/lib/shared/format";
@@ -26,6 +26,8 @@ const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:b
 
 export default function SalesView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const savedSaleNo = searchParams.get("created");
   const sales = useSalesRegister();
   const { state, data, error, loading, forHeads, branches, searchText, setSearchText, update, reload, clearFilters } = sales;
 
@@ -56,6 +58,12 @@ export default function SalesView() {
       </header>
 
       <main className="min-w-0 flex-1 space-y-4 px-4 py-5 sm:px-6 sm:py-6">
+        {savedSaleNo && (
+          <p role="status" className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+            Sale {savedSaleNo} saved.
+            <button type="button" className="text-xs font-semibold underline" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
+          </p>
+        )}
         <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EA] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
           <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A] sm:col-span-2 xl:col-span-2">
             Search

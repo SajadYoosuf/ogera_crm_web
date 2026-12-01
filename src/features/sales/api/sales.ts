@@ -8,8 +8,11 @@
 
 import { apiCall } from "@/lib/api/auth";
 import type {
+  CustomerLookup,
   OrderStatus,
   PaymentStatus,
+  SaleCreatePayload,
+  SaleCreateResult,
   SaleListResponse,
   SaleSortField,
   SaleSource,
@@ -39,4 +42,20 @@ export function listSales(token: string, query: SaleListQuery = {}): Promise<Sal
   }
   const qs = params.toString();
   return apiCall<SaleListResponse>(token, "GET", `/sales${qs ? `?${qs}` : ""}`);
+}
+
+/** What does this phone number belong to? Read-only. */
+export function lookupCustomer(token: string, phone: string): Promise<CustomerLookup> {
+  const params = new URLSearchParams({ phone });
+  return apiCall<CustomerLookup>(token, "GET", `/sales/customer-lookup?${params.toString()}`);
+}
+
+/** Create a sale. One transaction on the server; a repeated idempotency_key returns the same sale. */
+export function createSale(token: string, body: SaleCreatePayload): Promise<SaleCreateResult> {
+  return apiCall<SaleCreateResult>(token, "POST", "/sales", body);
+}
+
+/** Restore a soft-deleted customer. Managers and admins only. */
+export function restoreCustomer(token: string, contactId: number): Promise<{ id: number; name: string | null; phone: string }> {
+  return apiCall<{ id: number; name: string | null; phone: string }>(token, "POST", `/sales/customers/${contactId}/restore`);
 }
