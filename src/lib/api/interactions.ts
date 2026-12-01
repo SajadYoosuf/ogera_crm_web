@@ -67,6 +67,8 @@ export type Interaction = {
   completed_at?: string | null;
   actual_activity_type?: string | null;
   actual_custom_label?: string | null;
+  /** Contact lists only: "lead" for an activity or follow-up logged on the lead before conversion. */
+  source?: "contact" | "lead";
 };
 
 /** A task row from GET /lead-tasks: the interaction plus its lead. */
