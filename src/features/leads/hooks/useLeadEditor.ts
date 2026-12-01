@@ -14,7 +14,7 @@ import { useState } from "react";
 import { validatePhone } from "@/components/PhoneField";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { canDo } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import {
   createLead,
   updateLead,
@@ -68,7 +68,7 @@ export function ownBranchId(
 
 export function useLeadEditor(onSuccess: () => void) {
   const { token, user } = useAuth();
-  const canManage = canDo(user, "leads", "u");
+  const canManage = isLeadHead(user);
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<LeadFormState>(BLANK);

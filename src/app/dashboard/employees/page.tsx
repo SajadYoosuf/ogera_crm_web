@@ -1,10 +1,11 @@
-﻿"use client";
+"use client";
 
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
+import { isHiddenFromViewer } from "@/lib/shared/roles";
 import { ApiError } from "@/lib/api/auth";
 import {
   createEmployee, deleteEmployee, getEmployee,
@@ -268,7 +269,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
   // only when the employee already holds one, so an old assignment still shows its current value.
   const roleOptions = useMemo<RoleOption[]>(() => {
     const options = roles
-      .filter((role) => (role.is_active || role.slug === employee?.role) && !(viewer.role === "manager" && role.slug === "admin"))
+      .filter((role) => (role.is_active || role.slug === employee?.role) && !isHiddenFromViewer(viewer.role, role.slug))
       .map(({ slug, name }) => ({ slug, name }));
     const current = employee?.role;
     if (current && !options.some((role) => role.slug === current)) {
@@ -609,19 +610,15 @@ function EmployeesContent() {
   // Managers additionally cannot see manager-role employees.
   const employees = useMemo(() => {
     const all = state.status === "ready" ? state.employees : [];
-    const noAdmins = all.filter((e) => e.role !== "admin");
-    return viewer?.role === "manager"
-      ? noAdmins.filter((e) => e.role !== "manager")
-      : noAdmins;
+    return all.filter((e) => !isHiddenFromViewer(viewer?.role, e.role));
   }, [state, viewer]);
   // Managers cannot filter by admin or manager role either. "All roles" (value "") is the default and is listed first,
   // matching "All Branches", so the dropdown always shows which filter is active.
   const roleOptions = useMemo<FilterOption[]>(() => {
-    const hidden = viewer?.role === "manager" ? ["admin", "manager"] : [];
     return [
       { value: "", label: "All roles" },
       ...roles
-        .filter((role) => !hidden.includes(role.slug))
+        .filter((role) => !isHiddenFromViewer(viewer?.role, role.slug))
         .map((role) => ({ value: role.slug, label: role.name })),
     ];
   }, [roles, viewer]);

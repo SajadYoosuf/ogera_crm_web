@@ -5,6 +5,7 @@ import ConvertLeadModal from "@/features/leads/components/ConvertLeadModal";
 import type { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/features/contacts/hooks/useDistrictNames", () => ({ useDistrictNames: () => [] }));
 
 type Converter = ReturnType<typeof useLeadConvert>;
 
@@ -14,14 +15,11 @@ function converterWith(overrides: Partial<Converter>): Converter {
     step: 1,
     pendingId: 1,
     lead: { first_name: "Asha", last_name: "Rao", phone: "9800000001", address: "Street" },
-    form: { contact_type: "partner", partner_type: "", name: "Asha Rao", phone: "9800000001", address: "Street", district: "" },
+    form: { contact_type: "consumer", name: "Asha Rao", phone: "9800000001", address: "Street", district: "" },
     updateForm: vi.fn(),
     isConverting: false,
     convertError: "",
     result: null,
-    partnerTypes: [],
-    partnerTypesStatus: "ready",
-    reloadPartnerTypes: vi.fn(),
     openModal: vi.fn(),
     closeModal: vi.fn(),
     nextStep: vi.fn(),
@@ -33,37 +31,22 @@ function converterWith(overrides: Partial<Converter>): Converter {
 
 afterEach(cleanup);
 
-describe("ConvertLeadModal partner type", () => {
-  it("offers the partner types from the API as a dropdown", () => {
+describe("ConvertLeadModal", () => {
+  it("keeps the Consumer / Partner contact type choice", () => {
     const updateForm = vi.fn();
+    render(<ConvertLeadModal converter={converterWith({ updateForm })} />);
+
+    expect(screen.getByText("Contact type")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Partner" }));
+    expect(updateForm).toHaveBeenCalledWith({ contact_type: "partner" });
+  });
+
+  it("does not ask for a partner type when Partner is chosen", () => {
     render(<ConvertLeadModal converter={converterWith({
-      updateForm,
-      partnerTypes: [
-        { value: "plumber", label: "plumber" },
-        { value: "electrician", label: "electrician" },
-      ],
+      form: { contact_type: "partner", name: "Asha Rao", phone: "9800000001", address: "Street", district: "" },
     })} />);
 
-    const select = screen.getByRole("combobox", { name: "Partner type" }) as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "plumber", "electrician"]);
-
-    fireEvent.change(select, { target: { value: "electrician" } });
-    expect(updateForm).toHaveBeenCalledWith({ partner_type: "electrician" });
-  });
-
-  it("shows a retry action when the partner types fail to load", () => {
-    const reloadPartnerTypes = vi.fn();
-    render(<ConvertLeadModal converter={converterWith({ partnerTypesStatus: "error", reloadPartnerTypes })} />);
-
-    expect(screen.getByText("Could not load partner types.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(reloadPartnerTypes).toHaveBeenCalledTimes(1);
-  });
-
-  it("explains when no partner types are set up yet", () => {
-    render(<ConvertLeadModal converter={converterWith({ partnerTypesStatus: "ready", partnerTypes: [] })} />);
-
-    expect(screen.getByText(/No partner types are set up yet/)).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Partner type" })).toBeNull();
+    expect(screen.queryByText(/Partner type/)).toBeNull();
   });
 });

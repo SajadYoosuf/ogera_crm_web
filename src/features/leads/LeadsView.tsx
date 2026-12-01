@@ -28,7 +28,7 @@ import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
-import { canDo } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import { useLeadsList, type LeadFilters } from "@/features/leads/hooks/useLeadsList";
 import { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
 import { useDialog } from "@/features/leads/hooks/useDialog";
@@ -152,7 +152,7 @@ const WIDE_ONLY_COLUMNS = new Set(["Tags", "Created by"]);
 export default function LeadsView() {
   const { token, user } = useAuth();
   // Admin/manager see every lead and the bulk tools; staff see only their own leads.
-  const canManage = canDo(user, "leads", "u");
+  const canManage = isLeadHead(user);
   const list = useLeadsList();
   const [openLeadId, setOpenLeadId] = useState<number | null>(null);
   const [detailLeadId, setDetailLeadId] = useState<number | null>(null);

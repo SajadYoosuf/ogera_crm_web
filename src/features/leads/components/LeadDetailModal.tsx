@@ -19,7 +19,7 @@ import { getLead, updateLead, getLeadTimeline, isLeadConverted, canConvertLead, 
 import type { BranchOption, LeadSource } from "@/features/contacts/api/contacts";
 import { deleteLeadInteraction, listLeadInteractions, type Interaction } from "@/lib/api/interactions";
 import { useLeadEditor } from "@/features/leads/hooks/useLeadEditor";
-import { canDo, isLeadHead } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import LeadStatusSelect from "./LeadStatusSelect";
 import WhatsAppButton from "./WhatsAppButton";
 import LeadForm from "./LeadForm";
@@ -60,7 +60,7 @@ export default function LeadDetailModal(props: Props) {
 
 function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources, employees = [], onClose, onConverted, onChanged }: Props & { leadId: number }) {
   const { token, user } = useAuth();
-  const head = canDo(user, "leads", "u");
+  const head = isLeadHead(user);
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
   const dialogRef = useDialog<HTMLElement>(onClose);

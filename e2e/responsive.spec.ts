@@ -55,14 +55,14 @@ const seedContacts = Array.from({ length: 12 }, (_, i) => ({
 
 async function stubBackends(page: Page) {
   await mockApi(page);
-  await page.route("http://localhost:8000/contacts**", (route) => {
+  await page.route("http://localhost:8000/api/v1/contacts**", (route) => {
     const path = new URL(route.request().url()).pathname;
     const cors = { "access-control-allow-origin": "*" };
     if (path === "/contacts") return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ items: seedContacts, total: 40, skip: 0, limit: 12 }) });
     if (path === "/contacts/profession-types") return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify([{ value: "plumber", label: "Plumber" }]) });
     return route.fallback();
   });
-  await page.route("http://localhost:8000/lead-sources", (route) =>
+  await page.route("http://localhost:8000/api/v1/lead-sources", (route) =>
     route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 1, name: "Facebook Campaign", slug: "facebook" }]) }),
   );
   // Next route handlers under /api talk to MySQL, which isn't available in e2e: answer with empty data.

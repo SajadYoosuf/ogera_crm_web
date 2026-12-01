@@ -278,14 +278,13 @@ export const bulkDeleteLeads = (token: string, filters: BulkDeleteLeadsFilters):
 
 export type ConvertLeadBody = {
   contact_type: "consumer" | "partner";
-  partner_type?: string;
   name?: string;
   phone?: string;
   address?: string;
   district?: string;
 };
 
-/** POST /leads/{id}/convert — convert lead to a Contact. */
+/** POST /leads/{id}/convert — convert lead to a Contact (consumer or partner). */
 export const convertLead = (token: string, leadId: number, body: ConvertLeadBody = { contact_type: "consumer" }): Promise<ConvertLeadResponse> =>
   apiCall<ConvertLeadResponse>(token, "POST", `/leads/${leadId}/convert`, body);
 

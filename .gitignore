@@ -15,9 +15,6 @@
 /.next/
 /out/
 *.tsbuildinfo
-
+ogera-crm-firebase-adminsdk-*.json
 # Local zip exports of design files
 *.zip
-
-# Firebase Admin SDK service-account key: never commit
-ogera-crm-firebase-adminsdk-*.json

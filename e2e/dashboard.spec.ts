@@ -62,12 +62,12 @@ function summary(view: "head" | "sales") {
 async function stubDashboard(page: Page, view: "head" | "sales", failures = 0) {
   const completions: unknown[] = [];
   let remaining = failures;
-  await page.route("http://localhost:8000/dashboard/summary**", (route) => {
+  await page.route("http://localhost:8000/api/v1/dashboard/summary**", (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     const failing = remaining-- > 0;
     return route.fulfill({ status: failing ? 500 : 200, headers: CORS, contentType: "application/json", body: JSON.stringify(failing ? { detail: "boom" } : summary(view)) });
   });
-  await page.route("http://localhost:8000/interactions/11", (route) => {
+  await page.route("http://localhost:8000/api/v1/interactions/11", (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     completions.push(route.request().postDataJSON());
     return route.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: "{}" });

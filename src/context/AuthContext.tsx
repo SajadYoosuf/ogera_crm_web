@@ -26,6 +26,7 @@ import { store } from "@/store";
 import { resetLookups } from "@/store/lookupsSlice";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
 import { getOrRequestPushToken } from "@/lib/firebase";
+import { getMe } from "@/lib/api/auth";
 import { registerFcmToken } from "@/features/notifications/api";
 
 // ---------------------------------------------------------------------------
@@ -151,6 +152,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const stored = readStorage();
     if (stored) {
       setState({ status: "authenticated", token: stored.token, user: stored.user });
+      // Sessions saved before the server sent permissions have none. Fetch them once.
+      if (!stored.user.permissions) {
+        void getMe(stored.token)
+          .then((me) => {
+            const user = { ...stored.user, permissions: (me.permissions ?? null) as SessionUser["permissions"] };
+            writeStorage(stored.token, user);
+            setState({ status: "authenticated", token: stored.token, user });
+          })
+          .catch(() => undefined);
+      }
     } else {
       setState({ status: "unauthenticated" });
     }
