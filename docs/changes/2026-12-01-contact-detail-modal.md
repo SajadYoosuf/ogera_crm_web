@@ -63,3 +63,13 @@ the Phase 2 endpoints (`/contacts/{id}/stage`, `/contacts/{id}/timeline`, `/cont
   `2026-12-01-contacts-header-filters-fields.md` says it was narrowed to admin and manager; that change is not in
   this file.
 - Not committed. Commit with the existing uncommitted contacts work once it has been reviewed.
+
+## Lead history on the contact (follow-up)
+
+- The contact's Timeline, Activity Log and Follow-ups include the activities and follow-ups logged on its
+  linked lead before conversion. Those rows are tagged `source: "lead"` by the backend
+  (`GET /contacts/{id}/timeline`, `GET /contacts/{id}/interactions`; backend change notes in the
+  backend commit message).
+- Lead rows in the Activity Log and Follow-ups show a "Before conversion" badge. They are read-only in the
+  contact modal: no Delete, Complete or Reschedule. The lead's own screens change them.
+- Verification: `npx tsc --noEmit` shows no errors in `src/`.

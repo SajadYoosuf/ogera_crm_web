@@ -9,9 +9,11 @@ interface Props {
   contacts: PipelineContact[];
   productTotals: ProductSummaryMap;
   onCardClick?: (contact: PipelineContact) => void;
+  /** Called when a card is dropped on a stage column. The unassigned column never accepts drops. */
+  onDropContact?: (contactId: number, stage: PipelineStageItem) => void;
 }
 
-export default function PipelineBoard({ stages, contacts, productTotals, onCardClick }: Props) {
+export default function PipelineBoard({ stages, contacts, productTotals, onCardClick, onDropContact }: Props) {
   const byStage = new Map<number, PipelineContact[]>();
   for (const stage of stages) byStage.set(stage.id, []);
 
@@ -44,6 +46,7 @@ export default function PipelineBoard({ stages, contacts, productTotals, onCardC
           contacts={byStage.get(stage.id) ?? []}
           productTotals={productTotals}
           onCardClick={onCardClick}
+          onDropContact={onDropContact}
         />
       ))}
     </div>

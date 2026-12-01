@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PipelineView from "@/features/contacts/PipelineView";
-import { listPipelineContacts, listPipelineStages } from "@/features/contacts/api/contacts";
+import { listPipelineContacts, listPipelineStages, setContactStage } from "@/features/contacts/api/contacts";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ token: "test-token" }) }));
 // The board now uses the shared contact actions, which read the router for the editor.
@@ -18,6 +18,7 @@ vi.mock("@/features/contacts/hooks/useContactLookups", () => ({
 vi.mock("@/features/contacts/api/contacts", () => ({
   listPipelineStages: vi.fn(),
   listPipelineContacts: vi.fn(),
+  setContactStage: vi.fn(),
 }));
 
 const stagesFor = (type: string) => [
@@ -31,6 +32,7 @@ describe("PipelineView", () => {
   beforeEach(() => {
     vi.mocked(listPipelineStages).mockImplementation(async (_token, type) => stagesFor(type));
     vi.mocked(listPipelineContacts).mockResolvedValue([]);
+    vi.mocked(setContactStage).mockClear();
   });
 
   it("shows the stage columns on every tab when there are no contacts", async () => {
@@ -53,6 +55,38 @@ describe("PipelineView", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("Failed to load contacts");
     expect(screen.getByText("consumer first stage")).toBeTruthy();
+  });
+
+  it("moves a dropped card to the stage column it lands on", async () => {
+    const card = {
+      id: 7, name: "Asha", phone: "9800000000", district: "", assigned_to: null, created_at: "2026-11-01T00:00:00Z",
+      lead_stage: { stage_id: 1, stage_slug: "first", stage_name: "first", changed_at: "2026-11-01T00:00:00Z" },
+    };
+    vi.mocked(listPipelineContacts).mockResolvedValue([card] as never);
+    vi.mocked(setContactStage).mockResolvedValue(undefined);
+    render(<PipelineView />);
+
+    const target = await screen.findByLabelText(/consumer second stage/);
+    const data: Record<string, string> = { "text/plain": "7" };
+    const dataTransfer = { types: ["text/plain"], getData: (type: string) => data[type] ?? "", dropEffect: "" };
+    fireEvent.drop(target, { dataTransfer });
+
+    await waitFor(() => expect(setContactStage).toHaveBeenCalledWith("test-token", 7, 2, undefined));
+  });
+
+  it("does not call the API when a card is dropped on its own stage", async () => {
+    const card = {
+      id: 7, name: "Asha", phone: "9800000000", district: "", assigned_to: null, created_at: "2026-11-01T00:00:00Z",
+      lead_stage: { stage_id: 1, stage_slug: "first", stage_name: "first", changed_at: "2026-11-01T00:00:00Z" },
+    };
+    vi.mocked(listPipelineContacts).mockResolvedValue([card] as never);
+    render(<PipelineView />);
+
+    const origin = await screen.findByLabelText(/consumer first stage/);
+    const data: Record<string, string> = { "text/plain": "7" };
+    fireEvent.drop(origin, { dataTransfer: { types: ["text/plain"], getData: (type: string) => data[type] ?? "" } });
+
+    expect(setContactStage).not.toHaveBeenCalled();
   });
 
   it("shows an error and no columns when the stages request fails", async () => {

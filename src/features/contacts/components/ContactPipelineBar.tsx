@@ -24,9 +24,9 @@ import {
 import type { Contact } from "@/features/contacts/utils";
 
 /** Stages the backend locks behind a loss reason (routes/contacts.py: _LOCKED_TERMINAL). */
-const REASON_SLUGS = new Set(["lost", "inactive", "inactive_dealer"]);
+export const REASON_SLUGS = new Set(["lost", "inactive", "inactive_dealer"]);
 
-type LossDetails = { loss_reason: string; loss_notes?: string };
+export type LossDetails = { loss_reason: string; loss_notes?: string };
 
 export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   contact: Contact;
@@ -130,7 +130,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
 }
 
 /** Asks for the loss reason (and optional notes) before moving to a Lost or Inactive stage. */
-function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }: {
+export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }: {
   stageLabel: string;
   busy: boolean;
   error: string;

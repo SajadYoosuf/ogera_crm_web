@@ -19,7 +19,7 @@ import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { useDialog } from "@/features/leads/hooks/useDialog";
 import { KIND_LABELS, type Contact } from "@/features/contacts/utils";
-import { canDo, isLeadHead } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { FollowupCard, formatDateTime, typeLabel } from "@/features/leads/components/FollowupCard";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
@@ -67,9 +67,9 @@ export default function ContactDetailModal({ contact, initialTab, onClose, onEdi
 
 function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
   const { token, user } = useAuth();
-  const canEdit = canDo(user, "contacts", "u");
-  // Delete is for head roles only (admin / manager), on top of the module permission.
-  const canDelete = isLeadHead(user) && canDo(user, "contacts", "d");
+  const canEdit = true; // every signed-in person edits the contacts they hold; the server checks ownership
+  // Delete is for head roles only (admin / manager).
+  const canDelete = isLeadHead(user);
   const telHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : null;
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
@@ -251,7 +251,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
               {logs.length > 0 && (
                 <ul className="space-y-3">
                   {logs.map((ia) => (
-                    <ActivityCard key={ia.id} interaction={ia} onDelete={isLeadHead(user) ? () => void removeActivity(ia) : undefined} />
+                    <ActivityCard key={ia.id} interaction={ia} onDelete={isLeadHead(user) && ia.source !== "lead" ? () => void removeActivity(ia) : undefined} />
                   ))}
                 </ul>
               )}
@@ -344,6 +344,7 @@ function ActivityCard({ interaction: ia, onDelete }: { interaction: Interaction;
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(ia.activity_type, ia.custom_label)}</span>
+            {ia.source === "lead" && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Before conversion</span>}
             {ia.outcome && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-gray-600">{ia.outcome.replace(/_/g, " ")}</span>}
           </div>
           {ia.title && <p className="mt-1.5 text-sm font-semibold text-[#1A1C21]">{ia.title}</p>}

@@ -15,7 +15,7 @@ import ContactDialogs from "@/features/contacts/components/ContactDialogs";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
-import { canDo, isLeadHead } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import { useContactLookups } from "@/features/contacts/hooks/useContactLookups";
 import { useContactsList } from "@/features/contacts/hooks/useContactsList";
 import { useContactActions } from "@/features/contacts/hooks/useContactActions";
@@ -66,7 +66,7 @@ export default function ContactsView() {
   const [followupContact, setFollowupContact] = useState<Contact | null>(null);
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
-  const canDelete = canDo(user, "contacts", "d");
+  const canDelete = isLeadHead(user);
   const submitSearch = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
   const goToPage = (next: number) => { setPage(next); };
 

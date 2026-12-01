@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { type PickerItem } from "@/components/SearchPicker";
 import { validatePhone } from "@/components/PhoneField";
 import { ApiError } from "@/lib/api/auth";
+import { isLeadHead } from "@/lib/shared/roles";
 import { createContact, deleteContact as deleteContactApi, getContact, listContacts, updateContact, type ContactFieldDefinition, type DealerProfileInput, type LeadSource } from "@/features/contacts/api/contacts";
 import { blankContact, toCamel, toForm, KIND_LABELS, type Contact, type ContactForm } from "@/features/contacts/utils";
 import { attachContactProduct, type StagedProduct } from "@/features/contacts/api/contactProducts";
@@ -16,7 +17,7 @@ type Editor = { contact?: Contact; values: ContactForm; loading?: boolean } | nu
 export function useContactEditor({ leadSources, onSaved, consumerFields = [], partnerFields = [] }: { leadSources: LeadSource[]; onSaved: () => Promise<void> | void; consumerFields?: ContactFieldDefinition[]; partnerFields?: ContactFieldDefinition[] }) {
   const router = useRouter();
   const { token, user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const isAdmin = isLeadHead(user);
   const [editor, setEditor] = useState<Editor>(null);
   const [deleteTarget, setDeleteTarget] = useState<Contact | null>(null);
   const [isSaving, setIsSaving] = useState(false);

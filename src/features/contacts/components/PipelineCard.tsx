@@ -30,9 +30,15 @@ export default function PipelineCard({ contact, summary, onClick }: Props) {
     <div
       role="button"
       tabIndex={0}
+      draggable
+      onDragStart={(e) => {
+        // The contact id travels with the drag; the stage column reads it on drop.
+        e.dataTransfer.setData("text/plain", String(contact.id));
+        e.dataTransfer.effectAllowed = "move";
+      }}
       onClick={onClick}
       onKeyDown={(e) => e.key === "Enter" && onClick?.()}
-      className="cursor-pointer rounded-xl border border-gray-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 hover:border-[#9ED8B8] hover:shadow-md active:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] motion-reduce:transition-none"
+      className="cursor-grab rounded-xl active:cursor-grabbing border border-gray-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 hover:border-[#9ED8B8] hover:shadow-md active:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] motion-reduce:transition-none"
     >
       <div className="flex items-start gap-2.5">
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`} aria-hidden="true">

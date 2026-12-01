@@ -9,9 +9,12 @@ import PipelineFilterBar, { NO_PIPELINE_FILTERS, type PipelineFilterValues } fro
 import { useContactLookups } from "./hooks/useContactLookups";
 import { useContactActions } from "./hooks/useContactActions";
 import ContactDialogs from "./components/ContactDialogs";
+import { REASON_SLUGS, LossReasonDialog, type LossDetails } from "./components/ContactPipelineBar";
+import { ApiError } from "@/lib/api/auth";
 import {
   listPipelineStages,
   listPipelineContacts,
+  setContactStage,
   type ApiContact,
   type PipelineFilters,
   type PipelineStageItem,
@@ -99,6 +102,38 @@ export default function PipelineView() {
   const productTotals = usePipelineProductTotals(contacts);
   const boardTotalCents = sumProductCents(contacts, productTotals);
 
+  // Drag and drop: a card dropped on a column moves the contact to that stage. Lost and Inactive need a
+  // loss reason, so those drops open the reason form first, as the contact modal does.
+  const [pendingMove, setPendingMove] = useState<{ contact: PipelineContact; stage: PipelineStageItem } | null>(null);
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [moveError, setMoveError] = useState("");
+
+  async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
+    if (!token) return;
+    setMoveBusy(true);
+    setMoveError("");
+    try {
+      await setContactStage(token, contact.id, stage.id, details);
+      setPendingMove(null);
+      await load(tab, { silent: true });
+    } catch (err) {
+      setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
+    } finally {
+      setMoveBusy(false);
+    }
+  }
+
+  function handleDrop(contactId: number, stage: PipelineStageItem) {
+    const contact = contacts.find((item) => item.id === contactId);
+    if (!contact || contact.lead_stage?.stage_id === stage.id) return;
+    if (REASON_SLUGS.has(stage.slug)) {
+      setMoveError("");
+      setPendingMove({ contact, stage });
+      return;
+    }
+    void moveContact(contact, stage);
+  }
+
   const handleTabChange = (next: PipelineTab) => {
     setTab(next);
   };
@@ -183,12 +218,17 @@ export default function PipelineView() {
           </div>
         )}
 
+        {moveError && !pendingMove && (
+          <p role="alert" className="mb-2 text-center text-sm text-red-600">{moveError}</p>
+        )}
+
         {!isLoading && stages.length > 0 && (
           <PipelineBoard
             stages={stages}
             contacts={contacts}
             productTotals={productTotals}
             onCardClick={(c) => actions.openDetail(fromApi(c as unknown as ApiContact))}
+            onDropContact={handleDrop}
           />
         )}
 
@@ -198,6 +238,16 @@ export default function PipelineView() {
           </p>
         )}
       </div>
+
+      {pendingMove && (
+        <LossReasonDialog
+          stageLabel={pendingMove.stage.label}
+          busy={moveBusy}
+          error={moveError}
+          onCancel={() => { setPendingMove(null); setMoveError(""); }}
+          onSubmit={(details) => void moveContact(pendingMove.contact, pendingMove.stage, details)}
+        />
+      )}
 
       <ContactDialogs actions={actions} lookups={lookups} />
     </div>
