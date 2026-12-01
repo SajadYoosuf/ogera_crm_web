@@ -47,10 +47,13 @@ export type ProductListResponse = {
   limit: number;
 };
 
+export type ProductSort = "name" | "price_asc" | "price_desc" | "updated_desc";
+
 export type ProductListParams = {
   q?: string;
   /** true = active only, false = inactive only, undefined = all */
   active?: boolean;
+  sort?: ProductSort;
   skip?: number;
   limit?: number;
 };
@@ -72,6 +75,7 @@ export function listProducts(token: string, params: ProductListParams = {}): Pro
   const term = params.q?.trim();
   if (term) query.set("q", term);
   if (params.active !== undefined) query.set("active", String(params.active));
+  if (params.sort) query.set("sort", params.sort);
   query.set("skip", String(params.skip ?? 0));
   query.set("limit", String(params.limit ?? 50));
   return apiCall<ProductListResponse>(token, "GET", `/products?${query.toString()}`);

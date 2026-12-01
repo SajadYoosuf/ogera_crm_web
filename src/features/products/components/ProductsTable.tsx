@@ -14,6 +14,7 @@ import {
   type Product,
   type ProductListItem,
   type ProductListResponse,
+  type ProductSort,
   getProduct,
 } from "@/features/products/api/products";
 import { listProductFields, type ProductFieldDefinition } from "@/features/settings/api/fields";
@@ -30,6 +31,13 @@ const FILTER_TO_PARAM: Record<ActiveFilter, boolean | undefined> = {
   active: true,
   inactive: false,
 };
+
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: "name", label: "Name A–Z" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "updated_desc", label: "Recently updated" },
+];
 
 function formatMoney(value: string | null): string {
   if (value === null || value === "") return "—";
@@ -48,6 +56,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState<ActiveFilter>("active");
+  const [sort, setSort] = useState<ProductSort>("name");
   const [skip, setSkip] = useState(0);
 
   const [data, setData] = useState<ProductListResponse | null>(null);
@@ -75,6 +84,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
       const res = await listProducts(token, {
         q: debouncedSearch,
         active: FILTER_TO_PARAM[filter],
+        sort,
         skip,
         limit: PAGE_SIZE,
       });
@@ -84,7 +94,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
     } finally {
       setLoading(false);
     }
-  }, [token, debouncedSearch, filter, skip]);
+  }, [token, debouncedSearch, filter, sort, skip]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
@@ -161,6 +171,19 @@ export default function ProductsTable({ token, canManage }: { token: string; can
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="all">All</option>
+        </select>
+        <select
+          value={sort}
+          aria-label="Sort products"
+          onChange={(e) => {
+            setSort(e.target.value as ProductSort);
+            setSkip(0);
+          }}
+          className="h-10 rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
         </select>
         {canManage && (
           <button type="button" onClick={() => setEditing("new")} className={accentButton}>
