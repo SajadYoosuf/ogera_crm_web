@@ -15,7 +15,7 @@ export default function PipelineColumn({ stage, contacts, onCardClick }: Props) 
   const isTerminal = TERMINAL_SLUGS.has(stage.slug);
 
   return (
-    <div className="flex w-[220px] shrink-0 flex-col gap-2">
+    <div className="flex h-full w-[220px] shrink-0 flex-col gap-2 overflow-y-auto">
       {/* Column header */}
       <div className={`flex items-center justify-between rounded-xl px-3 py-2 ${isTerminal ? "bg-gray-100" : "bg-white border border-gray-200"}`}>
         <span className="text-sm font-semibold text-[#1A1C21] truncate">{stage.label}</span>
@@ -29,7 +29,7 @@ export default function PipelineColumn({ stage, contacts, onCardClick }: Props) 
       </div>
 
       {/* Cards */}
-      <div className="flex flex-col gap-2 overflow-y-auto pb-4">
+      <div className="flex flex-col gap-2 pb-4">
         {contacts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-[#C4C9D4]">
             No contacts

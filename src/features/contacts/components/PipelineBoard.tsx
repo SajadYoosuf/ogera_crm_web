@@ -25,7 +25,7 @@ export default function PipelineBoard({ stages, contacts, onCardClick }: Props) 
   }
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4 pt-1">
+    <div className="flex h-full min-h-0 gap-3 overflow-x-auto pb-4 pt-1">
       {unassigned.length > 0 && (
         <PipelineColumn
           stage={{ id: 0, slug: "_unassigned", label: "No Stage", order_index: -1, contact_type: "" }}

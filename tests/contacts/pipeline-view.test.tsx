@@ -7,8 +7,13 @@ import PipelineView from "@/features/contacts/PipelineView";
 import { listPipelineContacts, listPipelineStages } from "@/features/contacts/api/contacts";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ token: "test-token" }) }));
+// The board now uses the shared contact actions, which read the router for the editor.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/features/contacts/hooks/useContactLookups", () => ({
-  useContactLookups: () => ({ leadSources: [], branches: [], employees: [], canAssign: false }),
+  useContactLookups: () => ({
+    leadSources: [], branches: [], employees: [], canAssign: false, partnerTypes: [], districtNames: [],
+    consumerFields: [], partnerFields: [], dealerFields: [],
+  }),
 }));
 vi.mock("@/features/contacts/api/contacts", () => ({
   listPipelineStages: vi.fn(),

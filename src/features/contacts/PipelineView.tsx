@@ -7,19 +7,24 @@ import PipelineTabBar, { type PipelineTab } from "./components/PipelineTabBar";
 import PipelineBoard from "./components/PipelineBoard";
 import PipelineFilterBar, { NO_PIPELINE_FILTERS, type PipelineFilterValues } from "./components/PipelineFilterBar";
 import { useContactLookups } from "./hooks/useContactLookups";
+import { useContactActions } from "./hooks/useContactActions";
+import ContactDialogs from "./components/ContactDialogs";
 import {
   listPipelineStages,
   listPipelineContacts,
+  type ApiContact,
   type PipelineFilters,
   type PipelineStageItem,
   type PipelineContact,
 } from "./api/contacts";
+import { fromApi } from "./utils";
 
 const SEARCH_DELAY_MS = 300;
 
 export default function PipelineView() {
   const { token } = useAuth();
-  const { leadSources, branches, employees, canAssign } = useContactLookups();
+  const lookups = useContactLookups();
+  const { leadSources, branches, employees, canAssign } = lookups;
   const [tab, setTab] = useState<PipelineTab>("consumer");
   const [filters, setFilters] = useState<PipelineFilterValues>(NO_PIPELINE_FILTERS);
   const [submittedSearch, setSubmittedSearch] = useState("");
@@ -49,12 +54,15 @@ export default function PipelineView() {
   }), [submittedSearch, filters.source, filters.assignedTo, filters.branch, filters.from, filters.to]);
 
   const load = useCallback(
-    async (contactType: PipelineTab) => {
+    async (contactType: PipelineTab, options: { silent?: boolean } = {}) => {
       if (!token) return;
       // Only the newest request may update the board, so a slow earlier response cannot overwrite newer filters.
       const seq = ++requestSeq.current;
-      setIsLoading(true);
-      setError(null);
+      // A silent reload (after a change in the detail modal) keeps the current board on screen instead of showing the spinner.
+      if (!options.silent) {
+        setIsLoading(true);
+        setError(null);
+      }
       // Settled separately: the stage columns must still show when only the contacts request fails.
       const [stagesResult, contactsResult] = await Promise.allSettled([
         listPipelineStages(token, contactType),
@@ -77,6 +85,14 @@ export default function PipelineView() {
     const timer = window.setTimeout(() => { void load(tab); }, 0);
     return () => window.clearTimeout(timer);
   }, [load, tab]);
+
+  // Edit, delete and the detail modal are the same as on the Contacts page. Any change reloads the board quietly.
+  const actions = useContactActions({
+    leadSources,
+    consumerFields: lookups.consumerFields,
+    partnerFields: lookups.partnerFields,
+    onChanged: () => load(tab, { silent: true }),
+  });
 
   const handleTabChange = (next: PipelineTab) => {
     setTab(next);
@@ -128,7 +144,7 @@ export default function PipelineView() {
       </div>
 
       {/* Board area */}
-      <div className="flex-1 overflow-hidden px-6 py-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-6 py-4">
         {isLoading && (
           <div className="flex h-full items-center justify-center">
             <div className="flex items-center gap-3 text-[#6B7080]">
@@ -160,10 +176,7 @@ export default function PipelineView() {
           <PipelineBoard
             stages={stages}
             contacts={contacts}
-            onCardClick={(c) => {
-              // TODO: open contact detail modal (phase 8c)
-              void c;
-            }}
+            onCardClick={(c) => actions.openDetail(fromApi(c as unknown as ApiContact))}
           />
         )}
 
@@ -173,6 +186,8 @@ export default function PipelineView() {
           </p>
         )}
       </div>
+
+      <ContactDialogs actions={actions} lookups={lookups} />
     </div>
   );
 }
