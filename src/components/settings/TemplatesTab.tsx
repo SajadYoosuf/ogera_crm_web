@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { canDo } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import {
   createTemplate,
   deleteTemplate,
@@ -49,7 +49,7 @@ const QUALITY_DOT: Record<string, string> = { GREEN: "bg-emerald-500", YELLOW: "
 
 export default function TemplatesTab() {
   const { token, user } = useAuth();
-  const canEdit = canDo(user, "integrations", "u");
+  const canEdit = isLeadHead(user);
 
   const [items, setItems] = useState<WhatsAppTemplate[] | null>(null);
   const [loadError, setLoadError] = useState("");

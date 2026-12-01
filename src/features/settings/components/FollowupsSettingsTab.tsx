@@ -34,7 +34,7 @@ import {
   type TaskStatusValue,
 } from "../api/followupSettings";
 import { setFollowupSettingsCache } from "../hooks/useFollowupSettings";
-import { canDo } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 
 type Notice = { text: string; tone: "ok" | "error" } | null;
 type Form = Omit<FollowupSettings, "updated_by" | "updated_at" | "stored">;
@@ -317,7 +317,7 @@ function RenameRow({ row, category, onSaved }: { row: EnumValue; category: "task
 /** Editing dropdown options (statuses, activity types) needs the same permission as Settings → enums. */
 function useCanEditOptions() {
   const { user } = useAuth();
-  return canDo(user, "lead_statuses", "u");
+  return isLeadHead(user);
 }
 
 function TaskStatusesPanel({ colors, onColor }: { colors: Record<TaskStatusValue, StatusColor>; onColor: (s: TaskStatusValue, c: StatusColor) => void }) {

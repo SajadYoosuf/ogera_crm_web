@@ -3,9 +3,8 @@
 /**
  * ConvertLeadModal — 2-step modal to convert a lead into a Contact.
  *
- * Step 1: choose contact type (Consumer / Partner), fill partner_type if Partner,
- *         and fill only the fields the lead does not already have (name, phone, address required;
- *         district optional).
+ * Step 1: choose contact type (Consumer / Partner), and fill only the fields the lead does not
+ *         already have (name, phone, address required; district optional). No partner type is asked.
  * Step 2: summary → "Convert" button.
  * Success: redirect prompt.
  */
@@ -21,7 +20,6 @@ export default function ConvertLeadModal({ converter }: Props) {
   const {
     isOpen, step, lead, form, updateForm,
     isConverting, convertError, result,
-    partnerTypes, partnerTypesStatus, reloadPartnerTypes,
     closeModal, nextStep, prevStep, confirm,
   } = converter;
   const districtNames = useDistrictNames();
@@ -75,9 +73,6 @@ export default function ConvertLeadModal({ converter }: Props) {
             <Row label="Name" value={form.name || "—"} />
             <Row label="Phone" value={form.phone || "—"} />
             <Row label="Type" value={form.contact_type === "partner" ? "Partner" : "Consumer"} />
-            {form.contact_type === "partner" && (
-              <Row label="Partner type" value={form.partner_type || "—"} />
-            )}
             {form.address && <Row label="Address" value={form.address} />}
             {form.district && <Row label="District" value={form.district} />}
           </dl>
@@ -132,37 +127,6 @@ export default function ConvertLeadModal({ converter }: Props) {
               ))}
             </div>
           </div>
-
-          {/* Partner type */}
-          {form.contact_type === "partner" && (
-            <Field label="Partner type *">
-              {partnerTypesStatus === "loading" && (
-                <p className="text-sm text-gray-500">Loading partner types…</p>
-              )}
-              {partnerTypesStatus === "error" && (
-                <p className="text-sm text-red-600">
-                  Could not load partner types.{" "}
-                  <button type="button" onClick={reloadPartnerTypes} className="font-medium underline">Retry</button>
-                </p>
-              )}
-              {partnerTypesStatus === "ready" && partnerTypes.length === 0 && (
-                <p className="text-sm text-gray-500">No partner types are set up yet. Ask an admin to add them in Settings.</p>
-              )}
-              {partnerTypesStatus === "ready" && partnerTypes.length > 0 && (
-                <select
-                  aria-label="Partner type"
-                  value={form.partner_type}
-                  onChange={(e) => updateForm({ partner_type: e.target.value })}
-                  className={inputCls}
-                >
-                  <option value="">— select partner type —</option>
-                  {partnerTypes.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          )}
 
           {!lead?.first_name && !lead?.last_name && (
             <Field label="Name *">
@@ -221,11 +185,11 @@ export default function ConvertLeadModal({ converter }: Props) {
 
         <div className="mt-5 flex gap-3">
           <button onClick={nextStep}
-            className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition-colors">
+            className="h-11 flex-1 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 transition-colors sm:h-auto sm:py-2.5">
             Next →
           </button>
           <button onClick={closeModal}
-            className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+            className="h-11 flex-1 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors sm:h-auto sm:py-2.5">
             Cancel
           </button>
         </div>

@@ -70,13 +70,6 @@ describe("FollowupsSettingsTab", () => {
     await waitFor(() => expect(updateEnum).toHaveBeenCalledWith("tok", "task_status", 2, { label: "Working" }));
   });
 
-  it("a manager without lead-status permission sees names read-only but can still recolour", async () => {
-    auth.user = { id: 2, name: "Mani", role: "manager", permissions: { leads: "crud", lead_statuses: "" } };
-    render(<FollowupsSettingsTab />);
-    await screen.findByRole("radiogroup", { name: "Colour for In progress" });
-    expect(screen.queryByLabelText("Name for inprogress")).toBeNull();
-    expect(screen.queryByLabelText("New activity type")).toBeNull();
-  });
 
   it("recolours a status through Save changes", async () => {
     render(<FollowupsSettingsTab />);

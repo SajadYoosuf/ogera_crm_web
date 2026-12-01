@@ -3,7 +3,8 @@
 /**
  * useLeadConvert — 2-step lead → Contact conversion flow.
  *
- * Step 1: collect contact_type, partner_type, and any missing fields (name, phone, address, district).
+ * Step 1: choose contact type (Consumer / Partner) and fill any missing fields
+ *         (name, phone, address required; district optional). Partner type is not asked.
  * Step 2: show a confirmation screen, then call POST /leads/{id}/convert with the body.
  *
  * Usage:
@@ -20,9 +21,6 @@ import {
   type ConvertLeadBody,
   type ConvertLeadResponse,
 } from "@/features/leads/api/leads";
-import { listPartnerTypes, type PartnerTypeOption } from "@/features/contacts/api/contacts";
-
-export type PartnerTypesStatus = "loading" | "ready" | "error";
 
 type LeadLike = {
   first_name?: string | null;
@@ -35,7 +33,6 @@ export type ConvertStep = 1 | 2;
 
 export type ConvertForm = {
   contact_type: "consumer" | "partner";
-  partner_type: string;
   name: string;
   phone: string;
   address: string;
@@ -46,7 +43,6 @@ function formFromLead(lead: LeadLike | null): ConvertForm {
   const name = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ");
   return {
     contact_type: "consumer",
-    partner_type: "",
     name,
     phone: lead?.phone ?? "",
     address: lead?.address ?? "",
@@ -64,16 +60,6 @@ export function useLeadConvert(onSuccess: () => void) {
   const [isConverting, setIsConverting] = useState(false);
   const [convertError, setConvertError] = useState("");
   const [result, setResult] = useState<ConvertLeadResponse | null>(null);
-  const [partnerTypes, setPartnerTypes] = useState<PartnerTypeOption[]>([]);
-  const [partnerTypesStatus, setPartnerTypesStatus] = useState<PartnerTypesStatus>("loading");
-
-  function reloadPartnerTypes() {
-    if (!token) { setPartnerTypesStatus("error"); return; }
-    setPartnerTypesStatus("loading");
-    listPartnerTypes(token)
-      .then((options) => { setPartnerTypes(options); setPartnerTypesStatus("ready"); })
-      .catch(() => setPartnerTypesStatus("error"));
-  }
 
   function openModal(leadId: number, leadData: LeadLike | null = null) {
     setPendingId(leadId);
@@ -83,7 +69,6 @@ export function useLeadConvert(onSuccess: () => void) {
     setConvertError("");
     setResult(null);
     setIsOpen(true);
-    reloadPartnerTypes();
   }
 
   function closeModal() {
@@ -113,10 +98,6 @@ export function useLeadConvert(onSuccess: () => void) {
       setConvertError("Address is required.");
       return false;
     }
-    if (form.contact_type === "partner" && !form.partner_type.trim()) {
-      setConvertError("Partner type is required.");
-      return false;
-    }
     setConvertError("");
     setStep(2);
     return true;
@@ -129,7 +110,6 @@ export function useLeadConvert(onSuccess: () => void) {
 
     const body: ConvertLeadBody = {
       contact_type: form.contact_type,
-      ...(form.contact_type === "partner" && form.partner_type ? { partner_type: form.partner_type } : {}),
       ...(form.name.trim() ? { name: form.name.trim() } : {}),
       ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
       ...(form.address.trim() ? { address: form.address.trim() } : {}),
@@ -160,7 +140,6 @@ export function useLeadConvert(onSuccess: () => void) {
     form, updateForm,
     isConverting, convertError,
     result,
-    partnerTypes, partnerTypesStatus, reloadPartnerTypes,
     openModal, closeModal, nextStep, prevStep, confirm,
   };
 }

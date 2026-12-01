@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { canDo } from "@/lib/shared/roles";
+import { isLeadHead } from "@/lib/shared/roles";
 import {
   disconnectWhatsApp,
   getWhatsAppConfig,
@@ -69,7 +69,7 @@ function formatWhen(iso: string | null): string {
 
 export default function WhatsAppTab() {
   const { token, user } = useAuth();
-  const canEdit = canDo(user, "integrations", "u");
+  const canEdit = isLeadHead(user);
 
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");

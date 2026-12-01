@@ -18,10 +18,9 @@ import { useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useAuth } from "@/context/AuthContext";
-import { canDo, isLeadHead } from "@/lib/shared/roles";
+import { isAdminRole, isLeadHead } from "@/lib/shared/roles";
 import GeneralTab from "./GeneralTab";
 import AccountTab from "./AccountTab";
-import TeamTab from "./TeamTab";
 import IntegrationsTab from "./IntegrationsTab";
 import WhatsAppTab from "./WhatsAppTab";
 import TemplatesTab from "./TemplatesTab";
@@ -31,25 +30,25 @@ import PipelineStagesTab from "./PipelineStagesTab";
 import { BranchesTab, DistrictsTab, LeadSourcesTab } from "./CatalogTabs";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "products_fields" | "pipeline_stages";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "products_fields" | "pipeline_stages" | "feature_access";
 
 type SectionItem = {
   key: SettingsTabKey;
   label: string;
   description: string;
   icon: React.ReactNode;
-  /** Permission module the tab needs `r` on. Null = every signed-in user. */
-  module: string | null;
   /** Admin and manager only, whatever the permission map says (Follow-ups). */
   headOnly?: boolean;
+  /** Admin only (Lead Statuses). */
+  adminOnly?: boolean;
 };
 
 const SECTIONS: SectionItem[] = [
+
   {
     key: "general",
     label: "General",
     description: "Company name & logo",
-    module: "company",
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -57,11 +56,11 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "account",
     label: "Account",
     description: "Name, email & password",
-    module: null,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="8" r="4" />
@@ -69,24 +68,12 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
-  {
-    key: "team",
-    label: "Role Permissions",
-    description: "Staff & role permissions",
-    module: "team",
-    icon: (
-      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-  },
+
   {
     key: "integrations",
     label: "Integrations",
     description: "API keys & webhooks",
-    module: "integrations",
+    headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -94,11 +81,12 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "whatsapp",
     label: "WhatsApp",
     description: "Business API connection",
-    module: "integrations",
+    headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z" />
@@ -106,11 +94,12 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "templates",
     label: "WhatsApp Templates",
     description: "Message templates for Meta",
-    module: "integrations",
+    headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -119,22 +108,23 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "lead_statuses",
     label: "Lead Statuses",
     description: "Manage pipeline stages",
-    module: "lead_statuses",
+    adminOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
       </svg>
     ),
   },
+
   {
     key: "lead_sources",
     label: "Lead Sources",
     description: "Where leads come from",
-    module: "team",
     headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -142,11 +132,11 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "branches",
     label: "Branches",
     description: "Office branches",
-    module: "team",
     headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -154,11 +144,11 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "districts",
     label: "Districts",
     description: "Districts for addresses",
-    module: "team",
     headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -167,11 +157,12 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "products_fields",
     label: "Products & Fields",
     description: "Products, contact fields & product fields",
-    module: "team",
+    headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -181,11 +172,12 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "pipeline_stages",
     label: "Pipeline Stages",
     description: "Kanban columns per contact type",
-    module: "team",
+    headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="4" height="18" rx="1" />
@@ -194,11 +186,11 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
+
   {
     key: "followups",
     label: "Follow-ups",
     description: "Timings, reminders & task statuses",
-    module: null,
     headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -207,10 +199,15 @@ const SECTIONS: SectionItem[] = [
       </svg>
     ),
   },
-];
 
-export function visibleSettingsTabs(user: Parameters<typeof canDo>[0]) {
-  return SECTIONS.filter((s) => (s.headOnly ? isLeadHead(user) : s.module === null || canDo(user, s.module, "r")));
+]
+
+export function visibleSettingsTabs(user: Parameters<typeof isLeadHead>[0]) {
+  return SECTIONS.filter((s) => {
+    if (s.adminOnly) return isAdminRole(user?.role);
+    if (s.headOnly) return isLeadHead(user);
+    return true;
+  });
 }
 
 export default function SettingsView() {
@@ -271,7 +268,6 @@ export default function SettingsView() {
           {current === "account" && user && (
             <AccountTab profile={{ id: user.id, name: user.name, email: user.email, role: user.role }} />
           )}
-          {current === "team" && <TeamTab />}
           {current === "integrations" && <IntegrationsTab />}
           {current === "whatsapp" && <WhatsAppTab />}
           {current === "templates" && <TemplatesTab />}
