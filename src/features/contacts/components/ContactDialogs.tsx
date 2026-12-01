@@ -6,7 +6,9 @@
  * edit and delete a contact the same way.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import ContactProductsSection from "@/features/contacts/components/ContactProductsSection";
+import ContactStagedProducts from "@/features/contacts/components/ContactStagedProducts";
 import PhoneField from "@/components/PhoneField";
 import SearchPicker from "@/components/SearchPicker";
 import SelectField from "@/components/SelectField";
@@ -31,7 +33,10 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
     editor, closeEditor, updateForm, saveContact, searchReferral, sourceValue,
     deleteTarget, setDeleteTarget, deleteContact, isSaving, formError, selectedReferral, setSelectedReferral,
     detailContact, closeDetail, editFromDetail, deleteFromDetail,
+    stagedProducts, addStagedProduct, removeStagedProduct,
   } = actions;
+  /** Bumped after an attach or detach on an existing contact, so its Products list reloads. */
+  const [productsKey, setProductsKey] = useState(0);
 
   const assigneeOptions = useMemo(() => {
     const options = employees.filter((employee) => employee.is_active).map((employee) => ({ value: String(employee.id), label: `${employee.name} · ${(employee.role ?? "").replaceAll("_", " ")}` }));
@@ -317,6 +322,18 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
                   }}
                 />
 
+
+                {/* Products — on Edit they save straight away; on Add they are attached when the contact is saved */}
+                {editor.contact ? (
+                  <ContactProductsSection
+                    contactId={editor.contact.id}
+                    refreshKey={productsKey}
+                    onChanged={() => setProductsKey((key) => key + 1)}
+                    canEdit
+                  />
+                ) : (
+                  <ContactStagedProducts items={stagedProducts} onAdd={addStagedProduct} onRemove={removeStagedProduct} />
+                )}
 
                 {/* Note — optional, all contact types */}
                 <div className="flex flex-col gap-1.5">

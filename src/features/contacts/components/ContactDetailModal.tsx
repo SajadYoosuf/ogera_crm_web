@@ -5,7 +5,8 @@
  *
  * Header (always visible): name, type, phone, branch, Delete. Under it: the pipeline bar.
  * Tabs:
- *   Details & Timeline — contact details (Edit at the top right of the panel) and the timeline
+ *   Details & Timeline — contact details, the Products attached to the contact (attach, edit, detach),
+ *                        and the timeline
  *   Activity Log       — every logged activity, with New activity at the top right
  *   Follow-ups         — every scheduled task with status and priority, with New follow-up at the top right
  *
@@ -28,6 +29,7 @@ import { deleteContactInteraction, listContactInteractions } from "@/features/co
 import type { Interaction } from "@/lib/api/interactions";
 import ContactPipelineBar from "@/features/contacts/components/ContactPipelineBar";
 import ContactTimeline from "@/features/contacts/components/ContactTimeline";
+import ContactProductsSection from "@/features/contacts/components/ContactProductsSection";
 import WhatsAppButton from "@/features/leads/components/WhatsAppButton";
 
 type Tab = "details" | "activity" | "followups";
@@ -221,6 +223,9 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Details</h3>
                 </div>
                 <ContactDetails contact={contact} />
+                <div className="mt-6">
+                  <ContactProductsSection contactId={contact.id} refreshKey={refreshKey} onChanged={refreshAll} canEdit={canEdit} />
+                </div>
               </section>
 
               <section className="min-w-0">

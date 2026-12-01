@@ -8,6 +8,7 @@ import { validatePhone } from "@/components/PhoneField";
 import { ApiError } from "@/lib/api/auth";
 import { createContact, deleteContact as deleteContactApi, getContact, listContacts, updateContact, type ContactFieldDefinition, type DealerProfileInput, type LeadSource } from "@/features/contacts/api/contacts";
 import { blankContact, toCamel, toForm, KIND_LABELS, type Contact, type ContactForm } from "@/features/contacts/utils";
+import { attachContactProduct, type StagedProduct } from "@/features/contacts/api/contactProducts";
 
 type Editor = { contact?: Contact; values: ContactForm; loading?: boolean } | null;
 
@@ -23,6 +24,10 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
   const [selectedReferral, setSelectedReferral] = useState<PickerItem | null>(null);
   // Set when the page was opened from another page's "Add" button; the modal then hands the user back there.
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  // Add form only: products chosen before the contact exists. They are attached right after the contact is created.
+  const [stagedProducts, setStagedProducts] = useState<StagedProduct[]>([]);
+  // Set once the contact is created. If some products then fail to attach, Save retries only those, never a second create.
+  const [createdContactId, setCreatedContactId] = useState<number | null>(null);
 
   // Older records store "showroom" / "Meta" etc.; match them to a real source by name or slug, and keep unknown values selectable.
   const currentSource = editor?.values.source ?? "";
@@ -32,9 +37,17 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
   const updateForm = <Field extends keyof ContactForm>(field: Field, value: ContactForm[Field]) =>
     setEditor((current) => current ? { ...current, values: { ...current.values, [field]: value } } : current);
 
+  const addStagedProduct = (item: StagedProduct) =>
+    setStagedProducts((current) => [...current.filter((p) => p.product_id !== item.product_id), item]);
+
+  const removeStagedProduct = (productId: number) =>
+    setStagedProducts((current) => current.filter((p) => p.product_id !== productId));
+
   const openEditor = (contact?: Contact, initialType?: string) => {
     setFormError("");
     setSelectedReferral(null);
+    setStagedProducts([]);
+    setCreatedContactId(null);
     const showroomSource = leadSources.find((item) => item.slug === "showroom");
     const newValues = {
       ...(initialType ? { ...blankContact, contactType: initialType as typeof blankContact.contactType } : blankContact),
@@ -118,10 +131,39 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
       }));
   }, [editor?.contact?.id, token]);
 
+  /** Attaches the staged products to a contact. Returns the ones that failed; those stay staged for a retry. */
+  async function attachStagedProducts(contactId: number): Promise<StagedProduct[]> {
+    if (!token) return stagedProducts;
+    const failed: StagedProduct[] = [];
+    for (const item of stagedProducts) {
+      try {
+        await attachContactProduct(token, contactId, { product_id: item.product_id, quantity: item.quantity, notes: item.notes });
+      } catch {
+        failed.push(item);
+      }
+    }
+    setStagedProducts(failed);
+    return failed;
+  }
+
   async function saveContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!editor) return;
     if (!token) { setFormError("Sign in again before saving this contact."); return; }
+
+    // The contact was created on an earlier Save but some products did not attach: retry only those.
+    if (!editor.contact && createdContactId !== null) {
+      setIsSaving(true); setFormError("");
+      try {
+        const failed = await attachStagedProducts(createdContactId);
+        if (failed.length > 0) { setFormError(`Contact saved, but these products were not attached: ${failed.map((p) => p.product_name).join(", ")}. Press Save to try again.`); return; }
+        setEditor(null);
+        if (returnTo) { router.push(returnTo); return; }
+        await onSaved();
+      } finally { setIsSaving(false); }
+      return;
+    }
+
     const values = editor.values;
     const phoneValidation = validatePhone(values.phone);
     if (!phoneValidation.valid) { setFormError(phoneValidation.message || "Invalid phone number"); return; }
@@ -223,6 +265,13 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
         setEditor(null); await onSaved();
       } else {
         const created = await createContact(token, body);
+        setCreatedContactId(created.id);
+        const failed = await attachStagedProducts(created.id);
+        if (failed.length > 0) {
+          setFormError(`Contact saved, but these products were not attached: ${failed.map((p) => p.product_name).join(", ")}. Press Save to try again.`);
+          await onSaved();
+          return;
+        }
         setEditor(null);
         if (returnTo) { router.push(returnTo); return; }
         await onSaved();
@@ -262,6 +311,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
 
   return {
     editor, openEditor, closeEditor, updateForm, saveContact, searchReferral, sourceValue,
+    stagedProducts, addStagedProduct, removeStagedProduct,
     deleteTarget, setDeleteTarget, deleteContact, removeContact,
     isSaving, formError, setFormError, selectedReferral, setSelectedReferral,
   };
