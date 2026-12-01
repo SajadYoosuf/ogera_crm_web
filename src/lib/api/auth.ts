@@ -1,5 +1,5 @@
 // Origin of the backend (set NEXT_PUBLIC_API_BASE_URL to the host only, without /api/v1).
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://ogera-crm-backend-rmf5xixew-sajadyoosufs-projects.vercel.app/").replace(/\/+$/, "");
 
 // Every call goes through the versioned API. All modules build URLs as `${API_BASE_URL}${path}`,
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").
