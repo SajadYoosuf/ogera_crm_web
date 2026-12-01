@@ -134,3 +134,71 @@ export type SaleCreateResult = {
   balance_due: Money;
   payment_status: PaymentStatus;
 };
+
+// ── Sale detail (GET /sales/{id}) and changes ────────────────────────────────
+
+export type SaleRefPerson = { id: number; name: string | null } | null;
+
+export type SaleDetailItem = {
+  id: number;
+  product_id: number | null;
+  product_name: string;
+  quantity: string;
+  unit_price: Money;
+  discount: Money;
+  line_total: Money;
+};
+
+export type SaleDetailPayment = {
+  id: number;
+  amount: Money;
+  method: PaymentMethod;
+  other_note: string | null;
+  reference: string | null;
+  /** ISO datetime with offset. */
+  paid_at: string;
+  recorded_by: SaleRefPerson;
+};
+
+export type SaleDetailHistory = {
+  id: number;
+  /** 'sale' or 'sale_payment'. */
+  entity_type: string;
+  /** e.g. 'created', 'status_changed', 'items_changed', 'created' for a payment. */
+  action: string;
+  actor: SaleRefPerson;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+};
+
+/** What the signed-in user may do right now. The server enforces the same rules on every call. */
+export type SaleDetailActions = {
+  can_record_payment: boolean;
+  can_cancel: boolean;
+  can_edit_items: boolean;
+  next_statuses: Array<Exclude<OrderStatus, "placed" | "cancelled">>;
+};
+
+export type SaleDetail = {
+  id: number;
+  sale_no: string;
+  sold_at: string;
+  source: SaleSource;
+  order_status: OrderStatus;
+  cancel_reason: string | null;
+  notes: string | null;
+  branch: { id: number; name: string | null };
+  created_by: SaleRefPerson;
+  customer: { id: number; name: string | null; phone: string };
+  items: SaleDetailItem[];
+  subtotal: Money;
+  discount_total: Money;
+  total_amount: Money;
+  paid_amount: Money;
+  balance_due: Money;
+  payment_status: PaymentStatus;
+  payments: SaleDetailPayment[];
+  history: SaleDetailHistory[];
+  actions: SaleDetailActions;
+};

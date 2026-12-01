@@ -9,10 +9,13 @@
 import { apiCall } from "@/lib/api/auth";
 import type {
   CustomerLookup,
+  Money,
   OrderStatus,
+  PaymentMethod,
   PaymentStatus,
   SaleCreatePayload,
   SaleCreateResult,
+  SaleDetail,
   SaleListResponse,
   SaleSortField,
   SaleSource,
@@ -58,4 +61,32 @@ export function createSale(token: string, body: SaleCreatePayload): Promise<Sale
 /** Restore a soft-deleted customer. Managers and admins only. */
 export function restoreCustomer(token: string, contactId: number): Promise<{ id: number; name: string | null; phone: string }> {
   return apiCall<{ id: number; name: string | null; phone: string }>(token, "POST", `/sales/customers/${contactId}/restore`);
+}
+
+/** One sale in full: items, payments, balance, history and what the user may do. 404 when out of scope. */
+export function getSale(token: string, saleId: number): Promise<SaleDetail> {
+  return apiCall<SaleDetail>(token, "GET", `/sales/${saleId}`);
+}
+
+export type RecordPaymentBody = {
+  amount: Money;
+  method: PaymentMethod;
+  other_note?: string | null;
+  reference?: string | null;
+};
+
+/** Record money received. Returns the sale as it now stands, so the balance can be shown straight away. */
+export function recordSalePayment(token: string, saleId: number, body: RecordPaymentBody): Promise<SaleDetail> {
+  return apiCall<SaleDetail>(token, "POST", `/sales/${saleId}/payments`, body);
+}
+
+export type StatusChangeBody = {
+  order_status: "confirmed" | "delivered" | "cancelled";
+  /** Required for 'cancelled' (manager and admin only). */
+  cancel_reason?: string | null;
+};
+
+/** Move the order status forward one step, or cancel (manager and admin, no payments). */
+export function changeSaleStatus(token: string, saleId: number, body: StatusChangeBody): Promise<SaleDetail> {
+  return apiCall<SaleDetail>(token, "PATCH", `/sales/${saleId}/status`, body);
 }
