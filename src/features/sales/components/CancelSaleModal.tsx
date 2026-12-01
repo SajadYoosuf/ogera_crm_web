@@ -8,7 +8,8 @@ import { changeSaleStatus } from "../api/sales";
 import type { SaleDetail } from "../types";
 import Modal from "./Modal";
 
-const BUTTON = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+const BUTTON =
+  "inline-flex h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-auto";
 
 export default function CancelSaleModal({
   token,
@@ -52,14 +53,14 @@ export default function CancelSaleModal({
         <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
           Reason
           <textarea
-            className="min-h-20 rounded-lg border border-[#E5E7EA] bg-white px-3 py-2 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15"
+            className="min-h-24 rounded-lg border border-[#E5E7EA] bg-white px-3 py-2 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:text-sm"
             maxLength={500}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
         {error && <p role="alert" className="text-xs font-medium text-[#B42318]">{error}</p>}
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className={`${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`}>Keep sale</button>
           <button type="submit" disabled={saving || !trimmed} className={`${BUTTON} bg-[#B42323] text-white hover:bg-[#991B1B]`}>
             {saving ? "Cancelling…" : "Cancel sale"}

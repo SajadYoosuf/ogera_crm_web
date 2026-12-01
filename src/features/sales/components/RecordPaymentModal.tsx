@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api/auth";
+import { formatRupees } from "@/lib/shared/format";
 import { recordSalePayment } from "../api/sales";
 import { paymentFormError } from "../detail";
 import { fromPaise, toPaise } from "../money";
@@ -12,8 +13,9 @@ import { PAYMENT_METHOD_LABEL } from "./paymentLabels";
 import Modal from "./Modal";
 
 const FIELD =
-  "h-10 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15";
-const BUTTON = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+  "h-11 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:h-10 sm:text-sm";
+const BUTTON =
+  "inline-flex h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-auto";
 
 export default function RecordPaymentModal({
   token,
@@ -63,7 +65,7 @@ export default function RecordPaymentModal({
     <Modal title="Record payment" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
         <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-          Amount (balance due ₹{sale.balance_due})
+          Amount (balance due {formatRupees(sale.balance_due)})
           <input className={FIELD} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
@@ -85,7 +87,7 @@ export default function RecordPaymentModal({
           <input className={FIELD} maxLength={120} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UPI ref, cheque no." />
         </label>
         {error && <p role="alert" className="text-xs font-medium text-[#B42318]">{error}</p>}
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className={`${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`}>Cancel</button>
           <button type="submit" disabled={saving} className={`${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`}>
             {saving ? "Saving…" : "Record payment"}

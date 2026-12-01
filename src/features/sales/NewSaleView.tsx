@@ -31,10 +31,11 @@ import {
   type SaleSource,
 } from "./types";
 
+// Phones: 16px input text (stops iOS zoom) and 44px targets. Desktop: 40px and 14px text.
 const FIELD =
-  "h-10 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F4F5F7] read-only:bg-[#F4F5F7]";
+  "h-11 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F4F5F7] read-only:bg-[#F4F5F7] sm:h-10 sm:text-sm";
 const BUTTON =
-  "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10";
 const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
 const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`;
 const CARD = "rounded-xl border border-[#E5E7EA] bg-white p-4 sm:p-5";
@@ -166,7 +167,7 @@ export default function NewSaleView() {
   problems.push(...lineProblems);
   if (paidPaise < 0) problems.push("Enter a payment amount of zero or more.");
   if (paidPaise > total) problems.push("The payment cannot be more than the total.");
-  if (paidPaise > 0 && payMethod === "other" && !payOther.trim()) problems.push("Say what the 'other' payment was.");
+  if (paidPaise > 0 && payMethod === "other" && !payOther.trim()) problems.push("Say what the ‘other’ payment was.");
   if (head && soldDate > todayIso()) problems.push("The sale date cannot be in the future.");
 
   const blocked = Boolean(deleted && !head) || lookup.status === "searching";
@@ -292,7 +293,7 @@ export default function NewSaleView() {
                 />
               </label>
               <label className={LABEL}>
-                Name {nameRequired && <span className="text-[#B42318]">*</span>}
+                <span>Name{nameRequired && <span className="text-[#B42318]"> *</span>}</span>
                 <input
                   className={FIELD}
                   value={customer ? (customer.name ?? "") : nameInput}
@@ -389,9 +390,10 @@ export default function NewSaleView() {
                 No items yet. Search for a product above, or type an item that is not in the catalogue.
               </p>
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="text-xs text-[#667085]">
+              // Phones: each item is a card with labelled fields. From md up: a table.
+              <div className="mt-4">
+                <table className="block w-full text-left text-sm md:table md:min-w-[640px]">
+                  <thead className="hidden text-xs text-[#667085] md:table-header-group">
                     <tr>
                       <th className="py-2 pr-2 font-medium">Item</th>
                       <th className="py-2 pr-2 font-medium">Qty</th>
@@ -401,12 +403,12 @@ export default function NewSaleView() {
                       <th className="py-2 font-medium"><span className="sr-only">Remove</span></th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="block space-y-3 md:table-row-group md:space-y-0">
                     {lines.map((line, index) => {
                       const priceChanged = line.catalogue !== null && toPaise(line.unitPrice) !== line.catalogue;
                       return (
-                        <tr key={line.key} className="border-t border-[#EEF0F2] align-top">
-                          <td className="py-2 pr-2">
+                        <tr key={line.key} className="block rounded-lg border border-[#E5E7EA] p-3 align-top md:table-row md:rounded-none md:border-0 md:border-t md:border-[#EEF0F2] md:p-0">
+                          <td data-label="Item" className="block py-2 pr-2 before:mb-1 before:block before:text-xs before:font-medium before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:py-2 md:before:hidden">
                             {line.productId === null ? (
                               <input
                                 aria-label={`Item ${index + 1} name`}
@@ -428,40 +430,40 @@ export default function NewSaleView() {
                               />
                             )}
                           </td>
-                          <td className="py-2 pr-2">
+                          <td data-label="Qty" className="block py-2 pr-2 before:mb-1 before:block before:text-xs before:font-medium before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:before:hidden">
                             <input
                               aria-label={`Item ${index + 1} quantity`}
-                              className={`${FIELD} w-20`}
+                              className={`${FIELD} md:w-20`}
                               inputMode="decimal"
                               value={line.quantity}
                               onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
                             />
                           </td>
-                          <td className="py-2 pr-2">
+                          <td data-label="Unit price" className="block py-2 pr-2 before:mb-1 before:block before:text-xs before:font-medium before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:before:hidden">
                             <input
                               aria-label={`Item ${index + 1} unit price`}
-                              className={`${FIELD} w-28`}
+                              className={`${FIELD} md:w-28`}
                               inputMode="decimal"
                               value={line.unitPrice}
                               onChange={(e) => updateLine(line.key, { unitPrice: e.target.value })}
                             />
                           </td>
-                          <td className="py-2 pr-2">
+                          <td data-label="Discount" className="block py-2 pr-2 before:mb-1 before:block before:text-xs before:font-medium before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:before:hidden">
                             <input
                               aria-label={`Item ${index + 1} discount`}
-                              className={`${FIELD} w-24`}
+                              className={`${FIELD} md:w-24`}
                               inputMode="decimal"
                               value={line.discount}
                               onChange={(e) => updateLine(line.key, { discount: e.target.value })}
                             />
                           </td>
-                          <td className="py-2 pr-2 text-right font-semibold tabular-nums text-[#1A1C21]">
+                          <td data-label="Line total" className="block py-2 pr-2 text-left font-semibold tabular-nums text-[#1A1C21] before:mb-1 before:block before:text-xs before:font-medium before:font-normal before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:text-right md:before:hidden">
                             {formatRupees(fromPaise(calc[index]?.total ?? 0))}
                           </td>
-                          <td className="py-2 text-right">
+                          <td className="block py-1 text-right md:table-cell md:py-2">
                             <button
                               type="button"
-                              className="text-xs font-semibold text-[#B42318] hover:underline"
+                              className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-[#B42318] hover:underline md:min-h-0 md:px-0"
                               onClick={() => removeLine(line.key)}
                             >
                               Remove
@@ -511,7 +513,7 @@ export default function NewSaleView() {
               </label>
               {payMethod === "other" && (
                 <label className={LABEL}>
-                  What was it? <span className="text-[#B42318]">*</span>
+                  <span>What was it?<span className="text-[#B42318]"> *</span></span>
                   <input className={FIELD} value={payOther} onChange={(e) => setPayOther(e.target.value)} maxLength={120} />
                 </label>
               )}
@@ -529,7 +531,7 @@ export default function NewSaleView() {
             <h2 id="notes-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Notes</h2>
             <textarea
               aria-label="Notes"
-              className="min-h-20 w-full rounded-lg border border-[#E5E7EA] bg-white p-3 text-sm outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15"
+              className="min-h-24 w-full rounded-lg border border-[#E5E7EA] bg-white p-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:text-sm"
               value={notes}
               maxLength={2000}
               onChange={(e) => setNotes(e.target.value)}
@@ -617,7 +619,7 @@ function LookupPanel({
           {head ? "This customer was deleted. Restore them to continue." : "A manager must restore this customer."}
         </p>
         {head && (
-          <button type="button" className={`${GHOST} h-9`} disabled={restoring} onClick={onRestore}>
+          <button type="button" className={GHOST} disabled={restoring} onClick={onRestore}>
             {restoring ? "Restoring…" : `Restore ${result.contact.name ?? "customer"}`}
           </button>
         )}
@@ -695,7 +697,7 @@ function ProductSearch({
             <li key={p.id}>
               <button
                 type="button"
-                className="flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-[#F4FBF7]"
+                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-[#F4FBF7] focus-visible:outline-2 focus-visible:outline-[#0E4D3A] sm:min-h-0"
                 onClick={() => {
                   onPick(p);
                   setQuery("");
@@ -710,7 +712,7 @@ function ProductSearch({
             <li>
               <button
                 type="button"
-                className="w-full rounded-md px-3 py-2 text-left text-sm text-[#0E4D3A] hover:bg-[#F4FBF7]"
+                className="min-h-11 w-full rounded-md px-3 py-2 text-left text-sm text-[#0E4D3A] hover:bg-[#F4FBF7] focus-visible:outline-2 focus-visible:outline-[#0E4D3A] sm:min-h-0"
                 onClick={() => {
                   onCustom(term);
                   setQuery("");

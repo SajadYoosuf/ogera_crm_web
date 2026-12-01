@@ -17,10 +17,11 @@ import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL, OrderStatu
 import { hasSalesFilters } from "./query";
 import { useSalesRegister } from "./hooks/useSalesRegister";
 
+// Phones: 16px input text (stops iOS zoom) and 44px targets. Desktop: 38-40px and 14px text.
 const FIELD =
-  "h-10 rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15";
+  "h-11 rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:h-10 sm:text-sm";
 const BUTTON =
-  "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10";
 const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
 const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`;
 
@@ -61,11 +62,11 @@ export default function SalesView() {
         {savedSaleNo && (
           <p role="status" className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
             Sale {savedSaleNo} saved.
-            <button type="button" className="text-xs font-semibold underline" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
+            <button type="button" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold underline sm:min-h-0 sm:px-0" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
           </p>
         )}
-        <section aria-label="Filters" className="grid grid-cols-1 gap-3 rounded-xl border border-[#E5E7EA] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A] sm:col-span-2 xl:col-span-2">
+        <section aria-label="Filters" className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EA] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="col-span-2 flex flex-col gap-1 text-xs font-medium text-[#3A3E4A] sm:col-span-2 xl:col-span-2">
             Search
             <input
               type="search"
@@ -114,7 +115,7 @@ export default function SalesView() {
             <input type="date" className={FIELD} value={state.to ?? ""} onChange={(e) => update({ to: e.target.value || undefined })} />
           </label>
           {filtered ? (
-            <div className="flex items-end sm:col-span-2 xl:col-span-4">
+            <div className="col-span-2 flex items-end xl:col-span-4">
               <button type="button" className={GHOST} onClick={clearFilters}>Clear filters</button>
             </div>
           ) : null}
@@ -179,22 +180,22 @@ export default function SalesView() {
               <table className="min-w-full text-left text-sm">
                 <thead className="border-b border-[#E5E7EA] bg-[#F8FAF9] text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                   <tr>
-                    <th className="px-3 py-3">Sale no.</th>
+                    <th className="whitespace-nowrap px-3 py-3">Sale no.</th>
                     <th className="px-3 py-3" aria-sort={ariaSort("sold_at")}>
                       <SortButton label="Date" active={state.sort_by === "sold_at"} dir={state.sort_dir} onClick={() => sortBy("sold_at")} />
                     </th>
-                    <th className="px-3 py-3">Customer</th>
+                    <th className="whitespace-nowrap px-3 py-3">Customer</th>
                     {forHeads ? <th className="px-3 py-3">Branch</th> : null}
                     <th className="px-3 py-3">Items</th>
                     <th className="px-3 py-3 text-right" aria-sort={ariaSort("total_amount")}>
                       <SortButton label="Total" align="right" active={state.sort_by === "total_amount"} dir={state.sort_dir} onClick={() => sortBy("total_amount")} />
                     </th>
-                    <th className="px-3 py-3 text-right">Paid</th>
-                    <th className="px-3 py-3 text-right">Balance</th>
-                    <th className="px-3 py-3">Payment</th>
-                    <th className="px-3 py-3">Order</th>
-                    <th className="px-3 py-3">Source</th>
-                    <th className="px-3 py-3">Created by</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Paid</th>
+                    <th className="whitespace-nowrap px-3 py-3 text-right">Balance</th>
+                    <th className="whitespace-nowrap px-3 py-3">Payment</th>
+                    <th className="whitespace-nowrap px-3 py-3">Order</th>
+                    <th className="whitespace-nowrap px-3 py-3">Source</th>
+                    <th className="whitespace-nowrap px-3 py-3">Created by</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EEF2F0]">
@@ -207,10 +208,10 @@ export default function SalesView() {
 
             <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#3A3E4A]">
               <div className="flex items-center gap-2">
-                <label htmlFor="sales-page-size" className="text-xs">Rows per page</label>
+                <label htmlFor="sales-page-size" className="whitespace-nowrap text-xs">Rows per page</label>
                 <select
                   id="sales-page-size"
-                  className={`${FIELD} h-9`}
+                  className={FIELD}
                   value={state.limit}
                   onChange={(e) => update({ limit: Number(e.target.value) })}
                 >
@@ -219,9 +220,9 @@ export default function SalesView() {
               </div>
               <span>{from}–{to} of {total}</span>
               <div className="flex items-center gap-2">
-                <button type="button" className={`${GHOST} h-9 px-3`} disabled={state.page <= 1} onClick={() => update({ page: state.page - 1 }, { resetPage: false })}>Previous</button>
+                <button type="button" className={`${GHOST} px-3`} disabled={state.page <= 1} onClick={() => update({ page: state.page - 1 }, { resetPage: false })}>Previous</button>
                 <span className="text-xs">Page {state.page} of {pageCount}</span>
-                <button type="button" className={`${GHOST} h-9 px-3`} disabled={state.page >= pageCount} onClick={() => update({ page: state.page + 1 }, { resetPage: false })}>Next</button>
+                <button type="button" className={`${GHOST} px-3`} disabled={state.page >= pageCount} onClick={() => update({ page: state.page + 1 }, { resetPage: false })}>Next</button>
               </div>
             </nav>
           </div>

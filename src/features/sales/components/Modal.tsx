@@ -22,7 +22,12 @@ export default function Modal({ title, onClose, children }: { title: string; onC
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5"
+      >
         <h2 id={titleId} className="text-base font-semibold text-[#1A1C21]">{title}</h2>
         <div className="mt-4">{children}</div>
       </div>

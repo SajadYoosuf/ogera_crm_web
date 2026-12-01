@@ -23,7 +23,8 @@ import RecordPaymentModal from "./components/RecordPaymentModal";
 import StatusControl from "./components/StatusControl";
 import type { SaleDetail } from "./types";
 
-const BUTTON = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+const BUTTON =
+  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10";
 const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
 const CARD = "rounded-xl border border-[#E5E7EA] bg-white p-4 sm:p-5";
 const SECTION_TITLE = "text-sm font-semibold text-[#1A1C21]";
@@ -97,7 +98,12 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
       <main className="min-w-0 flex-1 space-y-4 px-4 py-5 sm:px-6 sm:py-6">
         {!idIsValid && <ErrorPanel title="Sale not found" message="This sale does not exist, or you do not have access to it." />}
 
-        {idIsValid && loading && !sale && <p className="text-sm text-[#5B5F6B]">Loading sale…</p>}
+        {idIsValid && loading && !sale && (
+          <div role="status" aria-label="Loading sale" className="space-y-4" aria-busy="true">
+            <div className="h-24 animate-pulse rounded-xl bg-[#EEF2F0]" />
+            <div className="h-48 animate-pulse rounded-xl bg-[#EEF2F0]" />
+          </div>
+        )}
 
         {idIsValid && loadError && <ErrorPanel title={loadError.title} message={loadError.message} />}
 
@@ -117,8 +123,22 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
                   {!sale.actions.can_edit_items && (
                     <p className={`${MUTED} mt-1`}>This sale is {sale.order_status}, so its items are locked.</p>
                   )}
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[520px] text-left text-sm">
+                  <ul className="mt-3 divide-y divide-[#F0F1F3] md:hidden" aria-label="Sale items">
+                    {sale.items.map((item) => (
+                      <li key={item.id} className="py-2.5 text-sm">
+                        <p className="font-medium text-[#1A1C21]">{item.product_name}</p>
+                        <p className="mt-0.5 flex items-center justify-between gap-3 text-xs text-[#5B5F6B]">
+                          <span className="tabular-nums">
+                            {item.quantity} × {formatRupees(item.unit_price)}
+                            {Number(item.discount) > 0 ? ` · discount ${formatRupees(item.discount)}` : ""}
+                          </span>
+                          <span className="font-semibold tabular-nums text-[#1A1C21]">{formatRupees(item.line_total)}</span>
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[520px] text-left text-sm" aria-label="Sale items">
                       <thead>
                         <tr className="border-b border-[#E5E7EA] text-xs text-[#5B5F6B]">
                           <th className="py-2 pr-3 font-medium">Item</th>

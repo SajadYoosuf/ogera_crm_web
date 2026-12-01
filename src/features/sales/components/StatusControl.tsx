@@ -12,7 +12,8 @@ import type { SaleDetail } from "../types";
 import { ORDER_STATUS_LABEL } from "./SaleBadges";
 import CancelSaleModal from "./CancelSaleModal";
 
-const BUTTON = "inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+const BUTTON =
+  "inline-flex h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-auto";
 
 export default function StatusControl({
   token,
@@ -54,7 +55,7 @@ export default function StatusControl({
           <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
             Move order status
             <select
-              className="h-10 rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15"
+              className="h-11 rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:h-10 sm:text-sm"
               value=""
               onChange={(e) => {
                 const target = e.target.value as "confirmed" | "delivered";
@@ -72,7 +73,7 @@ export default function StatusControl({
               <p className="text-sm text-[#1A1C21]">
                 Move this sale from <strong>{ORDER_STATUS_LABEL[sale.order_status]}</strong> to <strong>{ORDER_STATUS_LABEL[pending]}</strong>?
               </p>
-              <div className="mt-3 flex justify-end gap-2">
+              <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" onClick={() => setPending(null)} disabled={saving} className={`${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A]`}>
                   Not yet
                 </button>
