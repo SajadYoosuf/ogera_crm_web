@@ -121,8 +121,8 @@ export default function MessageThread({
           </div>
         )}
         {!loading && !loadError && messages.length === 0 && (
-          <p className="mx-auto mt-10 max-w-[260px] rounded-lg bg-white/80 px-4 py-3 text-center text-sm text-gray-600">
-            No WhatsApp messages with this lead yet.
+          <p className="mx-auto mt-10 max-w-[260px] rounded-lg bg-white/80 px-4 py-3 text-center text-sm text-[#4B5060]">
+            No WhatsApp messages with this lead yet. Type a message below to start the conversation.
           </p>
         )}
         {messages.map((m) => (
@@ -143,35 +143,38 @@ export default function MessageThread({
         <div ref={bottom} />
       </div>
 
-      <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 py-3">
-        {!hasPhone && <p className="text-xs text-amber-700">This lead has no phone number, so WhatsApp messages cannot be sent.</p>}
+      <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {!hasPhone && <p role="note" className="text-xs text-amber-800">This lead has no phone number, so WhatsApp messages cannot be sent.</p>}
         {hasPhone && mode === "text" && !loading && !windowOpen && (
-          <p className="text-xs text-amber-700">More than 24 hours since the customer last wrote. Switch to Template to message them.</p>
+          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. Switch to Template to message them.</p>
         )}
         <div className="flex gap-1.5 text-xs font-semibold" role="tablist" aria-label="Message type">
           {(["text", "template"] as const).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-              className={`rounded-full px-3 py-1 ${mode === m ? "bg-[#0E4D3A] text-white" : "bg-[#F3F3F5] text-[#4B5060]"}`}>
+              className={`min-h-11 rounded-full px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:min-h-8 md:px-3 ${mode === m ? "bg-[#0E4D3A] text-white" : "bg-[#F3F3F5] text-[#4B5060] hover:bg-[#E8E8EC]"}`}>
               {m === "text" ? "Message" : "Template"}
             </button>
           ))}
         </div>
         {mode === "text" ? (
           <textarea aria-label="WhatsApp message" rows={2} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
             placeholder="Type a message"
-            className="w-full resize-none rounded-lg border border-[#DEE1E5] px-3 py-2 text-sm" />
+            className="w-full resize-none rounded-lg border border-[#DEE1E5] px-3 py-2 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             <input aria-label="Template name" value={template} onChange={(e) => setTemplate(e.target.value)}
-              placeholder="Approved template name, e.g. welcome" className="rounded-lg border border-[#DEE1E5] px-3 py-2 text-sm" />
+              placeholder="Approved template name, e.g. welcome" className="h-11 rounded-lg border border-[#DEE1E5] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-10 md:text-sm" />
             <input aria-label="Template values" value={params} onChange={(e) => setParams(e.target.value)}
-              placeholder="Values, comma-separated (optional)" className="rounded-lg border border-[#DEE1E5] px-3 py-2 text-sm" />
+              placeholder="Values, comma-separated (optional)" className="h-11 rounded-lg border border-[#DEE1E5] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-10 md:text-sm" />
           </div>
         )}
-        {sendError && <p role="alert" className="text-xs text-red-600">{sendError}</p>}
-        <div className="flex justify-end">
+        {sendError && <p role="alert" className="text-xs text-red-700">{sendError}</p>}
+        <div className="flex items-center justify-between gap-3">
+          {mode === "text" && <p className="hidden text-[11px] text-[#6B7080] md:block">Ctrl+Enter to send</p>}
           <button type="button" onClick={() => void send()} disabled={!canSend}
-            className="h-9 rounded-lg bg-[#25D366] px-4 text-sm font-semibold text-white hover:bg-[#1EBE5A] disabled:opacity-50">
+            className="ml-auto inline-flex h-11 items-center gap-2 rounded-lg bg-[#0E7A4B] px-5 text-sm font-semibold text-white hover:bg-[#0B6A41] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-50 md:h-10">
+            {sending && <Spinner size="xs" className="border-white/40 border-t-white" />}
             {sending ? "Sending…" : "Send"}
           </button>
         </div>

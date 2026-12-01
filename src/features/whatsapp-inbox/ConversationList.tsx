@@ -41,7 +41,7 @@ export default function ConversationList({
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search name or phone"
-          className="h-9 w-full rounded-lg border border-[#DEE1E5] px-3 text-sm"
+          className="h-11 w-full rounded-lg border border-[#DEE1E5] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-9 md:text-sm"
         />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -57,9 +57,14 @@ export default function ConversationList({
           </div>
         )}
         {!loading && !error && conversations.length === 0 && (
-          <p className="p-6 text-center text-sm text-gray-500">
-            {search.trim() ? "No conversations match your search." : "No WhatsApp conversations yet."}
-          </p>
+          <div className="p-6 text-center">
+            <p className="text-sm text-[#4B5060]">
+              {search.trim() ? "No conversations match your search." : "No WhatsApp conversations yet."}
+            </p>
+            {search.trim()
+              ? <button type="button" onClick={() => onSearchChange("")} className="mt-2 min-h-11 px-3 text-sm font-semibold text-[#0E4D3A] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">Clear search</button>
+              : <p className="mt-1 text-xs text-[#6B7080]">Replies from your leads will appear here.</p>}
+          </div>
         )}
         <ul>
           {conversations.map((c) => {
@@ -70,9 +75,9 @@ export default function ConversationList({
                   type="button"
                   onClick={() => onSelect(c.lead_id)}
                   aria-current={active ? "true" : undefined}
-                  className={`flex w-full items-center gap-3 border-b border-[#F3F3F5] px-3 py-3 text-left transition-colors ${active ? "bg-[#EAF6F0]" : "hover:bg-[#F8F8FA]"}`}
+                  className={`flex min-h-16 w-full items-center gap-3 border-b border-[#F3F3F5] px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0E4D3A] ${active ? "bg-[#EAF6F0]" : "hover:bg-[#F8F8FA]"}`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-sm font-bold text-white">
+                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] text-sm font-bold text-white">
                     {c.lead_name.charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -83,7 +88,7 @@ export default function ConversationList({
                     <span className="mt-0.5 flex items-center justify-between gap-2">
                       <span className={`truncate text-xs ${c.unread_count > 0 ? "text-[#1A1C21]" : "text-[#6B7080]"}`}>{preview(c)}</span>
                       {c.unread_count > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#25D366] px-1 text-[10px] font-bold text-white">
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] px-1.5 text-[11px] font-bold text-white">
                           {c.unread_count > 99 ? "99+" : c.unread_count}
                         </span>
                       )}

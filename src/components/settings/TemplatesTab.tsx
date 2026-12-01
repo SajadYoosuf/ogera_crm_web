@@ -24,7 +24,8 @@ import {
   type WhatsAppTemplateInput,
 } from "@/features/whatsapp/api/templates";
 import TemplateEditor from "./TemplateEditor";
-import { ErrorBlock, Spinner, Toast, accentButton, errorText, primaryButton, secondaryButton } from "./ui";
+import { ErrorBlock, Spinner, Toast, errorText } from "./ui";
+import { waAccent, waInput, waPrimary, waSecondary } from "./waControls";
 
 const STATUS_STYLE: Record<TemplateStatus, { label: string; className: string }> = {
   DRAFT: { label: "Draft", className: "bg-gray-100 text-gray-600 border-gray-200" },
@@ -136,19 +137,19 @@ export default function TemplatesTab() {
 
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name"
-          className="h-10 w-56 rounded-[8px] border border-[#E1E1E6] px-3 text-sm" />
+          className={`${waInput} sm:w-56`} />
         <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
           {FILTERS.map((f) => (
             <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${filter === f.key ? "border-[#0E4D3A] bg-[#0E4D3A] text-white" : "border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"}`}>
+              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-xs font-semibold md:min-h-8 md:px-3 ${filter === f.key ? "border-[#0E4D3A] bg-[#0E4D3A] text-white" : "border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"}`}>
               {f.label}
             </button>
           ))}
         </div>
         {canEdit && (
           <div className="ml-auto flex gap-2">
-            <button type="button" className={secondaryButton} disabled={busy} onClick={() => void sync()}>{busy ? "Working…" : "Sync from Meta"}</button>
-            <button type="button" className={primaryButton} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>New template</button>
+            <button type="button" className={waSecondary} disabled={busy} onClick={() => void sync()}>{busy ? "Working…" : "Sync from Meta"}</button>
+            <button type="button" className={waPrimary} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>New template</button>
           </div>
         )}
       </div>
@@ -169,21 +170,21 @@ export default function TemplatesTab() {
                       <span className="truncate">{t.name}</span>
                       {t.quality_score && <span title={`Quality: ${t.quality_score}`} className={`h-2 w-2 rounded-full ${QUALITY_DOT[t.quality_score] ?? "bg-gray-300"}`} />}
                     </p>
-                    <p className="text-xs text-[#8A8F9C]">{t.language} · {t.category.charAt(0) + t.category.slice(1).toLowerCase()}{t.body_variable_count > 0 ? ` · ${t.body_variable_count} variable${t.body_variable_count === 1 ? "" : "s"}` : ""}</p>
+                    <p className="text-xs text-[#6B7080]">{t.language} · {t.category.charAt(0) + t.category.slice(1).toLowerCase()}{t.body_variable_count > 0 ? ` · ${t.body_variable_count} variable${t.body_variable_count === 1 ? "" : "s"}` : ""}</p>
                   </div>
                   <span data-testid={`tpl-status-${t.id}`} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${style.className}`}>{style.label}</span>
                   {canEdit && (
                     confirmId === t.id ? (
                       <span className="flex items-center gap-2 text-xs">
                         <span className="text-red-700">{t.meta_template_id ? "Delete here and on Meta?" : "Delete this draft?"}</span>
-                        <button type="button" disabled={busy} onClick={() => void act(t.id, (tk) => deleteTemplate(tk, t.id), "Template deleted.", "The template could not be deleted.")} className="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white">Delete</button>
-                        <button type="button" onClick={() => setConfirmId(null)} className="rounded-md border border-gray-200 px-2.5 py-1">Cancel</button>
+                        <button type="button" disabled={busy} onClick={() => void act(t.id, (tk) => deleteTemplate(tk, t.id), "Template deleted.", "The template could not be deleted.")} className="inline-flex min-h-11 items-center rounded-md bg-red-600 px-3 font-semibold text-white md:min-h-8 md:px-2.5">Delete</button>
+                        <button type="button" onClick={() => setConfirmId(null)} className="inline-flex min-h-11 items-center rounded-md border border-gray-300 px-3 md:min-h-8 md:px-2.5">Cancel</button>
                       </span>
                     ) : (
                       <span className="flex items-center gap-3 text-xs font-semibold">
-                        {t.can_submit && <button type="button" disabled={busy} className={`${accentButton} !h-8 !px-3 !text-xs`} onClick={() => void act(t.id, (tk) => submitTemplate(tk, t.id), "Sent to Meta for review.", "The template could not be sent to Meta.")}>Send to Meta</button>}
-                        {t.can_edit && <button type="button" className="text-[#0E4D3A] hover:underline" aria-label={`Edit ${t.name}`} onClick={() => { setFormError(""); setEditing(t); }}>Edit</button>}
-                        <button type="button" className="text-red-600 hover:underline" aria-label={`Delete ${t.name}`} onClick={() => setConfirmId(t.id)}>Delete</button>
+                        {t.can_submit && <button type="button" disabled={busy} className={`${waAccent} text-xs`} onClick={() => void act(t.id, (tk) => submitTemplate(tk, t.id), "Sent to Meta for review.", "The template could not be sent to Meta.")}>Send to Meta</button>}
+                        {t.can_edit && <button type="button" className="inline-flex min-h-11 items-center text-[#0E4D3A] hover:underline md:min-h-8" aria-label={`Edit ${t.name}`} onClick={() => { setFormError(""); setEditing(t); }}>Edit</button>}
+                        <button type="button" className="inline-flex min-h-11 items-center text-red-700 hover:underline md:min-h-8" aria-label={`Delete ${t.name}`} onClick={() => setConfirmId(t.id)}>Delete</button>
                       </span>
                     )
                   )}

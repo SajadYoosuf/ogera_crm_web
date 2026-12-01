@@ -90,7 +90,7 @@ export default function LeadInfoPanel({
     <div className="space-y-4 p-4">
       <div>
         <p className="text-base font-bold text-[#1A1C21]">{name}</p>
-        {lead.phone && <a href={`tel:${lead.phone}`} className="text-sm text-[#0E4D3A] hover:underline">{lead.phone}</a>}
+        {lead.phone && <a href={`tel:${lead.phone}`} className="inline-flex min-h-11 items-center text-sm font-medium text-[#0E4D3A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">{lead.phone}</a>}
         {lead.email && <p className="truncate text-sm text-[#6B7080]">{lead.email}</p>}
       </div>
       <dl className="space-y-2 text-sm">
@@ -109,7 +109,7 @@ export default function LeadInfoPanel({
             value={lead.assigned_to ?? ""}
             disabled={assigning || employeesStatus === "loading"}
             onChange={(e) => { if (e.target.value) void assign(Number(e.target.value)); }}
-            className="h-9 w-full rounded-lg border border-[#DEE1E5] bg-white px-2 text-sm disabled:opacity-60"
+            className="h-11 w-full rounded-lg border border-[#DEE1E5] bg-white px-2 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60 md:h-9 md:text-sm"
           >
             <option value="">Unassigned</option>
             {assignable.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -120,7 +120,7 @@ export default function LeadInfoPanel({
           {assignError && <p role="alert" className="mt-1 text-xs text-red-600">{assignError}</p>}
         </div>
       )}
-      <Link href={`/dashboard/leads?lead=${lead.id}`} className="inline-flex h-9 items-center rounded-lg border border-[#DEE1E5] px-3 text-sm font-semibold text-[#1A1C21] hover:bg-[#F3F3F5]">
+      <Link href={`/dashboard/leads?lead=${lead.id}`} className="inline-flex h-11 items-center rounded-lg border border-[#DEE1E5] px-4 text-sm font-semibold text-[#1A1C21] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-9 md:px-3">
         Open lead
       </Link>
     </div>

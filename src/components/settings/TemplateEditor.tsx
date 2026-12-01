@@ -21,12 +21,13 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateInput,
 } from "@/features/whatsapp/api/templates";
-import { Panel, accentButton, secondaryButton } from "./ui";
+import { Panel } from "./ui";
+import { waAccent, waInput, waSecondary, waTextarea } from "./waControls";
 
-const inputClass = "h-10 w-full rounded-[8px] border border-[#E1E1E6] px-3 text-sm disabled:bg-[#F6F6F8] disabled:text-[#8A8F9C]";
-const areaClass = "w-full rounded-[8px] border border-[#E1E1E6] px-3 py-2 text-sm";
+const inputClass = waInput;
+const areaClass = waTextarea;
 const labelClass = "mb-1 block text-xs font-semibold text-[#3A3E4A]";
-const hintClass = "mt-1 text-xs text-[#8A8F9C]";
+const hintClass = "mt-1 text-xs text-[#6B7080]";
 
 const BUTTON_LABEL: Record<TemplateButtonType, string> = {
   QUICK_REPLY: "Quick reply", URL: "Visit website", PHONE_NUMBER: "Call phone number", COPY_CODE: "Copy code",
@@ -122,7 +123,7 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
     >
       <div className="flex items-center justify-between">
         <h3 className="text-[15px] font-bold text-[#1A1C21]">{template ? `Edit ${template.name}` : "New template"}</h3>
-        <button type="button" className={secondaryButton} onClick={onCancel}>Back to templates</button>
+        <button type="button" className={waSecondary} onClick={onCancel}>Back to templates</button>
       </div>
 
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
@@ -199,7 +200,7 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
             <div>
               <div className="mb-1 flex items-center justify-between">
                 <label htmlFor="tpl-body" className="text-xs font-semibold text-[#3A3E4A]">Body</label>
-                <button type="button" className="text-xs font-semibold text-[#0E4D3A] hover:underline" onClick={addBodyVariable}>Add variable</button>
+                <button type="button" className="inline-flex min-h-11 items-center text-xs font-semibold text-[#0E4D3A] hover:underline md:min-h-8" onClick={addBodyVariable}>Add variable</button>
               </div>
               <textarea id="tpl-body" rows={6} className={areaClass} value={f.body} maxLength={TEMPLATE_LIMITS.body} onChange={(e) => set("body", e.target.value)} />
               <p className={hintClass}>{f.body.length}/{TEMPLATE_LIMITS.body}. Use {"{{1}}"}, {"{{2}}"}, … for names, order numbers and so on, in order with no gaps.</p>
@@ -209,7 +210,7 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
                 <legend className="px-1 text-xs font-semibold text-[#3A3E4A]">Sample values: Meta reviews the template with these</legend>
                 {bodyVars.map((n, i) => (
                   <div key={n} className="flex items-center gap-2">
-                    <span className="w-12 shrink-0 text-xs text-[#8A8F9C]">{`{{${n}}}`}</span>
+                    <span className="w-12 shrink-0 text-xs text-[#6B7080]">{`{{${n}}}`}</span>
                     <input aria-label={`Sample for {{${n}}}`} className={inputClass} value={f.bodySamples[i] ?? ""}
                       onChange={(e) => set("bodySamples", bodyVars.map((_, k) => (k === i ? e.target.value : f.bodySamples[k] ?? "")))} />
                   </div>
@@ -228,7 +229,7 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
               <div key={i} className="space-y-2 rounded-xl border border-[#E5E7EA] p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#3A3E4A]">Button {i + 1}: {BUTTON_LABEL[b.type]}</span>
-                  <button type="button" aria-label={`Remove button ${i + 1}`} className="text-xs font-semibold text-red-600 hover:underline"
+                  <button type="button" aria-label={`Remove button ${i + 1}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-red-700 hover:underline md:min-h-8"
                     onClick={() => set("buttons", f.buttons.filter((_, n) => n !== i))}>Remove</button>
                 </div>
                 <input aria-label={`Button ${i + 1} text`} className={inputClass} placeholder="Button text" value={b.text} maxLength={TEMPLATE_LIMITS.buttonText}
@@ -252,7 +253,7 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
             {f.buttons.length < TEMPLATE_LIMITS.buttons && (
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(BUTTON_LABEL) as TemplateButtonType[]).map((type) => (
-                  <button key={type} type="button" className={secondaryButton}
+                  <button key={type} type="button" className={waSecondary}
                     disabled={(type === "URL" && urlButtons >= TEMPLATE_LIMITS.urlButtons) || (type === "PHONE_NUMBER" && f.buttons.some((b) => b.type === type)) || (type === "COPY_CODE" && f.buttons.some((b) => b.type === type))}
                     onClick={() => addButton(type)}>+ {BUTTON_LABEL[type]}</button>
                 ))}
@@ -267,10 +268,10 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
               <div className="max-w-full space-y-1 rounded-lg bg-white p-3 text-[13px] text-[#1A1C21] shadow-sm">
                 {f.headerType === "text" && previewHeader && <p className="font-bold">{previewHeader}</p>}
                 {f.headerType && f.headerType !== "text" && (
-                  <p className="rounded-md bg-[#F0F0F3] px-2 py-6 text-center text-xs text-[#8A8F9C]">{f.headerType} header</p>
+                  <p className="rounded-md bg-[#F0F0F3] px-2 py-6 text-center text-xs text-[#6B7080]">{f.headerType} header</p>
                 )}
                 <p data-testid="tpl-preview-body" className="whitespace-pre-wrap break-words">{previewBody || "Your message appears here."}</p>
-                {f.footer && <p className="text-xs text-[#8A8F9C]">{f.footer}</p>}
+                {f.footer && <p className="text-xs text-[#6B7080]">{f.footer}</p>}
               </div>
               {f.buttons.filter((b) => b.text.trim()).map((b, i) => (
                 <p key={i} className="mt-1 rounded-lg bg-white px-3 py-2 text-center text-[13px] font-semibold text-[#0E7BC4] shadow-sm">{b.text}</p>
@@ -281,15 +282,15 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className={accentButton} disabled={!canSave}>
+        <button type="submit" className={waAccent} disabled={!canSave}>
           {busy ? "Saving…" : submitted ? "Save and resubmit to Meta" : "Save draft"}
         </button>
         {!submitted && (
-          <button type="button" className={secondaryButton} disabled={!canSave} onClick={() => onSave(inputFromForm(f), true)}>
+          <button type="button" className={waSecondary} disabled={!canSave} onClick={() => onSave(inputFromForm(f), true)}>
             Save and send to Meta
           </button>
         )}
-        <button type="button" className={secondaryButton} onClick={onCancel}>Cancel</button>
+        <button type="button" className={waSecondary} onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
