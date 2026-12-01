@@ -16,10 +16,11 @@ import {
 import { ApiError } from "@/lib/api/auth";
 
 const TOKEN = "jwt";
+let role = "manager";
 let permissions: Record<string, string> = { integrations: "crud" };
 
 vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role: "admin", permissions } }),
+  useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role, permissions } }),
 }));
 vi.mock("@/features/whatsapp/api/templates", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp/api/templates")>()),
@@ -41,6 +42,7 @@ const rejected = tpl(3, "promo", { status: "REJECTED", meta_template_id: "556", 
 const pending = tpl(4, "in_review", { status: "PENDING", meta_template_id: "557", can_submit: false, can_edit: false });
 
 beforeEach(() => {
+  role = "manager";
   permissions = { integrations: "crud" };
   vi.mocked(listTemplates).mockResolvedValue({ items: [draft, approved, rejected, pending], total: 4 });
   vi.mocked(createTemplate).mockResolvedValue(draft);
@@ -117,7 +119,8 @@ describe("TemplatesTab list", () => {
   });
 
   it("is read-only without update permission", async () => {
-    permissions = { integrations: "r" };
+    role = "sales_executive";
+  permissions = { integrations: "r" };
     render(<TemplatesTab />);
     await screen.findByText(/view templates but not change them/);
     expect(screen.queryByRole("button", { name: "New template" })).toBeNull();

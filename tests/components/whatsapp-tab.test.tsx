@@ -14,10 +14,11 @@ import {
 import { ApiError } from "@/lib/api/auth";
 
 const TOKEN = "jwt";
+let role = "manager";
 let permissions: Record<string, string> = { integrations: "crud" };
 
 vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role: "admin", permissions } }),
+  useAuth: () => ({ token: TOKEN, user: { id: 1, name: "Ada", role, permissions } }),
 }));
 vi.mock("@/features/whatsapp/api/config", () => ({
   getWhatsAppConfig: vi.fn(), saveWhatsAppConfig: vi.fn(), testWhatsAppConnection: vi.fn(),
@@ -36,6 +37,7 @@ const saved: WhatsAppConfig = {
 };
 
 beforeEach(() => {
+  role = "manager";
   permissions = { integrations: "crud" };
   vi.mocked(getWhatsAppConfig).mockResolvedValue(empty);
   vi.mocked(saveWhatsAppConfig).mockResolvedValue(saved);
@@ -160,7 +162,8 @@ describe("WhatsAppTab", () => {
   });
 
   it("is read-only for someone without update permission", async () => {
-    permissions = { integrations: "r" };
+    role = "sales_executive";
+  permissions = { integrations: "r" };
     vi.mocked(getWhatsAppConfig).mockResolvedValue(saved);
     render(<WhatsAppTab />);
     await screen.findByText(/view these settings but not change them/);

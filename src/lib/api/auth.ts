@@ -1,4 +1,9 @@
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+// Origin of the backend (set NEXT_PUBLIC_API_BASE_URL to the host only, without /api/v1).
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+
+// Every call goes through the versioned API. All modules build URLs as `${API_BASE_URL}${path}`,
+// so changing it here changes every request. Paths stay as they were (e.g. "/employees").
+export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
 // Shown once in the browser console so a deployment can be checked: which backend is this build calling,
 // and was NEXT_PUBLIC_API_BASE_URL set when it was built (otherwise it falls back to the production API).
@@ -61,6 +66,8 @@ export type Employee = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** What this person may do (crud per module plus feature switches). See src/lib/permissions. */
+  permissions?: Record<string, unknown> | null;
 };
 
 /**

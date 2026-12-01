@@ -1,14 +1,8 @@
 /**
- * Permission helpers — replace all hardcoded role-slug checks.
- *
- * canDo(user, module, action) reads the permissions JSONB from the user's role.
- * HEAD_ROLES and isHeadRole are kept for gradual migration; prefer canDo().
- *
- * Permissions shape:  { "leads": "crud", "contacts": "cru", ... }
- *   c=create  r=read  u=update  d=delete  ""=no access
+ * Role helpers. Admin and manager ("heads") may do the head-only actions; everyone else is staff.
+ * The server enforces every rule; these only decide what the UI shows.
  */
 
-export type PermissionsMap = Record<string, string>;
 
 export const HEAD_ROLES = ["admin", "manager"] as const;
 
@@ -30,19 +24,16 @@ export function isAdminRole(role: string | null | undefined): boolean {
 }
 
 /**
- * Returns true if the user's permissions grant `action` on `module`.
- * Falls back to isHeadRole when permissions are absent (old sessions).
+ * Whether a person with role `targetRole` is hidden from a viewer with role `viewerRole`.
+ * Mirrors routes/employees.py `_hidden_role_ids`: admin accounts are hidden from everyone,
+ * manager accounts are hidden from managers. The server applies the same rule; this only
+ * keeps the UI from offering options the server would hide.
  */
-export function canDo(
-  user: { role?: string; permissions?: PermissionsMap | null } | null | undefined,
-  module: string,
-  action: "c" | "r" | "u" | "d",
+export function isHiddenFromViewer(
+  viewerRole: string | null | undefined,
+  targetRole: string | null | undefined,
 ): boolean {
-  if (!user) return false;
-  if (user.permissions) {
-    return (user.permissions[module] ?? "").includes(action);
-  }
-  // Fallback for sessions without permissions yet (before next login).
-  // Treat heads as having full access to all modules.
-  return isHeadRole(user.role);
+  if (targetRole === "admin") return true;
+  if (targetRole === "manager" && viewerRole === "manager") return true;
+  return false;
 }
