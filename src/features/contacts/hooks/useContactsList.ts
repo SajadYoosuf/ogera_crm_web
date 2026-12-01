@@ -35,6 +35,8 @@ export function useContactsList() {
         district: filters.district || undefined,
         assigned_to: filters.assignedTo ? Number(filters.assignedTo) : undefined,
         created_by: filters.createdBy ? Number(filters.createdBy) : undefined,
+        created_from: filters.createdFrom || undefined,
+        created_to: filters.createdTo || undefined,
         search: submittedSearch || undefined,
       });
       setContacts(result.items.map(fromApi)); setTotal(result.total);
@@ -58,12 +60,14 @@ export function useContactsList() {
   const changeFilter = (key: string, value: string) => { setFilters((current) => ({ ...current, [key]: value })); setPage(1); };
   // Partner type only applies to partners, so switching the contact type resets it.
   const changeType = (value: string) => { setFilters((current) => ({ ...current, type: value, partnerType: "" })); setPage(1); };
+  // From and to are one filter: set both together so the list never queries a half-picked range.
+  const setDateRange = (from: string, to: string) => { setFilters((current) => ({ ...current, createdFrom: from, createdTo: to })); setPage(1); };
   const changeSort = (value: ContactSort) => { setSort(value); setPage(1); };
   const clearFilters = () => { setFilters(NO_FILTERS); setPage(1); };
   const clearSearchAndFilters = () => { setSearch(""); setSubmittedSearch(""); clearFilters(); };
 
   return {
     contacts, total, totalPages, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
-    isLoading, error, loadContacts, changeFilter, changeType, changeSort, clearFilters, clearSearchAndFilters,
+    isLoading, error, loadContacts, changeFilter, changeType, setDateRange, changeSort, clearFilters, clearSearchAndFilters,
   };
 }

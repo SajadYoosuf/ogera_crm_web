@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { FilterGroup } from "@/components/FilterPanel";
+import DateRangePicker from "@/components/DateRangePicker";
 import ContactExportModal from "@/features/contacts/components/ContactExportModal";
 import ContactImportModal from "@/features/contacts/components/ContactImportModal";
 import ContactRowMenu from "@/features/contacts/components/ContactRowMenu";
@@ -49,7 +50,7 @@ export default function ContactsView() {
   const { leadSources, partnerTypes, districtNames, employees, canAssign } = lookups;
   const {
     contacts, total, totalPages, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
-    isLoading, error, loadContacts, changeFilter, changeType, changeSort, clearFilters, clearSearchAndFilters,
+    isLoading, error, loadContacts, changeFilter, changeType, setDateRange, changeSort, clearFilters, clearSearchAndFilters,
   } = useContactsList();
   const actions = useContactActions({
     leadSources, consumerFields: lookups.consumerFields, partnerFields: lookups.partnerFields,
@@ -180,7 +181,15 @@ export default function ContactsView() {
               </form>
             </div>
 
-            <div className="flex w-full items-center gap-2 lg:w-auto">
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap">
+              {/* Same from-to picker as the Leads page. Shown to every role: staff see only their own contacts, and the range applies within that. */}
+              <DateRangePicker
+                label="Created" bare
+                from={filters.createdFrom} to={filters.createdTo}
+                onChange={setDateRange}
+                emptyLabel="All time"
+                className="w-auto"
+              />
               <ContactsSortMenu value={sort} onChange={changeSort} />
               <ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} />
             </div>
@@ -391,9 +400,11 @@ export default function ContactsView() {
             district: filters.district || undefined,
             assigned_to: filters.assignedTo ? Number(filters.assignedTo) : undefined,
             created_by: filters.createdBy ? Number(filters.createdBy) : undefined,
+            created_from: filters.createdFrom || undefined,
+            created_to: filters.createdTo || undefined,
             search: submittedSearch || undefined,
           }}
-          extraFilterCount={[filters.partnerType && filters.type === "partner", filters.district, filters.assignedTo, filters.createdBy, submittedSearch].filter(Boolean).length} />
+          extraFilterCount={[filters.partnerType && filters.type === "partner", filters.district, filters.assignedTo, filters.createdBy, filters.createdFrom || filters.createdTo ? "date" : "", submittedSearch].filter(Boolean).length} />
       )}
       {ioDialog === "import" && <ContactImportModal leadSources={leadSources} onClose={() => setIoDialog(null)} onImported={() => { setPage(1); void loadContacts(); }} />}
       <ContactsBulkAssignModal

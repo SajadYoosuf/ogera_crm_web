@@ -1,7 +1,8 @@
 import type { ApiContact, ApiContactType, PartnerTypeOption } from "@/features/contacts/api/contacts";
 
-export type Filters = { type: string; partnerType: string; source: string; district: string; assignedTo: string; createdBy: string };
-export const NO_FILTERS: Filters = { type: "", partnerType: "", source: "", district: "", assignedTo: "", createdBy: "" };
+/** createdFrom / createdTo are `YYYY-MM-DD` IST dates ("" = open ended). They travel as one range. */
+export type Filters = { type: string; partnerType: string; source: string; district: string; assignedTo: string; createdBy: string; createdFrom: string; createdTo: string };
+export const NO_FILTERS: Filters = { type: "", partnerType: "", source: "", district: "", assignedTo: "", createdBy: "", createdFrom: "", createdTo: "" };
 export const PAGE_SIZE = 10;
 export const KIND_LABELS: Record<string, string> = { consumer: "Consumer", partner: "Partner", dealer: "Dealer" };
 export const TYPE_TABS = [{ value: "", label: "All Contacts" }, { value: "consumer", label: "Consumer" }, { value: "partner", label: "Partner" }, { value: "dealer", label: "Dealer" }];
