@@ -166,7 +166,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
             setFilter(e.target.value as ActiveFilter);
             setSkip(0);
           }}
-          className="h-10 rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
+          className="h-10 w-auto rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
         >
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -179,7 +179,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
             setSort(e.target.value as ProductSort);
             setSkip(0);
           }}
-          className="h-10 rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
+          className="h-10 w-auto rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
         >
           {SORT_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
