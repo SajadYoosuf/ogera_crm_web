@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { useEnumOptions } from "@/hooks/useEnumOptions";
@@ -22,6 +23,7 @@ import {
   type PipelineStageItem,
 } from "@/features/contacts/api/contacts";
 import type { Contact } from "@/features/contacts/utils";
+import SalePromptModal from "./SalePromptModal";
 
 /** Stages the backend locks behind a loss reason (routes/contacts.py: _LOCKED_TERMINAL). */
 export const REASON_SLUGS = new Set(["lost", "inactive", "inactive_dealer"]);
@@ -39,6 +41,9 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   const [current, setCurrent] = useState<ContactStageInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  // FE-34: set when a move lands on Won; the modal offers to create the sale.
+  const [salePrompt, setSalePrompt] = useState(false);
+  const router = useRouter();
   const [error, setError] = useState("");
   const [reasonStage, setReasonStage] = useState<PipelineStageItem | null>(null);
   /** Bumped after a stage change to reload the stage list and the current stage. */
@@ -68,8 +73,10 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
     setBusy(true);
     setError("");
     try {
-      await setContactStage(token, contact.id, stage.id, details);
+      const result = await setContactStage(token, contact.id, stage.id, details);
       setReasonStage(null);
+      // FE-34: a move to Won offers to create the sale.
+      if (result.sale_prompt) setSalePrompt(true);
       setReloadKey((key) => key + 1);
       onMoved();
     } catch (err) {
@@ -123,6 +130,14 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
           error={error}
           onCancel={() => { setReasonStage(null); setError(""); }}
           onSubmit={(details) => void move(reasonStage, details)}
+        />
+      )}
+
+      {salePrompt && (
+        <SalePromptModal
+          contactName={contact.name}
+          onCreate={() => router.push(`/dashboard/sales/new?contactId=${contact.id}&source=pipeline`)}
+          onLater={() => setSalePrompt(false)}
         />
       )}
     </div>

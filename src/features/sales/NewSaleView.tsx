@@ -20,7 +20,7 @@ import { listBranches, type BranchOption } from "@/features/contacts/api/contact
 import { listProducts, type ProductListItem } from "@/features/products/api/products";
 import { formatDate, formatRupees, todayIso } from "@/lib/shared/format";
 import { isHeadRole } from "@/lib/shared/roles";
-import { createSale, restoreCustomer } from "./api/sales";
+import { createSale, getSalePrefill, restoreCustomer } from "./api/sales";
 import { useCustomerLookup } from "./hooks/useCustomerLookup";
 import { fromPaise, linePaise, normalisePhoneInput, phoneDigits, toPaise } from "./money";
 import {
@@ -97,7 +97,9 @@ export default function NewSaleView() {
   const [phoneInput, setPhoneInput] = useState(() => normalisePhoneInput(searchParams.get("phone") ?? ""));
   const [nameInput, setNameInput] = useState("");
   const [headBranchId, setHeadBranchId] = useState<number | null>(null);
-  const [source, setSource] = useState<SaleSource>("direct");
+  // ?source=pipeline comes from the Won prompt on the pipeline board (FE-35).
+  const prefillContactId = Number(searchParams.get("contactId")) || null;
+  const [source, setSource] = useState<SaleSource>(() => (searchParams.get("source") === "pipeline" ? "pipeline" : "direct"));
   const [lines, setLines] = useState<Line[]>([]);
   const [soldDate, setSoldDate] = useState(() => todayIso());
   const [payAmount, setPayAmount] = useState("");
@@ -108,11 +110,52 @@ export default function NewSaleView() {
   const [idempotencyKey] = useState(newIdempotencyKey);
 
   const [refreshKey, setRefreshKey] = useState(0);
+
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
+
+  // FE-35: prefill the contact and its products when opened from the pipeline.
+  useEffect(() => {
+    if (!token || !prefillContactId) return;
+    let cancelled = false;
+    getSalePrefill(token, prefillContactId)
+      .then((prefill) => {
+        if (cancelled) return;
+        setPhoneInput(normalisePhoneInput(prefill.phone));
+        const usable = prefill.items.filter((item) => item.product_is_active);
+        setLines(
+          usable.map((item) => {
+            const price = toPaise(item.unit_price) ?? 0;
+            return {
+              key: newKey(),
+              productId: item.product_id,
+              catalogue: price,
+              name: item.product_name,
+              quantity: String(Number(item.quantity)),
+              unitPrice: fromPaise(price),
+              discount: "0",
+              reason: "",
+            };
+          }),
+        );
+        const productNotes = prefill.items
+          .filter((item) => item.notes)
+          .map((item) => `${item.product_name}: ${item.notes}`)
+          .join("\n");
+        if (productNotes) setNotes(productNotes);
+        if (usable.length < prefill.items.length) setNotice("Some products are inactive and were not added.");
+        if (!prefill.has_won) setFormError("This contact has not reached Won yet, so the sale cannot be saved.");
+      })
+      .catch((err) => {
+        if (!cancelled) setFormError(errorMessage(err, "Could not load this contact's products."));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, prefillContactId]);
 
   const phone = normalisePhoneInput(phoneInput);
   const lookup = useCustomerLookup(token, phone, refreshKey);

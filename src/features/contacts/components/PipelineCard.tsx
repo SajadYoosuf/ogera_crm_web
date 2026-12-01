@@ -48,6 +48,12 @@ export default function PipelineCard({ contact, summary, onClick }: Props) {
           <p className="truncate text-sm font-semibold leading-tight text-[#1A1C21]">{contact.name}</p>
           <p className="truncate text-xs text-[#6B7080]">{contact.phone}</p>
         </div>
+        {/* FE-36: won, and no sale created since */}
+        {contact.sale_pending && (
+          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+            Sale pending
+          </span>
+        )}
       </div>
 
       {/* Products attached to this contact: how many, and the amount they add up to */}

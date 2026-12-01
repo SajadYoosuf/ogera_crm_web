@@ -27,6 +27,8 @@ export type ApiContact = {
   /** Products attached to the contact: line count and sum of quantity × quoted price (Decimal string). */
   products_count?: number;
   products_total?: string;
+  /** DB-14: at Won with no sale created after that Won move. Computed by the backend. */
+  sale_pending?: boolean;
   /** Set when this contact was created by converting a lead; WhatsApp sends go through that lead. */
   lead_id?: number | null;
   created_at: string;
@@ -242,14 +244,21 @@ export async function getContactStage(accessToken: string, contactId: number): P
   }
 }
 
-/** POST /contacts/{id}/stage — move contact to a stage. */
+/** POST /contacts/{id}/stage response. sale_prompt is true when the contact moved to Won (BE-23). */
+export type ContactStageMoveResult = {
+  stage_slug: string;
+  contact_id: number;
+  sale_prompt: boolean;
+};
+
+/** POST /contacts/{id}/stage — move contact to a stage. Creates no sale; the caller may offer one. */
 export async function setContactStage(
   accessToken: string,
   contactId: number,
   stageId: number,
   opts?: { loss_reason?: string; loss_notes?: string; awareness_note?: string },
-): Promise<void> {
-  await request<unknown>(`/contacts/${contactId}/stage`, {
+): Promise<ContactStageMoveResult> {
+  return request<ContactStageMoveResult>(`/contacts/${contactId}/stage`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
     body: JSON.stringify({ stage_id: stageId, ...opts }),
@@ -269,6 +278,8 @@ export type PipelineContact = {
   /** Products attached to the contact (GET /contacts). products_total is a Decimal string, e.g. "2175.75". */
   products_count: number;
   products_total: string;
+  /** DB-14: at Won with no sale created after that Won move. */
+  sale_pending: boolean;
   created_at: string;
 };
 

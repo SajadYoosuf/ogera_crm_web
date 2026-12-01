@@ -63,7 +63,7 @@ describe("PipelineView", () => {
       lead_stage: { stage_id: 1, stage_slug: "first", stage_name: "first", changed_at: "2026-11-01T00:00:00Z" },
     };
     vi.mocked(listPipelineContacts).mockResolvedValue([card] as never);
-    vi.mocked(setContactStage).mockResolvedValue(undefined);
+    vi.mocked(setContactStage).mockResolvedValue({ stage_slug: "second", contact_id: 7, sale_prompt: false });
     render(<PipelineView />);
 
     const target = await screen.findByLabelText(/consumer second stage/);

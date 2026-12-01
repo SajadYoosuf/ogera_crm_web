@@ -53,6 +53,31 @@ export function lookupCustomer(token: string, phone: string): Promise<CustomerLo
   return apiCall<CustomerLookup>(token, "GET", `/sales/customer-lookup?${params.toString()}`);
 }
 
+/** One product line of a contact, as the new-sale form prefills it (BE-24). Prices are decimal strings. */
+export type SalePrefillItem = {
+  product_id: number;
+  product_name: string;
+  product_is_active: boolean;
+  quantity: string;
+  notes: string | null;
+  list_price: string;
+  offer_price: string | null;
+  unit_price: string;
+};
+
+export type SalePrefill = {
+  contact_id: number;
+  name: string;
+  phone: string;
+  items: SalePrefillItem[];
+  has_won: boolean;
+};
+
+/** GET /contacts/{id}/sale-prefill — the contact's products at today's prices. Creates nothing. */
+export function getSalePrefill(token: string, contactId: number): Promise<SalePrefill> {
+  return apiCall<SalePrefill>(token, "GET", `/contacts/${contactId}/sale-prefill`);
+}
+
 /** Create a sale. One transaction on the server; a repeated idempotency_key returns the same sale. */
 export function createSale(token: string, body: SaleCreatePayload): Promise<SaleCreateResult> {
   return apiCall<SaleCreateResult>(token, "POST", "/sales", body);
