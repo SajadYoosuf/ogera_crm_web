@@ -14,6 +14,14 @@ export type MockContact = {
   created_by: { id: number; name: string } | null; created_at: string;
 };
 
+export type MockSaleItem = {
+  id: number; sale_no: string; sold_at: string;
+  source: "pipeline" | "direct";
+  order_status: "placed" | "confirmed" | "delivered" | "cancelled";
+  payment_status: "unpaid" | "partial" | "paid";
+  total_amount: string; balance_due: string; items_summary: string;
+};
+
 export const LEAD_SOURCES = [
   { id: 1, name: "Meta", slug: "meta" },
   { id: 2, name: "Website", slug: "website" },
@@ -69,6 +77,7 @@ export const seedEmployees = (): MockEmployee[] => [
 export type MockApi = {
   employees: MockEmployee[];
   contacts: MockContact[];
+  sales: Record<number, MockSaleItem[]>;
   calls: RecordedCall[];
   /** Make the next N employee-list requests fail with this status. */
   failList: (status: number, times?: number) => void;
@@ -101,11 +110,12 @@ const isHiddenFrom = (viewer: Viewer, employee: MockEmployee) => {
   return hidden.includes(employee.role);
 };
 
-export async function mockApi(page: Page, options: { employees?: MockEmployee[]; contacts?: MockContact[]; viewer?: Viewer } = {}): Promise<MockApi> {
+export async function mockApi(page: Page, options: { employees?: MockEmployee[]; contacts?: MockContact[]; sales?: Record<number, MockSaleItem[]>; viewer?: Viewer } = {}): Promise<MockApi> {
   const viewer = options.viewer ?? ADMIN;
   const state: MockApi = {
     employees: options.employees ?? seedEmployees(),
     contacts: options.contacts ?? [],
+    sales: options.sales ?? {},
     calls: [],
     failList: () => {},
     failRequest: () => {},
@@ -199,6 +209,20 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
         dealer: state.contacts.filter((c) => c.contact_type === "dealer").length,
       });
     }
+    const contactSalesMatch = url.pathname.match(/^\/contacts\/(\d+)\/sales$/);
+    if (contactSalesMatch && method === "GET") {
+      const cid = Number(contactSalesMatch[1]);
+      const contact = state.contacts.find((c) => c.id === cid);
+      if (!contact) return json(route, 404, { detail: "Contact not found" });
+      const items = state.sales[cid] ?? [];
+      const lifeVal = items.reduce((s, i) => s + parseFloat(i.total_amount), 0);
+      const outstanding = items.reduce((s, i) => s + parseFloat(i.balance_due), 0);
+      return json(route, 200, {
+        summary: { total_count: items.length, lifetime_value: lifeVal.toFixed(2), outstanding_balance: outstanding.toFixed(2) },
+        items,
+      });
+    }
+
     const contactIdMatch = url.pathname.match(/^\/contacts\/(\d+)$/);
     if (url.pathname === "/contacts" && method === "GET") {
       const skip = Number(url.searchParams.get("skip") ?? 0);
