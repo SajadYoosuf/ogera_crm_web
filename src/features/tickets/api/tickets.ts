@@ -114,8 +114,10 @@ export function listTickets(
   return apiCall<TicketListResponse>(token, "GET", `/tickets?${q}`);
 }
 
-export const getTicket = (token: string, id: number): Promise<TicketDetail> =>
-  apiCall<TicketDetail>(token, "GET", `/tickets/${id}`);
+export const getTicket = async (token: string, id: number): Promise<TicketDetail> => {
+  const ticket = await apiCall<TicketDetail>(token, "GET", `/tickets/${id}`);
+  return { ...ticket, comments: ticket.comments ?? [] };
+};
 
 export const createTicket = (token: string, body: TicketCreate): Promise<Ticket> =>
   apiCall<Ticket>(token, "POST", "/tickets", body);

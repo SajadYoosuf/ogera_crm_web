@@ -185,15 +185,15 @@ export default function TicketDetailModal({ ticketId, employees, onClose, onChan
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-[1100] flex items-stretch justify-end bg-black/40"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4"
       onClick={(e) => { if (e.target === backdropRef.current) onClose(); }}
     >
-      <aside
+      <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="ticket-detail-title"
-        className="flex h-full w-full max-w-[520px] flex-col bg-white shadow-2xl"
-        style={{ animation: "slideInRight 0.22s ease-out" }}
+        className="flex max-h-[88vh] w-full max-w-[640px] flex-col rounded-2xl bg-white shadow-2xl"
+        style={{ animation: "ticketModalIn 0.18s ease-out" }}
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFF2] px-5 py-4">
@@ -387,15 +387,15 @@ export default function TicketDetailModal({ ticketId, employees, onClose, onChan
             )}
           </div>
         )}
-      </aside>
+      </section>
 
       <style>{`
-        @keyframes slideInRight {
-          from { transform: translateX(100%); }
-          to   { transform: translateX(0); }
+        @keyframes ticketModalIn {
+          from { opacity: 0; transform: scale(0.97); }
+          to   { opacity: 1; transform: scale(1); }
         }
         @media (prefers-reduced-motion: reduce) {
-          aside[role=dialog] { animation: none !important; }
+          section[role=dialog] { animation: none !important; }
         }
       `}</style>
     </div>
