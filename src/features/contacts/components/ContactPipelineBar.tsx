@@ -24,6 +24,7 @@ import {
 } from "@/features/contacts/api/contacts";
 import type { Contact } from "@/features/contacts/utils";
 import SalePromptModal from "./SalePromptModal";
+import QuotationStagePrompt from "./QuotationStagePrompt";
 
 /** Stages the backend locks behind a loss reason (routes/contacts.py: _LOCKED_TERMINAL). */
 export const REASON_SLUGS = new Set(["lost", "inactive", "inactive_dealer"]);
@@ -43,6 +44,8 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   const [busy, setBusy] = useState(false);
   // FE-34: set when a move lands on Won; the modal offers to create the sale.
   const [salePrompt, setSalePrompt] = useState(false);
+  // US-A1-02: set when a move lands on the quotation stage; the modal offers to draft a quote.
+  const [quotationPrompt, setQuotationPrompt] = useState(false);
   const router = useRouter();
   const [error, setError] = useState("");
   const [reasonStage, setReasonStage] = useState<PipelineStageItem | null>(null);
@@ -77,6 +80,8 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
       setReasonStage(null);
       // FE-34: a move to Won offers to create the sale.
       if (result.sale_prompt) setSalePrompt(true);
+      // US-A1-02: a move to quotation stage offers to create a quote.
+      if (result.quotation_prompt) setQuotationPrompt(true);
       setReloadKey((key) => key + 1);
       onMoved();
     } catch (err) {
@@ -138,6 +143,17 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
           contactName={contact.name}
           onCreate={() => router.push(`/dashboard/sales/new?contactId=${contact.id}&source=pipeline`)}
           onLater={() => setSalePrompt(false)}
+        />
+      )}
+
+      {quotationPrompt && (
+        <QuotationStagePrompt
+          contactName={contact.name}
+          onCreate={() => {
+            setQuotationPrompt(false);
+            router.push(`/dashboard/contacts/${contact.id}/quotations/new`);
+          }}
+          onLater={() => setQuotationPrompt(false)}
         />
       )}
     </div>

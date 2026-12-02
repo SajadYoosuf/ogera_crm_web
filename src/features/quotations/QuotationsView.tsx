@@ -10,7 +10,7 @@ import { QuotationList } from "./components/QuotationList";
 
 export default function QuotationsView() {
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+    <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">
@@ -23,7 +23,7 @@ export default function QuotationsView() {
       </header>
 
       <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
-        <QuotationList />
+        <QuotationList newHref="/dashboard/quotations/new" />
       </main>
     </div>
   );

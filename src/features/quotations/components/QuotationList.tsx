@@ -80,7 +80,7 @@ export function QuotationList({ contactId, newHref }: Props) {
       <div className="overflow-x-auto rounded-xl border border-[#E5E7EA] bg-white">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-[#E5E7EA] bg-[#F4FBF7] text-xs font-semibold text-[#3A3E4A]">
+            <tr className="border-b border-[#E5E7EA] bg-[#F7F7F9] text-xs font-semibold text-[#3A3E4A]">
               <th className="px-4 py-3 text-left">Quote #</th>
               {!contactId && <th className="px-4 py-3 text-left">Contact</th>}
               <th className="px-4 py-3 text-left">Status</th>

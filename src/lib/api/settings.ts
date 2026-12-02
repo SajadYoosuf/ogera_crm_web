@@ -26,7 +26,15 @@ export type EnumValue = {
   group?: string | null;
 };
 
-export type Company = { company_name: string; company_logo_url: string | null };
+export type Company = {
+  company_name: string;
+  company_logo_url: string | null;
+  company_signature_url: string | null;
+  address: string | null;
+  pan: string | null;
+  phone: string | null;
+  email: string | null;
+};
 
 export type RoleSummary = {
   id: number;
@@ -59,14 +67,16 @@ export const reorderEnum = (token: string, category: EnumCategory, orderedIds: n
 // ---- Company ----
 
 export const getCompany = (token: string) => apiCall<Company>(token, "GET", "/settings/company");
-export const updateCompany = (token: string, patch: { company_name?: string; company_logo_url?: string }) => apiCall<Company>(token, "PATCH", "/settings/company", patch);
+export const updateCompany = (
+  token: string,
+  patch: { company_name?: string; company_logo_url?: string; company_signature_url?: string; address?: string; pan?: string; phone?: string; email?: string },
+) => apiCall<Company>(token, "PATCH", "/settings/company", patch);
 
-/** POST /settings/company/logo — multipart; bypasses apiCall so the browser sets the Content-Type boundary. */
-export async function uploadLogo(token: string, file: File): Promise<Company> {
+async function _uploadImage(token: string, endpoint: string, file: File): Promise<Company> {
   const form = new FormData();
   form.append("file", file);
   try {
-    return await request<Company>("/settings/company/logo", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+    return await request<Company>(endpoint, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 401) throw new ApiError("invalid_credentials", "Your session has expired. Please sign in again.", 401);
@@ -75,6 +85,12 @@ export async function uploadLogo(token: string, file: File): Promise<Company> {
     throw error;
   }
 }
+
+/** POST /settings/company/logo — multipart; bypasses apiCall so the browser sets the Content-Type boundary. */
+export const uploadLogo = (token: string, file: File) => _uploadImage(token, "/settings/company/logo", file);
+
+/** POST /settings/company/signature — multipart upload for the authorized signature image used in PDFs. */
+export const uploadSignature = (token: string, file: File) => _uploadImage(token, "/settings/company/signature", file);
 
 // ---- Roles ----
 

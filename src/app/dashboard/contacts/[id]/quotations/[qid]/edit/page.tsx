@@ -27,7 +27,7 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#F4FBF7]">
+      <div className="flex flex-1 items-center justify-center">
         <Spinner size="lg" />
       </div>
     );
@@ -35,7 +35,7 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
 
   if (error || !quote) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F4FBF7] px-4">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
         <p className="text-sm text-[#B42323]">{error ?? "Quote not found."}</p>
         <Link href={detailPath} className="text-sm font-semibold text-[#0E4D3A] hover:underline">← Back</Link>
       </div>
@@ -44,7 +44,7 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
 
   if (quote.status !== "draft") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#F4FBF7] px-4">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
         <p className="text-sm text-[#1A1C21]">Only draft quotes can be edited.</p>
         <Link href={detailPath} className="text-sm font-semibold text-[#0E4D3A] hover:underline">← Back to quote</Link>
       </div>
@@ -52,7 +52,7 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+    <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <div className="flex items-center gap-2">

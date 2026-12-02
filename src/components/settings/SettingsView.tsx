@@ -48,7 +48,7 @@ const SECTIONS: SectionItem[] = [
   {
     key: "general",
     label: "General",
-    description: "Company name & logo",
+    description: "Company profile, logo & signature",
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -218,7 +218,7 @@ export default function SettingsView() {
   const current = currentSection.key;
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+    <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Settings</h1>

@@ -23,7 +23,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-[#F4FBF7]">
+      <div className="flex flex-1 items-center justify-center">
         <Spinner size="lg" />
       </div>
     );
@@ -31,7 +31,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
 
   if (error || !quote) {
     return (
-      <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+      <div className="flex flex-1 flex-col">
         <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
           <p className="text-sm text-[#B42323]">{error ?? "Quote not found."}</p>
           <Link href={basePath} className="text-sm font-semibold text-[#0E4D3A] hover:underline">← Back to quotations</Link>
@@ -47,7 +47,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
   // that re-renders on navigation, using pathname works.
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
+    <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <div className="flex items-center gap-2">

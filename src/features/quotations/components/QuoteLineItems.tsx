@@ -175,7 +175,7 @@ export function QuoteLineItems(props: Props) {
       <div className="overflow-x-auto rounded-xl border border-[#E5E7EA]">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="bg-[#F4FBF7] text-xs font-semibold text-[#3A3E4A]">
+            <tr className="bg-[#F7F7F9] text-xs font-semibold text-[#3A3E4A]">
               <th className="px-3 py-2 text-left">Product</th>
               <th className="px-3 py-2 text-right">Qty</th>
               <th className="px-3 py-2 text-right">Unit price</th>
@@ -196,7 +196,7 @@ export function QuoteLineItems(props: Props) {
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t border-[#E5E7EA] bg-[#F4FBF7]">
+          <tfoot className="border-t border-[#E5E7EA] bg-[#F7F7F9]">
             <tr>
               <td colSpan={3} />
               <td className="px-3 py-2 text-right text-xs font-medium text-[#3A3E4A]">Subtotal</td>
@@ -246,15 +246,15 @@ export function QuoteLineItems(props: Props) {
   return (
     <div className="space-y-3">
       <div className="overflow-x-auto rounded-xl border border-[#E5E7EA]">
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
           <thead>
-            <tr className="bg-[#F4FBF7] text-xs font-semibold text-[#3A3E4A]">
+            <tr className="bg-[#F7F7F9] text-xs font-semibold text-[#3A3E4A]">
               <th className="px-3 py-2 text-left">Product</th>
-              <th className="w-28 px-3 py-2 text-right">Qty</th>
-              <th className="w-40 px-3 py-2 text-right">Unit price</th>
-              <th className="w-40 px-3 py-2 text-right">Discount</th>
-              <th className="w-40 px-3 py-2 text-right">Line total</th>
-              <th className="w-12 px-3 py-2" />
+              <th className="w-20 px-3 py-2 text-right">Qty</th>
+              <th className="w-28 px-3 py-2 text-right">Unit price</th>
+              <th className="w-28 px-3 py-2 text-right">Discount</th>
+              <th className="w-28 px-3 py-2 text-right">Line total</th>
+              <th className="w-10 px-2 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F0F0F4]">
@@ -343,7 +343,7 @@ export function QuoteLineItems(props: Props) {
               </tr>
             )}
           </tbody>
-          <tfoot className="border-t border-[#E5E7EA] bg-[#F4FBF7]">
+          <tfoot className="border-t border-[#E5E7EA] bg-[#F7F7F9]">
             <tr>
               <td colSpan={4} className="px-3 py-2 text-right text-xs font-medium text-[#3A3E4A]">Subtotal</td>
               <td className="px-3 py-2 text-right text-sm font-semibold text-[#1A1C21]" colSpan={2}>{formatRupees(subtotal.toFixed(2))}</td>

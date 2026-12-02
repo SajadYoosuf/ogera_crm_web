@@ -249,6 +249,7 @@ export type ContactStageMoveResult = {
   stage_slug: string;
   contact_id: number;
   sale_prompt: boolean;
+  quotation_prompt: boolean;
 };
 
 /** POST /contacts/{id}/stage — move contact to a stage. Creates no sale; the caller may offer one. */

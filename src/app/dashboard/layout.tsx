@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${dmSans.className} flex h-dvh bg-[radial-gradient(circle_at_0%_0%,#E7F5EE_0%,transparent_42%),radial-gradient(circle_at_100%_100%,#E0F2FE_0%,transparent_40%),#F4F4FA]`}>
+    <div className={`${dmSans.className} flex h-dvh bg-[#F4F5F7]`}>
       <AuthGate>
         <a
           href="#main-content"

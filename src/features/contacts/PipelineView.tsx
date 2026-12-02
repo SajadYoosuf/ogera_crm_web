@@ -12,6 +12,7 @@ import { useContactActions } from "./hooks/useContactActions";
 import ContactDialogs from "./components/ContactDialogs";
 import { REASON_SLUGS, LossReasonDialog, type LossDetails } from "./components/ContactPipelineBar";
 import SalePromptModal from "./components/SalePromptModal";
+import QuotationStagePrompt from "./components/QuotationStagePrompt";
 import { ApiError } from "@/lib/api/auth";
 import {
   listPipelineStages,
@@ -111,6 +112,8 @@ export default function PipelineView() {
   const [moveError, setMoveError] = useState("");
   // FE-34: set when a move lands on Won; the modal offers to create the sale.
   const [salePrompt, setSalePrompt] = useState<{ id: number; name: string } | null>(null);
+  // US-A1-02: set when a move lands on quotation stage; the modal offers to draft a quote.
+  const [quotationPrompt, setQuotationPrompt] = useState<{ id: number; name: string } | null>(null);
   const router = useRouter();
 
   async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
@@ -121,6 +124,7 @@ export default function PipelineView() {
       const result = await setContactStage(token, contact.id, stage.id, details);
       setPendingMove(null);
       if (result.sale_prompt) setSalePrompt({ id: contact.id, name: contact.name });
+      if (result.quotation_prompt) setQuotationPrompt({ id: contact.id, name: contact.name });
       await load(tab, { silent: true });
     } catch (err) {
       setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
@@ -260,6 +264,17 @@ export default function PipelineView() {
           contactName={salePrompt.name}
           onCreate={() => router.push(`/dashboard/sales/new?contactId=${salePrompt.id}&source=pipeline`)}
           onLater={() => setSalePrompt(null)}
+        />
+      )}
+
+      {quotationPrompt && (
+        <QuotationStagePrompt
+          contactName={quotationPrompt.name}
+          onCreate={() => {
+            setQuotationPrompt(null);
+            router.push(`/dashboard/contacts/${quotationPrompt.id}/quotations/new`);
+          }}
+          onLater={() => setQuotationPrompt(null)}
         />
       )}
 
