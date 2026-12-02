@@ -51,7 +51,6 @@ export const PROFESSION_TYPES = [
 
 export type RecordedCall = { method: string; path: string; search: string; body: Record<string, unknown> | null };
 
-const API_ORIGIN = "http://localhost:8000";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization,content-type",
@@ -95,9 +94,9 @@ export const MANAGER: Viewer = { id: 2, name: "Maya Manager", email: "maya.manag
 /** Seeds the same sessionStorage keys the real login writes. */
 export async function signInAs(page: Page, viewer: Viewer = ADMIN) {
   await page.addInitScript((user) => {
-    sessionStorage.setItem("ogera_access_token", "test-token");
-    // `company` is required by AuthContext's readStorage(); without it the session is treated as signed out.
-    sessionStorage.setItem("ogera_user", JSON.stringify({ id: user.id, name: user.name, email: user.email, role: user.role, phone: null, company: { name: "Ogera" } }));
+    // AuthContext reads from localStorage (switched from sessionStorage; keep in sync with AuthContext.tsx).
+    localStorage.setItem("ogera_access_token", "test-token");
+    localStorage.setItem("ogera_user", JSON.stringify({ id: user.id, name: user.name, email: user.email, role: user.role, phone: null, company: { name: "Ogera" } }));
   }, viewer);
 }
 
@@ -133,7 +132,8 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
   // The dev-only terminal relay would just add noise to the Next dev server output.
   await page.route("**/api/dev-log", (route) => route.fulfill({ status: 204 }));
 
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
+  // Intercept all backend API calls regardless of the host the app was built with.
+  await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
 
