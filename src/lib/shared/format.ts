@@ -5,14 +5,19 @@
  * and employees pages. Centralising them makes the UI consistent everywhere.
  */
 
-/** Formats an ISO date string (YYYY-MM-DD) for Indian locale display, e.g. "5 Jan 2025". */
+/**
+ * Formats an ISO date (YYYY-MM-DD) or datetime (YYYY-MM-DDTHH:mm:ss…) for Indian locale display,
+ * e.g. "5 Jan 2025". Unparseable values show "—" rather than "Invalid Date".
+ */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
+  const date = value.includes("T") ? new Date(value) : new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(`${value}T00:00:00`));
+  }).format(date);
 }
 
 /** Formats a rupee amount with Indian grouping, e.g. "₹1,23,456.00". Null → "—". */

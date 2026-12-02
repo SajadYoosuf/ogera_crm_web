@@ -9,6 +9,7 @@
  *                        and the timeline
  *   Activity Log       — every logged activity, with New activity at the top right
  *   Follow-ups         — every scheduled task with status and priority, with New follow-up at the top right
+ *   Quotations         — the contact's quotes, with New quote (opens the quote create page)
  *
  * The Follow-ups tab is read-only, the same as the lead modal's tab. Changing a follow-up is done
  * on the Tasks page.
@@ -32,13 +33,15 @@ import ContactTimeline from "@/features/contacts/components/ContactTimeline";
 import ContactProductsSection from "@/features/contacts/components/ContactProductsSection";
 import WhatsAppButton from "@/features/leads/components/WhatsAppButton";
 import ContactSalesTab from "@/features/contacts/components/ContactSalesTab";
+import { QuotationList } from "@/features/quotations/components/QuotationList";
 
-type Tab = "details" | "activity" | "followups" | "purchases";
+type Tab = "details" | "activity" | "followups" | "quotations" | "purchases";
 
 const TAB_LABELS: Record<Tab, string> = {
   details: "Details & Timeline",
   activity: "Activity Log",
   followups: "Follow-ups",
+  quotations: "Quotations",
   purchases: "Purchases",
 };
 
@@ -283,6 +286,14 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+          {tab === "quotations" && (
+            <div className="px-6 py-5">
+              <QuotationList
+                contactId={contact.id}
+                newHref={`/dashboard/contacts/${contact.id}/quotations/new`}
+              />
             </div>
           )}
           {tab === "purchases" && (
