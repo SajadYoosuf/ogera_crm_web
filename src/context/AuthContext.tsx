@@ -102,8 +102,8 @@ const USER_KEY = "ogera_user";
 
 function readStorage(): { token: string; user: SessionUser } | null {
   try {
-    const token = sessionStorage.getItem(TOKEN_KEY);
-    const raw = sessionStorage.getItem(USER_KEY);
+    const token = localStorage.getItem(TOKEN_KEY);
+    const raw = localStorage.getItem(USER_KEY);
     if (!token || !raw) return null;
     const user = JSON.parse(raw) as SessionUser;
     // Guard against old sessions (before company was added) that lack the
@@ -120,8 +120,8 @@ function readStorage(): { token: string; user: SessionUser } | null {
 
 function writeStorage(token: string, user: SessionUser) {
   try {
-    sessionStorage.setItem(TOKEN_KEY, token);
-    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
   } catch {
     // Storage blocked (private window, restricted context) — session won't
     // survive a refresh but the current tab still works.
@@ -130,8 +130,8 @@ function writeStorage(token: string, user: SessionUser) {
 
 function clearStorage() {
   try {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(USER_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
   } catch {
     // ignore
   }
