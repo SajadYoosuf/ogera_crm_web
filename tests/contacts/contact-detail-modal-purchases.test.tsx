@@ -38,11 +38,10 @@ const mockGetContactSales = vi.mocked(getContactSales);
 function makeContact(overrides: Partial<Contact> = {}): Contact {
   return {
     id: 7, kind: "consumer", name: "Asha", phone: "+919000000007",
-    district: "Malappuram", address: null, branch: "Malappuram",
-    source: null, stage: null, assignedTo: null, createdBy: null,
-    createdByBranch: null, createdAt: "2026-10-01T09:00:00",
-    partnerType: null, leadId: null, salePending: false,
-    productsCount: 0, productsTotal: "0.00",
+    district: "Malappuram", address: undefined, branch: "Malappuram",
+    source: undefined, stage: undefined, assignedTo: undefined, createdBy: undefined,
+    createdByBranch: undefined, createdAt: "2026-10-01T09:00:00",
+    partnerType: undefined, leadId: null,
     ...overrides,
   };
 }
