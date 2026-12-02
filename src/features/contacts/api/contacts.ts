@@ -374,3 +374,22 @@ export type ContactTimelineItem = {
 /** GET /contacts/{id}/timeline — history of the contact, newest first (the record_logs table). */
 export const getContactTimeline = (accessToken: string, id: number) =>
   authed<ContactTimelineItem[]>("GET", `/contacts/${id}/timeline`, accessToken);
+
+// ── Contact sales history ─────────────────────────────────────────────────────
+
+import type { SaleListItem } from "@/features/sales/types";
+
+export type ContactSalesSummary = {
+  total_count: number;
+  lifetime_value: string;
+  outstanding_balance: string;
+};
+
+export type ContactSalesResponse = {
+  summary: ContactSalesSummary;
+  items: SaleListItem[];
+};
+
+/** GET /contacts/{id}/sales — up to 50 sales for a contact, newest first. */
+export const getContactSales = (accessToken: string, contactId: number) =>
+  authed<ContactSalesResponse>("GET", `/contacts/${contactId}/sales`, accessToken);

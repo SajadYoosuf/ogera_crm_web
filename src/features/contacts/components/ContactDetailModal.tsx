@@ -31,13 +31,15 @@ import ContactPipelineBar from "@/features/contacts/components/ContactPipelineBa
 import ContactTimeline from "@/features/contacts/components/ContactTimeline";
 import ContactProductsSection from "@/features/contacts/components/ContactProductsSection";
 import WhatsAppButton from "@/features/leads/components/WhatsAppButton";
+import ContactSalesTab from "@/features/contacts/components/ContactSalesTab";
 
-type Tab = "details" | "activity" | "followups";
+type Tab = "details" | "activity" | "followups" | "purchases";
 
 const TAB_LABELS: Record<Tab, string> = {
   details: "Details & Timeline",
   activity: "Activity Log",
   followups: "Follow-ups",
+  purchases: "Purchases",
 };
 
 type Props = {
@@ -75,6 +77,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
   const dialogRef = useDialog<HTMLElement>(onClose);
   const [tab, setTab] = useState<Tab>(initialTab ?? "details");
+  const [purchasesCount, setPurchasesCount] = useState<number | null>(null);
 
   const [logs, setLogs] = useState<Interaction[]>([]);
   const [tasks, setTasks] = useState<Interaction[]>([]);
@@ -207,7 +210,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
               className={`mr-6 shrink-0 border-b-2 py-3 text-sm font-semibold transition-colors ${
                 tab === t ? "border-[#0E4D3A] text-[#0E4D3A]" : "border-transparent text-[#6B7080] hover:text-[#3A3E4A]"
               }`}>
-              {TAB_LABELS[t]}
+              {t === "purchases" && purchasesCount !== null ? `Purchases · ${purchasesCount}` : TAB_LABELS[t]}
             </button>
           ))}
         </div>
@@ -280,6 +283,15 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+          {tab === "purchases" && (
+            <div className="px-6 py-5">
+              <ContactSalesTab
+                contactId={contact.id}
+                active={tab === "purchases"}
+                onCountLoaded={setPurchasesCount}
+              />
             </div>
           )}
         </div>
