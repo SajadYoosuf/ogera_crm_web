@@ -14,6 +14,7 @@ import {
   ActivityCard, CallsByDayCard, LossReasonsCard, OutcomeCard, PipelineCard, RecentCard, SourcesCard,
   StatusCard, TeamSection, TrendCard, WhatsAppCard, WhatsAppSetupCard,
 } from "./Sections";
+import TicketStatsWidget from "@/features/tickets/components/TicketStatsWidget";
 
 export type ViewProps = {
   data: DashboardSummary;
@@ -39,8 +40,9 @@ const conversionHint = (data: DashboardSummary) =>
 
 function Queue({ title, showAssignee, ...props }: ViewProps & { title: string; showAssignee: boolean }) {
   const { followups } = props.data;
+  const tone = followups.overdue > 0 ? "urgent" : "action";
   return (
-    <Card id="queue" title={title} hint="Lead and contact follow-ups, oldest first" action={{ label: "Open tasks", href: "/dashboard/tasks" }}>
+    <Card id="queue" title={title} hint="Lead and contact follow-ups, oldest first" action={{ label: "Open tasks", href: "/dashboard/tasks" }} tone={tone}>
       <FollowupQueue items={followups.queue} total={followups.due_total} showAssignee={showAssignee} canComplete={props.canComplete} onLog={props.onLog} onComplete={props.onComplete} />
     </Card>
   );
@@ -48,7 +50,7 @@ function Queue({ title, showAssignee, ...props }: ViewProps & { title: string; s
 
 function Uncontacted({ data, onLog }: ViewProps) {
   return (
-    <Card id="uncontacted" title="Not contacted yet" hint="Open leads with no logged activity, oldest first">
+    <Card id="uncontacted" title="Not contacted yet" hint="Open leads with no logged activity, oldest first" tone={data.leads.uncontacted > 0 ? "action" : undefined}>
       <LeadList
         label="Leads not contacted yet" empty="Every open lead has been contacted."
         items={data.leads.uncontacted_items} total={data.leads.uncontacted} onLog={onLog}
@@ -73,7 +75,7 @@ function NewlyAssigned({ data, onLog }: ViewProps) {
 function NeedsAction({ data, onLog }: ViewProps) {
   const { needs_action: total, needs_action_items: items } = data.contacts;
   return (
-    <Card id="needs-action" title="Contacts needing action" hint="No stage, or no activity for 7 days" action={{ label: "Open contacts", href: "/dashboard/contacts" }}>
+    <Card id="needs-action" title="Contacts needing action" hint="No stage, or no activity for 7 days" action={{ label: "Open contacts", href: "/dashboard/contacts" }} tone={total > 0 ? "action" : undefined}>
       {items.length === 0 ? <Empty>Every contact has a stage and recent activity.</Empty> : (
         <ul aria-label="Contacts needing action">
           {items.map((contact) => (
@@ -113,19 +115,20 @@ export function HeadView(props: ViewProps) {
         <Queue {...props} title="Follow-ups needing attention" showAssignee />
         <div className="flex min-w-0 flex-col gap-4">
           {unassigned && (
-            <Card id="unassigned" title="Unassigned leads" hint="Open the lead to assign it">
+            <Card id="unassigned" title="Unassigned leads" hint="Open the lead to assign it" tone={unassigned.count > 0 ? "action" : undefined}>
               <LeadList label="Unassigned leads" empty="Every open lead is assigned." items={unassigned.items} total={unassigned.count}
                 detail={(lead) => `${lead.source_name ?? "Unknown source"} · added ${agoText(lead.created_at)}`} />
             </Card>
           )}
           {waiting && waiting.count > 0 && (
-            <Card title="Qualified, still with a telecaller" hint={`${waiting.count} ready to hand to sales`}>
+            <Card title="Qualified, still with a telecaller" hint={`${waiting.count} ready to hand to sales`} tone="action">
               <LeadList label="Qualified leads with a telecaller" empty="" items={waiting.items} total={waiting.count}
                 detail={(lead) => `With ${lead.assigned_to_name ?? "an employee"}`} />
             </Card>
           )}
         </div>
       </div>
+      <TicketStatsWidget />
       <div className={two}><TrendCard data={data} /><StatusCard data={data} /></div>
       <div className={two}><SourcesCard data={data} /><WhatsAppCard data={data} /></div>
       <TeamSection team={data.team ?? []} onPick={props.onPickEmployee} />

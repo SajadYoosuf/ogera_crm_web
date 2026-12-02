@@ -111,6 +111,17 @@ const menuItems: MenuItem[] = [
     ),
   },
   {
+    id: "tickets",
+    label: "Support",
+    href: "/dashboard/tickets",
+    category: "MAIN",
+    icon: (
+      <>
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      </>
+    ),
+  },
+  {
     id: "whatsapp-inbox",
     label: "WhatsApp",
     href: "/dashboard/whatsapp-inbox",
@@ -143,8 +154,8 @@ const menuItems: MenuItem[] = [
 ];
 
 const categories = [
-  { key: "MAIN" as const, label: "Workspace" },
-  { key: "ADMIN" as const, label: "Admin" },
+  { key: "MAIN" as const },
+  { key: "ADMIN" as const },
 ];
 
 const SIDEBAR_STORAGE_KEY = "ogera-sidebar-collapsed";
@@ -319,15 +330,16 @@ export default function DashboardSidebar() {
         </div>
 
         {/* Menu */}
-        <nav aria-label="Primary" className={`flex-1 space-y-[22px] overflow-y-auto overflow-x-hidden px-3.5 pt-[22px] pb-4 ${collapsed ? "lg:px-2" : ""}`}>
-          {categories.map((cat) => {
+        <nav aria-label="Primary" className={`flex-1 overflow-y-auto overflow-x-hidden px-3.5 pt-4 pb-4 ${collapsed ? "lg:px-2" : ""}`}>
+          {categories.map((cat, index) => {
             const items = visibleMenuItems.filter((item) => item.category === cat.key);
             if (items.length === 0) return null;
             return (
-              <div key={cat.key} className="space-y-1">
-                <div className={`px-2 pb-1.5 text-xs text-[#6B7080] ${collapsed ? "lg:hidden" : ""}`}>{cat.label}</div>
-                {collapsed && <div className="hidden lg:block h-px bg-gray-200 mx-2 mb-2" aria-hidden="true" />}
-                {items.map(renderLink)}
+              <div key={cat.key}>
+                {index > 0 && <div className="my-3 h-px bg-[#E7E7EA] mx-1" aria-hidden="true" />}
+                <div className="space-y-1">
+                  {items.map(renderLink)}
+                </div>
               </div>
             );
           })}
@@ -337,7 +349,7 @@ export default function DashboardSidebar() {
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden lg:flex absolute top-[13px] -right-[19px] z-10 items-center justify-center w-[38px] h-[38px] rounded-full bg-white border border-gray-200 text-gray-500 shadow-sm hover:text-[#0E4D3A] hover:border-blue-200 transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+          className="hidden lg:flex absolute top-[13px] -right-[19px] z-10 items-center justify-center w-[38px] h-[38px] rounded-full bg-white border border-gray-200 text-gray-500 shadow-sm hover:text-[#0E4D3A] hover:border-[#9ED8B8] transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
