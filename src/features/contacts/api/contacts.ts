@@ -216,11 +216,31 @@ export type PipelineStageItem = {
   contact_type: string;
 };
 
-/** GET /pipeline/stages?contact_type=consumer|partner|dealer — ordered board columns. */
-export async function listPipelineStages(accessToken: string, contactType: string): Promise<PipelineStageItem[]> {
-  return request<PipelineStageItem[]>(`/pipeline/stages?contact_type=${contactType}`, {
+/**
+ * In-memory cache of the stage lists, keyed by token and contact type. The list rarely changes and
+ * is read on every contact modal open and every stage move, so one request per session is enough.
+ * A failed request is removed from the cache so the next call retries.
+ */
+const pipelineStageCache = new Map<string, Promise<PipelineStageItem[]>>();
+
+/** GET /pipeline/stages?contact_type=consumer|partner|dealer — ordered board columns (cached). */
+export function listPipelineStages(accessToken: string, contactType: string): Promise<PipelineStageItem[]> {
+  const key = `${accessToken}|${contactType}`;
+  const cached = pipelineStageCache.get(key);
+  if (cached) return cached;
+  const pending = request<PipelineStageItem[]>(`/pipeline/stages?contact_type=${contactType}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
+  }).catch((error: unknown) => {
+    pipelineStageCache.delete(key);
+    throw error;
   });
+  pipelineStageCache.set(key, pending);
+  return pending;
+}
+
+/** Drop cached stage lists. Call after the pipeline stages are changed in Settings. */
+export function clearPipelineStageCache(): void {
+  pipelineStageCache.clear();
 }
 
 /** GET /contacts/stage — alias: returns current stage for a contact (from /contacts list lead_stage). */

@@ -49,12 +49,11 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   const router = useRouter();
   const [error, setError] = useState("");
   const [reasonStage, setReasonStage] = useState<PipelineStageItem | null>(null);
-  /** Bumped after a stage change to reload the stage list and the current stage. */
-  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
+    // The stage list is cached (listPipelineStages), so only the contact's own stage is fetched here.
     Promise.all([listPipelineStages(token, contact.kind), getContactStage(token, contact.id)])
       .then(([list, stage]) => {
         if (cancelled) return;
@@ -69,7 +68,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [token, contact.id, contact.kind, reloadKey]);
+  }, [token, contact.id, contact.kind]);
 
   async function move(stage: PipelineStageItem, details?: LossDetails) {
     if (!token) return;
@@ -78,11 +77,18 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
     try {
       const result = await setContactStage(token, contact.id, stage.id, details);
       setReasonStage(null);
+      // The move succeeded, so show the new stage without another GET /contacts/{id}/stage.
+      setCurrent({
+        stage_id: stage.id,
+        stage_slug: stage.slug,
+        stage_name: stage.label,
+        contact_type: contact.kind,
+        changed_at: null,
+      });
       // FE-34: a move to Won offers to create the sale.
       if (result.sale_prompt) setSalePrompt(true);
       // US-A1-02: a move to quotation stage offers to create a quote.
       if (result.quotation_prompt) setQuotationPrompt(true);
-      setReloadKey((key) => key + 1);
       onMoved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");

@@ -86,8 +86,10 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   const [tasks, setTasks] = useState<Interaction[]>([]);
   const [listsLoading, setListsLoading] = useState(true);
   const [listsError, setListsError] = useState("");
-  /** Bumped after any activity, follow-up or stage change, so the lists and the timeline reload. */
+  /** Bumped after an activity, follow-up or product change, so the lists and the products reload. */
   const [refreshKey, setRefreshKey] = useState(0);
+  /** Bumped after a stage move. Only the timeline reloads: a stage move changes no activity, follow-up or product. */
+  const [timelineKey, setTimelineKey] = useState(0);
 
   const [showLogModal, setShowLogModal] = useState(false);
   const [showFollowupModal, setShowFollowupModal] = useState(false);
@@ -95,14 +97,12 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    Promise.all([
-      listContactInteractions(token, contact.id, "log"),
-      listContactInteractions(token, contact.id, "task"),
-    ])
-      .then(([activity, followups]) => {
+    // One request for both lists; the kind field splits them (was two requests).
+    listContactInteractions(token, contact.id)
+      .then((all) => {
         if (cancelled) return;
-        setLogs(activity);
-        setTasks(followups);
+        setLogs(all.filter((ia) => ia.kind === "log"));
+        setTasks(all.filter((ia) => ia.kind === "task"));
         setListsError("");
       })
       .catch((err) => {
@@ -114,7 +114,12 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
     return () => { cancelled = true; };
   }, [contact.id, token, refreshKey]);
 
-  const refreshAll = useCallback(() => setRefreshKey((key) => key + 1), []);
+  // Activity and product changes also write timeline entries, so they reload the timeline too.
+  const refreshAll = useCallback(() => {
+    setRefreshKey((key) => key + 1);
+    setTimelineKey((key) => key + 1);
+  }, []);
+  const refreshTimeline = useCallback(() => setTimelineKey((key) => key + 1), []);
 
   async function removeActivity(ia: Interaction) {
     if (!token) return;
@@ -203,7 +208,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
 
         {/* Pipeline bar */}
         <div className="shrink-0 border-b border-[#EFEFF2] px-6 py-3">
-          <ContactPipelineBar contact={contact} canMove={canEdit} onMoved={refreshAll} />
+          <ContactPipelineBar contact={contact} canMove={canEdit} onMoved={refreshTimeline} />
         </div>
 
         {/* Tab bar */}
@@ -236,7 +241,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
 
               <section className="min-w-0">
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Timeline</h3>
-                <ContactTimeline contactId={contact.id} refreshKey={refreshKey} />
+                <ContactTimeline contactId={contact.id} refreshKey={timelineKey} />
               </section>
             </div>
           )}

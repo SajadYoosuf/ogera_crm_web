@@ -4,6 +4,7 @@
  */
 
 import { apiCall } from "@/lib/api/auth";
+import { clearPipelineStageCache } from "@/features/contacts/api/contacts";
 
 export type PipelineContactType = "consumer" | "partner" | "dealer";
 
@@ -27,27 +28,34 @@ export const listAllPipelineStages = (
   return apiCall<PipelineStageAdmin[]>(token, "GET", `/pipeline/stages/all${qs}`);
 };
 
+/** Runs a stage change, then drops the contact-side stage cache so the pipeline picks up the new list. */
+async function changeStages<T>(change: () => Promise<T>): Promise<T> {
+  const result = await change();
+  clearPipelineStageCache();
+  return result;
+}
+
 export const createPipelineStage = (
   token: string,
   name: string,
   contact_type: PipelineContactType,
   description?: string,
 ): Promise<PipelineStageAdmin> =>
-  apiCall<PipelineStageAdmin>(token, "POST", "/pipeline/stages", { name, contact_type, description });
+  changeStages(() => apiCall<PipelineStageAdmin>(token, "POST", "/pipeline/stages", { name, contact_type, description }));
 
 export const updatePipelineStage = (
   token: string,
   id: number,
   patch: { name?: string; description?: string; order?: number; is_active?: boolean },
 ): Promise<PipelineStageAdmin> =>
-  apiCall<PipelineStageAdmin>(token, "PATCH", `/pipeline/stages/${id}`, patch);
+  changeStages(() => apiCall<PipelineStageAdmin>(token, "PATCH", `/pipeline/stages/${id}`, patch));
 
 export const deletePipelineStage = (token: string, id: number): Promise<PipelineStageAdmin> =>
-  apiCall<PipelineStageAdmin>(token, "DELETE", `/pipeline/stages/${id}`);
+  changeStages(() => apiCall<PipelineStageAdmin>(token, "DELETE", `/pipeline/stages/${id}`));
 
 export const reorderPipelineStages = (
   token: string,
   contact_type: PipelineContactType,
   ordered_ids: number[],
 ): Promise<PipelineStageAdmin[]> =>
-  apiCall<PipelineStageAdmin[]>(token, "POST", "/pipeline/stages/reorder", { contact_type, ordered_ids });
+  changeStages(() => apiCall<PipelineStageAdmin[]>(token, "POST", "/pipeline/stages/reorder", { contact_type, ordered_ids }));
