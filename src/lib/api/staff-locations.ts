@@ -16,7 +16,7 @@ export type LiveStaff = {
 export type RoutePoint = { latitude: number; longitude: number; recordedAt: string; state: string };
 
 export type TimelineEvent = {
-  type: "contact_added" | "field_visit" | "activity";
+  type: "contact_added" | "lead_added" | "field_visit" | "activity";
   timestamp: string;
   label: string;
   lat: number | null;
