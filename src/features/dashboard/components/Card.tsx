@@ -1,12 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function Card({ id, title, hint, action, children }: {
-  id?: string; title: string; hint?: string; action?: { label: string; href: string }; children: ReactNode;
+export function Card({ id, title, hint, action, tone, children }: {
+  id?: string; title: string; hint?: string; action?: { label: string; href: string };
+  /** "urgent" = red left-border accent (overdue, needs immediate action); "action" = green left-border accent (queue, uncontacted). */
+  tone?: "action" | "urgent";
+  children: ReactNode;
 }) {
   const headingId = `${id ?? title.replace(/\W+/g, "-").toLowerCase()}-title`;
+  const toneClass =
+    tone === "urgent" ? "border-l-[3px] border-l-[#B42323]" :
+    tone === "action"  ? "border-l-[3px] border-l-[#0E7A4F]" : "";
   return (
-    <section id={id} aria-labelledby={headingId} className="flex min-w-0 scroll-mt-24 flex-col rounded-[14px] border border-[#E7E7EA] bg-white p-4">
+    <section id={id} aria-labelledby={headingId} className={`flex min-w-0 scroll-mt-24 flex-col rounded-[14px] border border-[#E7E7EA] bg-white p-4 ${toneClass}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={headingId} className="text-[14.5px] font-bold text-[#1A1C21]">{title}</h2>
@@ -44,6 +50,18 @@ export function Tiles({ items, label }: { items: Tile[]; label: string }) {
       {items.map((tile) => {
         const alert = Number(tile.value) > 0 || typeof tile.value === "string";
         const colour = alert && tile.tone === "danger" ? "text-[#B42323]" : alert && tile.tone === "warning" ? "text-[#9A5B00]" : "text-[#1A1C21]";
+
+        // Tint the tile border + background when the value is non-zero and tone is set.
+        const tileBorder = alert && tile.tone === "danger" ? "border-[#F5C0C0]"
+          : alert && tile.tone === "warning" ? "border-[#F0CF7A]"
+          : "border-[#E7E7EA]";
+        const tileBg = alert && tile.tone === "danger" ? "bg-[#FEF4F4]"
+          : alert && tile.tone === "warning" ? "bg-[#FFFBEF]"
+          : "bg-white";
+        const tileHover = alert && tile.tone === "danger" ? "hover:border-[#E09999]"
+          : alert && tile.tone === "warning" ? "hover:border-[#D4A820]"
+          : "hover:border-[#9ED8B8]";
+
         const body = (
           <>
             <span className="block text-xs font-medium text-[#6B7080]">{tile.label}</span>
@@ -51,8 +69,8 @@ export function Tiles({ items, label }: { items: Tile[]; label: string }) {
             {tile.hint && <span className="mt-0.5 block text-[11.5px] text-[#6B7080]">{tile.hint}</span>}
           </>
         );
-        const box = "block h-full rounded-[14px] border border-[#E7E7EA] bg-white p-3 sm:p-4";
-        const link = `${box} transition-colors hover:border-[#9ED8B8]`;
+        const box = `block h-full rounded-[14px] border p-3 sm:p-4 ${tileBorder} ${tileBg}`;
+        const link = `${box} transition-colors ${tileHover}`;
         return (
           <li key={tile.label} className="min-w-0">
             {!tile.href ? <div className={box}>{body}</div>
