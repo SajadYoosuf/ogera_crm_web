@@ -92,11 +92,21 @@ function getMonthMeta(dateStr: string) {
 
 // ── reverse geocoding ────────────────────────────────────────────────────────
 
+// Coordinates rounded to ~11 m: GPS jitter on a standing phone does not trigger a new lookup.
+const coordKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
+
+// A resolved label for one coordinate. `text` is null when the lookup failed.
+type Address = { key: string; text: string | null };
+
 const geocodeCache = new Map<string, string>();
 let lastGeocodeFetch = 0;
 
-async function reverseGeocode(lat: number, lng: number): Promise<string> {
-  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+/**
+ * Returns a street-level label ("Road, Area, Town"), or null when the lookup failed.
+ * Failures are not cached, so they can be retried later.
+ */
+async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  const key = coordKey(lat, lng);
   if (geocodeCache.has(key)) return geocodeCache.get(key)!;
 
   const wait = Math.max(0, 1100 - (Date.now() - lastGeocodeFetch));
@@ -104,24 +114,27 @@ async function reverseGeocode(lat: number, lng: number): Promise<string> {
   lastGeocodeFetch = Date.now();
 
   try {
+    // zoom=18 resolves to the nearest road/building rather than the whole village.
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=16`,
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`,
       { headers: { "Accept-Language": "en" } },
     );
-    if (!res.ok) return "";
+    if (!res.ok) return null;
     const data = await res.json() as { address?: Record<string, string>; display_name?: string };
     const addr = data.address ?? {};
-    const parts = [
-      addr.neighbourhood || addr.suburb || addr.village || addr.road,
-      addr.city || addr.town || addr.county,
-    ].filter(Boolean);
+    // Street first: the road is what distinguishes two pings in the same village.
+    const street = addr.road || addr.pedestrian || addr.path;
+    const area = addr.neighbourhood || addr.suburb || addr.village || addr.hamlet || addr.locality;
+    const town = addr.city || addr.town || addr.municipality || addr.county;
+    const parts = [street, area, town].filter((part): part is string => Boolean(part));
+    const unique = parts.filter((part, index) => parts.indexOf(part) === index);
     const result =
-      parts.join(", ") ||
-      (data.display_name ?? "").split(",").slice(0, 2).join(", ").trim();
+      unique.join(", ") ||
+      (data.display_name ?? "").split(",").slice(0, 3).join(",").trim();
     geocodeCache.set(key, result);
     return result;
   } catch {
-    return "";
+    return null;
   }
 }
 
@@ -316,9 +329,10 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   const [loading, setLoading] = useState(true);
   const [timelineLoading, setTimelineLoading] = useState(initialUserId !== null);
   const [error, setError] = useState<string | null>(null);
-  const [staffAddresses, setStaffAddresses] = useState<Record<number, string>>({});
-  const [routeAddresses, setRouteAddresses] = useState<Record<string, string>>({});
-  const geocodedIds = useRef<Set<number>>(new Set());
+  const [staffAddresses, setStaffAddresses] = useState<Record<number, Address>>({});
+  const [routeAddresses, setRouteAddresses] = useState<Record<string, Address>>({});
+  // Last coordinate key geocoded per staff member; a new key means they moved.
+  const geocodedKeys = useRef<Map<number, string>>(new Map());
   const routeGeocodedKeys = useRef<Set<string>>(new Set());
   const geocodeQueue = useRef<Promise<void>>(Promise.resolve());
 
@@ -341,12 +355,15 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   useEffect(() => {
     for (const member of staff) {
       if (member.latitude === null || member.longitude === null) continue;
-      if (geocodedIds.current.has(member.userId)) continue;
-      geocodedIds.current.add(member.userId);
       const { latitude, longitude, userId } = member;
+      const key = coordKey(latitude, longitude);
+      if (geocodedKeys.current.get(userId) === key) continue;
+      geocodedKeys.current.set(userId, key);
       geocodeQueue.current = geocodeQueue.current.then(async () => {
-        const addr = await reverseGeocode(latitude, longitude);
-        setStaffAddresses((prev) => ({ ...prev, [userId]: addr }));
+        const text = await reverseGeocode(latitude, longitude);
+        // A failed lookup is forgotten so the next poll retries it.
+        if (text === null && geocodedKeys.current.get(userId) === key) geocodedKeys.current.delete(userId);
+        setStaffAddresses((prev) => ({ ...prev, [userId]: { key, text } }));
       });
     }
   }, [staff]);
@@ -387,16 +404,29 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   useEffect(() => {
     if (!shownTimeline) return;
     for (const point of shownTimeline.route) {
-      const key = `${point.latitude.toFixed(3)},${point.longitude.toFixed(3)}`;
+      const key = coordKey(point.latitude, point.longitude);
       if (routeGeocodedKeys.current.has(key)) continue;
       routeGeocodedKeys.current.add(key);
       const { latitude, longitude } = point;
       geocodeQueue.current = geocodeQueue.current.then(async () => {
-        const addr = await reverseGeocode(latitude, longitude);
-        setRouteAddresses((prev) => ({ ...prev, [key]: addr }));
+        const text = await reverseGeocode(latitude, longitude);
+        // A failed lookup is forgotten so reopening the day retries it.
+        if (text === null) routeGeocodedKeys.current.delete(key);
+        setRouteAddresses((prev) => ({ ...prev, [key]: { key, text } }));
       });
     }
   }, [shownTimeline]);
+
+  // The address shown for a staff member, only while it still matches their current position.
+  const staffAddress = (member: LiveStaff): Address | undefined => {
+    const entry = staffAddresses[member.userId];
+    if (!entry || member.latitude === null || member.longitude === null) return undefined;
+    return entry.key === coordKey(member.latitude, member.longitude) ? entry : undefined;
+  };
+
+  // Text for an address entry; "Locating…" while a lookup is pending, a note when it failed.
+  const addressLabel = (entry: Address | undefined) =>
+    entry === undefined ? "Locating…" : entry.text ?? "Address unavailable";
 
   const routePoints = useMemo(
     () =>
@@ -452,7 +482,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
       <MissingLocationAlert staff={missing} onSelect={selectUser} />
 
-      <section className="grid min-h-[620px] overflow-hidden rounded-[18px] border border-[#E5E7EA] bg-white lg:grid-cols-[280px_minmax(0,1fr)]">
+      <section className="grid min-h-[620px] overflow-hidden rounded-[18px] lg:h-[680px] border border-[#E5E7EA] bg-white lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* ── Sidebar ── */}
         <aside className="order-2 overflow-y-auto border-t border-[#EFEFF2] lg:order-1 lg:flex lg:flex-col lg:overflow-hidden lg:border-r lg:border-t-0">
 
@@ -476,7 +506,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
               {staff.map((member) => {
                 const style = memberStyle(member);
                 const active = member.userId === selectedId;
-                const address = staffAddresses[member.userId];
+                const address = staffAddress(member);
                 return (
                   <button
                     key={member.userId}
@@ -501,15 +531,13 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                       >
                         {statusLine(member)}
                       </span>
-                      {address ? (
-                        <span className="mt-0.5 block truncate text-[10.5px] text-[#9CA3AF]">
-                          {address}
+                      {member.latitude !== null && (
+                        <span
+                          className={`mt-0.5 block truncate text-[10.5px] ${address?.text ? "text-[#9CA3AF]" : "text-[#C4C9D4]"}`}
+                        >
+                          {addressLabel(address)}
                         </span>
-                      ) : member.latitude !== null ? (
-                        <span className="mt-0.5 block text-[10.5px] text-[#C4C9D4]">
-                          Locating…
-                        </span>
-                      ) : null}
+                      )}
                     </span>
                   </button>
                 );
@@ -532,7 +560,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
           {/* Selected staff day panel */}
           {selected && (
-            <div className="border-t border-[#EFEFF2] px-4 py-4 lg:flex-1 lg:overflow-y-auto">
+            <div className="border-t border-[#EFEFF2] px-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto overscroll-contain">
               <h3 className="mb-3 text-[13.5px] font-bold text-[#1A1C21]">{selected.name}</h3>
 
               <DateNav
@@ -579,7 +607,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
                     // Location ping
                     const point = item.data;
-                    const key = `${point.latitude.toFixed(3)},${point.longitude.toFixed(3)}`;
+                    const key = coordKey(point.latitude, point.longitude);
                     const address = routeAddresses[key];
                     const stateStyle = STATE_STYLE[point.state as StaffState] ?? STATE_STYLE.idle;
                     return (
@@ -593,10 +621,10 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                             <span className="block font-semibold text-[#1A1C21]">
                               {formatTime(point.recordedAt)} · {stateStyle.label}
                             </span>
-                            {address ? (
-                              <span className="block truncate text-[#6B7080]">{address}</span>
+                            {address?.text ? (
+                              <span className="block truncate text-[#6B7080]">{address.text}</span>
                             ) : (
-                              <span className="block text-[10.5px] text-[#C4C9D4]">Locating…</span>
+                              <span className="block text-[10.5px] text-[#C4C9D4]">{addressLabel(address)}</span>
                             )}
                           </span>
                         </div>
@@ -627,7 +655,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
               .filter((m) => m.latitude !== null && m.longitude !== null)
               .map((member) => {
                 const style = memberStyle(member);
-                const address = staffAddresses[member.userId];
+                const address = staffAddress(member);
                 return (
                   <CircleMarker
                     key={member.userId}
@@ -649,8 +677,8 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                         <div className="text-[#6B7080]">
                           {statusLine(member)}
                         </div>
-                        {address && (
-                          <div className="mt-1 text-[11px] text-[#9CA3AF]">{address}</div>
+                        {member.latitude !== null && (
+                          <div className="mt-1 text-[11px] text-[#9CA3AF]">{addressLabel(address)}</div>
                         )}
                       </div>
                     </Popup>
