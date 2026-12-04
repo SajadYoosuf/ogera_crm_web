@@ -71,13 +71,8 @@ function formatDate(value: string): string {
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(date);
 }
 
-/** Reads the login token saved when the user signed in. Returns "" when it is missing. */
-function readToken(): string {
-  return sessionStorage.getItem("ogera_access_token") || "";
-}
-
 export default function ExpensesPage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { token, user, isLoading: authLoading } = useAuth();
   const router = useRouter();
 
   // Route guard: staff employees cannot reach this page.
@@ -115,7 +110,7 @@ export default function ExpensesPage() {
   // Fetch one page whenever a filter, the page number or the reload counter changes.
   // A request number guards against an old, slower response overwriting a newer one.
   const load = useCallback(() => {
-    const token = readToken();
+    if (authLoading) return;
     if (!token) {
       setLoadError("Sign in to see expense claims.");
       setIsLoading(false);
@@ -146,7 +141,7 @@ export default function ExpensesPage() {
       .finally(() => {
         if (requestId === latestRequest.current) setIsLoading(false);
       });
-  }, [statusFilter, employeeId, dateFrom, dateTo, page]);
+  }, [token, authLoading, statusFilter, employeeId, dateFrom, dateTo, page]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => load(), 0);
@@ -155,12 +150,11 @@ export default function ExpensesPage() {
 
   // The employee dropdown is filled once. The team is small, so all employees fit in one list.
   useEffect(() => {
-    const token = readToken();
     if (!token) return;
     listAllEmployees(token)
       .then((result) => setEmployees(result.employees))
       .catch(() => setEmployees([]));
-  }, []);
+  }, [token]);
 
   // Escape closes the reject modal, unless a reject request is already running.
   useEffect(() => {
@@ -174,10 +168,14 @@ export default function ExpensesPage() {
 
   /** Approve saves the decision right away. The row is refreshed, and no notification is sent. */
   async function handleApprove(expense: Expense) {
+    if (!token) {
+      setActionError("Sign in again to approve this claim.");
+      return;
+    }
     setActingId(expense.id);
     setActionError(null);
     try {
-      await approveExpense(readToken(), expense.id);
+      await approveExpense(token, expense.id);
       setReloadKey((key) => key + 1);
     } catch (caught: unknown) {
       setActionError(caught instanceof ApiError ? caught.message : "Could not approve this claim. Please try again.");
@@ -200,10 +198,14 @@ export default function ExpensesPage() {
       setRejectError("Write a reason so the employee knows what to fix.");
       return;
     }
+    if (!token) {
+      setRejectError("Sign in again to reject this claim.");
+      return;
+    }
     setIsRejecting(true);
     setRejectError(null);
     try {
-      await rejectExpense(readToken(), rejectTarget.id, note);
+      await rejectExpense(token, rejectTarget.id, note);
       setRejectTarget(null);
       setReloadKey((key) => key + 1);
     } catch (caught: unknown) {
