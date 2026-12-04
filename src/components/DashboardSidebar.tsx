@@ -23,7 +23,7 @@ interface MenuItem {
 }
 
 /** Menu entries only admin and manager see. Everything else is open to every signed-in person; the server checks each action. */
-const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expenses"]);
+const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expenses", "performance"]);
 
 /** Menu entries only non-head (staff) roles see. */
 const STAFF_ONLY_MENU = new Set(["my-expenses"]);
@@ -173,6 +173,18 @@ const menuItems: MenuItem[] = [
     category: "ADMIN",
     icon: (
       <path d="M12 2v20M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6" />
+    ),
+  },
+  {
+    id: "performance",
+    label: "Performance",
+    href: "/dashboard/performance",
+    category: "ADMIN",
+    icon: (
+      <>
+        <path d="M2 12l4-4 3 2.5 3-5L15 8" />
+        <path d="M2 20h16" />
+      </>
     ),
   },
   {
