@@ -3,8 +3,10 @@
 ## What changed
 
 **New files:**
-- `src/features/expenses/api/expenses.ts` — API client for expense claims (list, approve, reject). Moved from `src/lib/api/expenses.ts` (which existed in commit `b596c3e` but was not in the current branch) to the feature-folder pattern.
+- `src/features/expenses/api/expenses.ts` — API client for expense claims (list, create, approve, reject). Moved from `src/lib/api/expenses.ts` (which existed in commit `b596c3e` but was not in the current branch) to the feature-folder pattern. Added `createExpense` / `ExpenseCreateBody`.
 - `src/app/dashboard/expenses/page.tsx` — Manager/admin expense review page: status tabs (All / Pending / Approved / Rejected), employee dropdown, date range filter, paginated table, one-click approve, reject modal with required note.
+- `src/app/dashboard/my-expenses/page.tsx` — Employee view of their own claims: card list (phone-friendly), status filter tabs, rejection note shown in rose box, approved cards show reviewer name. Redirects head-office roles to `/dashboard/expenses`.
+- `src/features/expenses/components/NewExpenseModal.tsx` — Employee modal to submit a new claim: title (500 max), category dropdown, ₹ amount, inline error, loading spinner, Escape / backdrop close.
 - `tests/components/expenses-page.test.tsx` — 7 component tests covering row rendering, filter API calls, approve flow, blank-note rejection guard, and empty state.
 
 **Modified files:**
@@ -23,8 +25,5 @@
 
 ## Known issues / not done yet
 
-- **Tasks 6 & 7 (employee side) are blocked on backend changes:**
-  - `GET /expenses` is currently gated to manager/admin only. The backend needs a scoped query so an employee can see only their own claims.
-  - `POST /expenses` (create a new claim) does not exist on the backend yet.
-  - `src/app/dashboard/my-expenses/page.tsx` and `src/features/expenses/components/NewExpenseModal.tsx` are not built; the "My Expenses" sidebar link will 404 until they are.
 - Bill photo upload deferred until an upload endpoint exists on the backend.
+- `src/app/dashboard/my-expenses/page.tsx` loads up to 50 claims per page; a "load more" / full pagination is not yet implemented.

@@ -78,6 +78,18 @@ export function getExpense(accessToken: string, id: number): Promise<Expense> {
   return call<Expense>(accessToken, "GET", `/expenses/${id}`);
 }
 
+export interface ExpenseCreateBody {
+  title: string;
+  category: ExpenseCategory;
+  amount: number;
+  bill_photo_url?: string | null;
+}
+
+/** POST /expenses — employee submits a new claim under their own employee_id. */
+export function createExpense(accessToken: string, body: ExpenseCreateBody): Promise<Expense> {
+  return call<Expense>(accessToken, "POST", "/expenses", body);
+}
+
 /** POST /expenses/{id}/approve — manager/admin approves a pending claim. */
 export function approveExpense(accessToken: string, id: number): Promise<Expense> {
   return call<Expense>(accessToken, "POST", `/expenses/${id}/approve`);
