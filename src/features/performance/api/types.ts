@@ -1,5 +1,4 @@
-/** Period keys sent to the backend for the performance endpoint (B1 / Phase 1 uses today|7d|30d). */
-export type PerformancePeriodKey = "today" | "7d" | "30d";
+export type PerformancePeriodKey = "today" | "7d" | "30d" | "this_quarter" | "this_year";
 
 export type EmployeeRow = {
   employee_id: number;

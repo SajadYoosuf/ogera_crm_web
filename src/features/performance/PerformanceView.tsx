@@ -20,6 +20,8 @@ const PERIOD_OPTIONS = [
   { key: "today" as PerformancePeriodKey, label: "Today" },
   { key: "7d" as PerformancePeriodKey, label: "7 days" },
   { key: "30d" as PerformancePeriodKey, label: "This month" },
+  { key: "this_quarter" as PerformancePeriodKey, label: "This quarter" },
+  { key: "this_year" as PerformancePeriodKey, label: "This year" },
 ];
 
 export default function PerformanceView() {
