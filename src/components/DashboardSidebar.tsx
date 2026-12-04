@@ -23,7 +23,10 @@ interface MenuItem {
 }
 
 /** Menu entries only admin and manager see. Everything else is open to every signed-in person; the server checks each action. */
-const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance"]);
+const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expenses"]);
+
+/** Menu entries only non-head (staff) roles see. */
+const STAFF_ONLY_MENU = new Set(["my-expenses"]);
 
 const menuItems: MenuItem[] = [
   {
@@ -164,6 +167,24 @@ const menuItems: MenuItem[] = [
     ),
   },
   {
+    id: "expenses",
+    label: "Expenses",
+    href: "/dashboard/expenses",
+    category: "ADMIN",
+    icon: (
+      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6" />
+    ),
+  },
+  {
+    id: "my-expenses",
+    label: "My Expenses",
+    href: "/dashboard/my-expenses",
+    category: "MAIN",
+    icon: (
+      <path d="M12 2v20M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6" />
+    ),
+  },
+  {
     id: "settings",
     label: "Settings",
     href: "/dashboard/settings",
@@ -262,7 +283,11 @@ export default function DashboardSidebar() {
     };
   }, [token]);
 
-  const visibleMenuItems = menuItems.filter((item) => !HEAD_ONLY_MENU.has(item.id) || isLeadHead(user));
+  const visibleMenuItems = menuItems.filter((item) => {
+    if (HEAD_ONLY_MENU.has(item.id) && !isLeadHead(user)) return false;
+    if (STAFF_ONLY_MENU.has(item.id) && isLeadHead(user)) return false;
+    return true;
+  });
 
   function logout() {
     clearSession();
