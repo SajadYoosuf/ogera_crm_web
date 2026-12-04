@@ -50,7 +50,7 @@ export default function MyExpensesPage() {
 
   // Head-office staff should use /dashboard/expenses, not this page.
   useEffect(() => {
-    if (!authLoading && user && isLeadHead(user.role)) {
+    if (!authLoading && user && isLeadHead(user)) {
       router.replace("/dashboard/expenses");
     }
   }, [authLoading, user, router]);
