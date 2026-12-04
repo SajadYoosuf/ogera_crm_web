@@ -11,6 +11,9 @@ export type LiveStaff = {
   recordedAt: string | null;
   state: StaffState;
   colorIndex: number;
+  onDuty?: boolean;
+  /** Set when a checked-in person's location stopped arriving (UTC). */
+  missingSince?: string | null;
 };
 
 export type RoutePoint = { latitude: number; longitude: number; recordedAt: string; state: string };

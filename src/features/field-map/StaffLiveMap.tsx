@@ -7,7 +7,7 @@ import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from "
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { getDayTimeline, listLiveStaff, type DayTimeline, type LiveStaff, type RoutePoint, type StaffState, type TimelineEvent } from "@/lib/api/staff-locations";
-import { parseApiDate } from "@/lib/date-time";
+import { formatTime, MissingLocationAlert } from "./MissingLocationAlert";
 
 // ── constants ────────────────────────────────────────────────────────────────
 
@@ -16,6 +16,16 @@ const STATE_STYLE: Record<StaffState, { color: string; opacity: number; label: s
   idle: { color: "#d97706", opacity: 1, label: "Idle" },
   connection_lost: { color: "#9ca3af", opacity: 0.5, label: "Connection lost" },
 };
+
+const MISSING_STYLE = { color: "#dc2626", opacity: 1, label: "Location not received" };
+
+const memberStyle = (member: LiveStaff) =>
+  member.missingSince ? MISSING_STYLE : STATE_STYLE[member.state];
+
+const statusLine = (member: LiveStaff) =>
+  member.missingSince
+    ? `${MISSING_STYLE.label} since ${formatTime(member.missingSince)}`
+    : `${STATE_STYLE[member.state].label} · ${formatTime(member.recordedAt)}`;
 
 const EVENT_STYLE: Record<TimelineEvent["type"], { color: string; label: string }> = {
   contact_added: { color: "#0d9488", label: "Contact added" },
@@ -123,13 +133,6 @@ type TimelineItem =
 
 
 // ── utilities ────────────────────────────────────────────────────────────────
-
-const formatTime = (value: string | null) => {
-  const parsed = parseApiDate(value);
-  return parsed
-    ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(parsed)
-    : "—";
-};
 
 const entityHref = (entityType: TimelineEvent["entity_type"]) =>
   entityType === "contact" ? "/dashboard/contacts" : "/dashboard/leads";
@@ -376,6 +379,8 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
     setTimelineLoading(selectedId !== null);
   };
 
+  const missing = staff.filter((m) => m.missingSince);
+
   const selected = staff.find((m) => m.userId === selectedId) ?? null;
   const shownTimeline = selected ? timeline : null;
 
@@ -445,6 +450,8 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
         </div>
       )}
 
+      <MissingLocationAlert staff={missing} onSelect={selectUser} />
+
       <section className="grid min-h-[620px] overflow-hidden rounded-[18px] border border-[#E5E7EA] bg-white lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* ── Sidebar ── */}
         <aside className="order-2 overflow-y-auto border-t border-[#EFEFF2] lg:order-1 lg:flex lg:flex-col lg:overflow-hidden lg:border-r lg:border-t-0">
@@ -467,7 +474,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
             )}
             <div className="space-y-2">
               {staff.map((member) => {
-                const style = STATE_STYLE[member.state];
+                const style = memberStyle(member);
                 const active = member.userId === selectedId;
                 const address = staffAddresses[member.userId];
                 return (
@@ -489,8 +496,10 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                       <span className="block truncate text-[13.5px] font-semibold text-[#1A1C21]">
                         {member.name}
                       </span>
-                      <span className="block text-[11.5px] text-[#6B7080]">
-                        {style.label} · {formatTime(member.recordedAt)}
+                      <span
+                        className={`block text-[11.5px] ${member.missingSince ? "font-semibold text-red-700" : "text-[#6B7080]"}`}
+                      >
+                        {statusLine(member)}
                       </span>
                       {address ? (
                         <span className="mt-0.5 block truncate text-[10.5px] text-[#9CA3AF]">
@@ -510,16 +519,13 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
           {/* Legend row */}
           <div className="flex shrink-0 flex-wrap gap-3 border-t border-[#EFEFF2] px-4 py-3 text-[11.5px] text-[#6B7080]">
-            {(Object.keys(STATE_STYLE) as StaffState[]).map((state) => (
-              <span key={state} className="inline-flex items-center gap-1.5">
+            {[...Object.values(STATE_STYLE), MISSING_STYLE].map((style) => (
+              <span key={style.label} className="inline-flex items-center gap-1.5">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{
-                    backgroundColor: STATE_STYLE[state].color,
-                    opacity: STATE_STYLE[state].opacity,
-                  }}
+                  style={{ backgroundColor: style.color, opacity: style.opacity }}
                 />
-                {STATE_STYLE[state].label}
+                {style.label}
               </span>
             ))}
           </div>
@@ -620,7 +626,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
             {staff
               .filter((m) => m.latitude !== null && m.longitude !== null)
               .map((member) => {
-                const style = STATE_STYLE[member.state];
+                const style = memberStyle(member);
                 const address = staffAddresses[member.userId];
                 return (
                   <CircleMarker
@@ -633,7 +639,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                       fillOpacity: 0.85 * style.opacity,
                       opacity: style.opacity,
                       weight: member.userId === selectedId ? 4 : 2,
-                      className: member.state === "moving" ? "staff-moving" : undefined,
+                      className: !member.missingSince && member.state === "moving" ? "staff-moving" : undefined,
                     }}
                     eventHandlers={{ click: () => selectUser(member.userId) }}
                   >
@@ -641,7 +647,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                       <div className="text-[12px]">
                         <div className="font-semibold text-[#1A1C21]">{member.name}</div>
                         <div className="text-[#6B7080]">
-                          {STATE_STYLE[member.state].label} · {formatTime(member.recordedAt)}
+                          {statusLine(member)}
                         </div>
                         {address && (
                           <div className="mt-1 text-[11px] text-[#9CA3AF]">{address}</div>
