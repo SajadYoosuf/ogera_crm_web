@@ -17,6 +17,7 @@ import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogMod
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { isLeadHead } from "@/lib/shared/roles";
+import { useCanDo } from "@/hooks/usePermission";
 import { useContactLookups } from "@/features/contacts/hooks/useContactLookups";
 import { useContactsList } from "@/features/contacts/hooks/useContactsList";
 import { useContactActions } from "@/features/contacts/hooks/useContactActions";
@@ -60,6 +61,11 @@ export default function ContactsView() {
   const { user } = useAuth();
   // Same rule as the Leads page: only admin and manager get import, export and bulk assign.
   const canManage = isLeadHead(user);
+  const can = useCanDo();
+  const canExportContacts = canManage && can("contacts", "export");
+  const canImportContacts = canManage && can("contacts", "import");
+  const canAssignContacts = canManage && can("contacts", "assign");
+  const canCreateContact = can("contacts", "create");
   const [ioDialog, setIoDialog] = useState<"import" | "export" | null>(null);
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
   // Popups opened from a row menu, without opening the contact first.
@@ -116,9 +122,9 @@ export default function ContactsView() {
           <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Contacts</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}>
-          {/* Import, export and bulk assign are admin/manager only, same as the Leads page; staff don't see them. */}
-          {canManage && <ContactsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />}
-          {canManage && (
+          {/* Import / export / bulk assign gated by role + fine-grained permission. */}
+          {(canImportContacts || canExportContacts) && <ContactsMoreMenu onImport={canImportContacts ? () => setIoDialog("import") : undefined} onExport={canExportContacts ? () => setIoDialog("export") : undefined} />}
+          {canAssignContacts && (
             <button
               type="button"
               onClick={() => setIsBulkAssignOpen(true)}
@@ -131,10 +137,10 @@ export default function ContactsView() {
               <span className="hidden sm:inline">Bulk Assign</span>
             </button>
           )}
-          <button type="button" aria-label="Add Contact" onClick={() => openEditor(undefined, filters.type || undefined)} className={`inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-sm font-semibold sm:px-4 ${ACCENT_BUTTON}`}>
+          {canCreateContact && <button type="button" aria-label="Add Contact" onClick={() => openEditor(undefined, filters.type || undefined)} className={`inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-sm font-semibold sm:px-4 ${ACCENT_BUTTON}`}>
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span className="hidden sm:inline" aria-hidden="true">Add Contact</span>
-          </button>
+          </button>}
           <NavbarUserSection />
         </div>
       </header>

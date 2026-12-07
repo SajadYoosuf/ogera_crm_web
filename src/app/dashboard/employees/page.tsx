@@ -24,7 +24,7 @@ type LoadState =
   | { status: "ready"; employees: Employee[]; syncedAt: Date };
 
 type Viewer = { id: number; role: string };
-type FormValues = { name: string; email: string; phone: string; role: string; branch: EmployeeBranch | ""; is_active: boolean; password: string };
+type FormValues = { name: string; email: string; phone: string; role: string; branch: EmployeeBranch | ""; manager_id: number | ""; is_active: boolean; password: string };
 /** The fields the role pickers need from GET /roles. */
 type RoleOption = Pick<RoleSummary, "slug" | "name">;
 
@@ -258,8 +258,8 @@ function SkeletonRows() {
   );
 }
 
-function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSaved }: {
-  employee?: Employee; viewer: Viewer; roles: RoleSummary[]; branches: BranchOption[]; onClose: () => void; onSaved: (message: string) => void;
+function EmployeeFormDialog({ employee, viewer, roles, branches, allEmployees, onClose, onSaved }: {
+  employee?: Employee; viewer: Viewer; roles: RoleSummary[]; branches: BranchOption[]; allEmployees: Employee[]; onClose: () => void; onSaved: (message: string) => void;
 }) {
   const router = useRouter();
   const { token } = useAuth();
@@ -281,6 +281,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
     name: employee?.name ?? "", email: employee?.email ?? "", phone: toIndianLocal(employee?.phone),
     role: employee?.role ?? roleOptions.find((role) => role.slug === "sales_executive")?.slug ?? roleOptions[0]?.slug ?? "",
     branch: (employee?.branch as EmployeeBranch) ?? "",
+    manager_id: employee?.manager_id ?? "",
     is_active: employee?.is_active ?? true, password: "",
   }));
   const [values, setValues] = useState<FormValues>(initialValues);
@@ -328,6 +329,8 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
         if (branchVal !== (employee.branch ?? null)) patch.branch = branchVal;
         if (values.is_active !== employee.is_active) patch.is_active = values.is_active;
         if (values.password) patch.password = values.password;
+        const newMgr = values.manager_id === "" ? null : Number(values.manager_id);
+        if (newMgr !== (employee.manager_id ?? null)) patch.manager_id = newMgr;
         if (Object.keys(patch).length > 0) await updateEmployee(accessToken, employee.id, patch);
         onSaved(Object.keys(patch).length > 0 ? `${values.name.trim()} was updated.` : "No changes to save.");
       } else {
@@ -336,6 +339,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
           password: values.password,
           ...(values.phone ? { phone: `+91${values.phone}` } : {}),
           ...(values.branch ? { branch: values.branch } : {}),
+          ...(values.manager_id !== "" ? { manager_id: Number(values.manager_id) } : {}),
         });
         onSaved(`${values.name.trim()} was added to the team.`);
       }
@@ -393,6 +397,22 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, onClose, onSave
               <select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className={`crm-select capitalize ${FIELD_CLASS}`}>
                 <option value="">— Select branch —</option>
                 {branches.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+              </select>
+            </label>
+            <label className="crm-field-label">Reports to
+              <select
+                value={values.manager_id}
+                onChange={(e) => set("manager_id", e.target.value === "" ? "" : Number(e.target.value))}
+                className={`crm-select ${FIELD_CLASS}`}
+              >
+                <option value="">— No manager —</option>
+                {allEmployees
+                  .filter((emp) => emp.is_active && emp.id !== employee?.id)
+                  .map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} ({roleLabel(emp.role)})
+                    </option>
+                  ))}
               </select>
             </label>
             <div className="crm-field-label">
@@ -984,7 +1004,7 @@ function EmployeesContent() {
         </div>
       )}
 
-      {editor && viewer && <EmployeeFormDialog employee={editor.employee} viewer={viewer} roles={roles} branches={branches} onClose={() => setEditor(null)} onSaved={handleSaved} />}
+      {editor && viewer && <EmployeeFormDialog employee={editor.employee} viewer={viewer} roles={roles} branches={branches} allEmployees={state.status === "ready" ? state.employees : []} onClose={() => setEditor(null)} onSaved={handleSaved} />}
 
       {deleteTarget && (
         // Phones: bottom sheet. From sm up: centred dialog.

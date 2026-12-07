@@ -9,11 +9,13 @@ import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useAuth } from "@/context/AuthContext";
 import { isHeadRole } from "@/lib/shared/roles";
+import { useCanDo } from "@/hooks/usePermission";
 import ProductsTable from "./components/ProductsTable";
 
 export default function ProductsView() {
   const { user, token } = useAuth();
-  const canManage = isHeadRole(user?.role);
+  const can = useCanDo();
+  const canManage = isHeadRole(user?.role) && can("products", "create");
 
   return (
     <div className="flex flex-1 flex-col bg-[#F4FBF7]">

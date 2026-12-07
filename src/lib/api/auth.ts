@@ -62,12 +62,14 @@ export type Employee = {
   is_field_staff: boolean;
   phone: string | null;
   branch: string | null;
+  /** The manager this employee reports to, by employee id. */
+  manager_id?: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
-  /** What this person may do (crud per module plus feature switches). See src/lib/permissions. */
-  permissions?: Record<string, unknown> | null;
+  /** Flat list of "resource:action" strings, e.g. ["leads:read", "leads:create"]. */
+  permissions?: string[] | null;
 };
 
 /**
@@ -82,7 +84,7 @@ export type LoginEmployee = {
   phone: string | null;
   role_id: number;
   role_slug: string;
-  permissions?: Record<string, string> | null;
+  permissions?: string[] | null;
   branch_id?: number | null;
   /** Branch code, e.g. "malappuram" (EmployeeResponse.branch). */
   branch?: string | null;

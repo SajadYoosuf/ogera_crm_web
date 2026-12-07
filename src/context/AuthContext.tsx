@@ -22,6 +22,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { request } from "@/lib/api/auth";
 import { store } from "@/store";
 import { resetLookups } from "@/store/lookupsSlice";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
@@ -62,8 +63,12 @@ export type SessionUser = {
   phone: string | null;
   /** The tenant/company the employee belongs to. */
   company: SessionCompany;
-  /** Role permissions map from the backend, e.g. {"leads":"crud","contacts":"cru"}. */
-  permissions?: Record<string, string> | null;
+  /** Flat list of "resource:action" strings from the backend, e.g. ["leads:read", "leads:create"]. */
+  permissions?: string[] | null;
+  /** Hash of the current permission set — changes when grants or data scope change. */
+  permissionsVersion?: string | null;
+  /** "own" | "team" | "all" — which records this role may see. */
+  dataScope?: string | null;
   /** The employee's own branch id, when the session has one. Prefer `branch` for matching. */
   branch_id?: number | null;
   /** The employee's own branch code (e.g. "malappuram"). New leads default to that branch. */
@@ -91,6 +96,11 @@ type AuthContextValue = {
    * Call this to sign out. Clears sessionStorage and resets React state.
    */
   clearSession: () => void;
+  /**
+   * Returns true if the signed-in user holds the given permission.
+   * Admin always returns true. Returns false when not signed in.
+   */
+  canDo: (resource: string, action: string) => boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -146,17 +156,25 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: "loading" });
   const pushRegistered = useRef(false);
+  // Refs used by the permissions-version poll without triggering re-renders.
+  const tokenRef = useRef<string | null>(null);
+  const permVersionRef = useRef<string | null>(null);
 
   // Read sessionStorage once after the first render (browser-only).
   useEffect(() => {
     const stored = readStorage();
     if (stored) {
       setState({ status: "authenticated", token: stored.token, user: stored.user });
+      tokenRef.current = stored.token;
+      permVersionRef.current = stored.user.permissionsVersion ?? null;
       // Sessions saved before the server sent permissions have none. Fetch them once.
       if (!stored.user.permissions) {
         void getMe(stored.token)
           .then((me) => {
-            const user = { ...stored.user, permissions: (me.permissions ?? null) as SessionUser["permissions"] };
+            const user: SessionUser = {
+              ...stored.user,
+              permissions: Array.isArray(me.permissions) ? me.permissions : null,
+            };
             writeStorage(stored.token, user);
             setState({ status: "authenticated", token: stored.token, user });
           })
@@ -166,6 +184,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setState({ status: "unauthenticated" });
     }
   }, []);
+
+  // Keep refs in sync with state so the polling interval can read them without closures.
+  useEffect(() => {
+    if (state.status === "authenticated") {
+      tokenRef.current = state.token;
+      permVersionRef.current = state.user.permissionsVersion ?? null;
+    } else if (state.status === "unauthenticated") {
+      tokenRef.current = null;
+      permVersionRef.current = null;
+    }
+  }, [state]);
+
+  // Poll GET /auth/permissions-version every 60 s. When the hash changes, refresh user grants.
+  useEffect(() => {
+    const timer = setInterval(async () => {
+      const token = tokenRef.current;
+      if (!token) return;
+      try {
+        const { permissions_version } = await request<{ permissions_version: string }>(
+          "/auth/permissions-version",
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        const known = permVersionRef.current;
+        // On first poll store the version; on subsequent polls refresh if changed.
+        if (known !== null && permissions_version !== known) {
+          const me = await getMe(token);
+          setState((prev) => {
+            if (prev.status !== "authenticated") return prev;
+            const user: SessionUser = {
+              ...prev.user,
+              permissions: Array.isArray(me.permissions) ? me.permissions : null,
+              permissionsVersion: permissions_version,
+            };
+            writeStorage(token, user);
+            return { status: "authenticated", token, user };
+          });
+        } else if (known === null) {
+          permVersionRef.current = permissions_version;
+        }
+      } catch {
+        // Silently ignore — polling is best-effort.
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, []); // runs once on mount; uses refs so no deps needed
 
   // Register push token once per session after login. Failures are silent —
   // in-app notifications work regardless.
@@ -193,12 +256,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     invalidateEnumOptions();
   }, []);
 
+  const canDo = useCallback((resource: string, action: string): boolean => {
+    if (state.status !== "authenticated") return false;
+    const { user } = state;
+    // Admin always has full access.
+    if (user.role === "admin") return true;
+    if (!Array.isArray(user.permissions)) return false;
+    return user.permissions.includes(`${resource}:${action}`);
+  }, [state]);
+
   const value: AuthContextValue = {
     token: state.status === "authenticated" ? state.token : null,
     user: state.status === "authenticated" ? state.user : null,
     isLoading: state.status === "loading",
     setSession,
     clearSession,
+    canDo,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

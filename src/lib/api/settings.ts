@@ -133,3 +133,44 @@ export const updateLeadSource = (token: string, id: number, patch: { name?: stri
 // ---- Roles (admin and manager) ----
 
 export const deleteRole = (token: string, id: number) => apiCall<void>(token, "DELETE", `/roles/${id}`);
+
+// ---- Role permissions (admin only) ----
+
+export type PermissionModule = {
+  resource: string;
+  label: string;
+  /** "module" for work screens, "settings" for settings pages. */
+  group: "module" | "settings";
+  actions: string[];
+};
+
+export type PermissionCatalog = {
+  modules: PermissionModule[];
+  data_scopes: string[];
+};
+
+export type RolePermissions = {
+  role_id: number;
+  slug: string;
+  name: string;
+  /** False for admin — always full access, cannot be edited. */
+  editable: boolean;
+  data_scope: "own" | "team" | "all";
+  permissions: string[];
+  permissions_version: string;
+};
+
+/** GET /settings/permissions/catalog — every resource and its actions. Admin only. */
+export const getPermissionsCatalog = (token: string) =>
+  apiCall<PermissionCatalog>(token, "GET", "/settings/permissions/catalog");
+
+/** GET /settings/roles/{id}/permissions — the role's current grants and data scope. Admin only. */
+export const getRolePermissions = (token: string, roleId: number) =>
+  apiCall<RolePermissions>(token, "GET", `/settings/roles/${roleId}/permissions`);
+
+/** PUT /settings/roles/{id}/permissions — replace the role's grants (full list). Admin only. */
+export const setRolePermissions = (
+  token: string,
+  roleId: number,
+  body: { permissions: string[]; data_scope?: string },
+) => apiCall<RolePermissions>(token, "PUT", `/settings/roles/${roleId}/permissions`, body);

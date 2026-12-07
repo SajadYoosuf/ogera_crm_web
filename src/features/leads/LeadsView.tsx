@@ -29,6 +29,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
+import { useCanDo } from "@/hooks/usePermission";
 import { useLeadsList, type LeadFilters } from "@/features/leads/hooks/useLeadsList";
 import { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
 import { useDialog } from "@/features/leads/hooks/useDialog";
@@ -153,6 +154,11 @@ export default function LeadsView() {
   const { token, user } = useAuth();
   // Admin/manager see every lead and the bulk tools; staff see only their own leads.
   const canManage = isLeadHead(user);
+  const can = useCanDo();
+  const canExport = canManage && can("leads", "export");
+  const canAssign = canManage && can("leads", "assign");
+  const canImport = canManage && can("leads", "import");
+  const canCreate = can("leads", "create");
   const list = useLeadsList();
   const [openLeadId, setOpenLeadId] = useState<number | null>(null);
   const [detailLeadId, setDetailLeadId] = useState<number | null>(null);
@@ -398,9 +404,9 @@ export default function LeadsView() {
           <h1 className="text-[22px] font-bold leading-tight tracking-[-0.01em] text-[#1A1C21] sm:truncate sm:text-[26px]">Leads</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}>
-          {/* Import and export are for admin/manager only; staff don't see the menu at all. */}
-          {canManage && <LeadsMoreMenu onImport={() => setIoDialog("import")} onExport={() => setIoDialog("export")} />}
-          {canManage && <button
+          {/* Import and export gates: admin/manager + fine-grained permission. */}
+          {(canImport || canExport) && <LeadsMoreMenu onImport={canImport ? () => setIoDialog("import") : undefined} onExport={canExport ? () => setIoDialog("export") : undefined} />}
+          {canAssign && <button
             type="button" onClick={() => setIsBulkAssignOpen(true)} aria-label="Bulk assign leads"
             className="inline-flex h-11 items-center gap-1.5 rounded-[8px] border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] transition-colors hover:bg-[#0E4D3A]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4"
           >
@@ -409,10 +415,10 @@ export default function LeadsView() {
             </svg>
             <span className="hidden lg:inline">Bulk Assign</span>
           </button>}
-          <button type="button" aria-label="Add Lead" onClick={() => setIsCreateOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#0E4D3A] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4">
+          {canCreate && <button type="button" aria-label="Add Lead" onClick={() => setIsCreateOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#0E4D3A] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4">
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span className="hidden lg:inline">Add Lead</span>
-          </button>
+          </button>}
           <NavbarUserSection />
         </div>
       </header>

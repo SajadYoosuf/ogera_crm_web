@@ -15,6 +15,8 @@ export type EmployeeCreate = {
   role?: string;
   branch?: EmployeeBranch | null;
   is_field_staff?: boolean;
+  /** The manager this employee reports to. Affects "team" data scope visibility. */
+  manager_id?: number | null;
   password: string;
 };
 
@@ -23,6 +25,7 @@ export type EmployeeUpdate = Partial<Omit<EmployeeCreate, "phone">> & {
   phone?: string | null;
   branch?: EmployeeBranch | null;
   is_active?: boolean;
+  manager_id?: number | null;
 };
 
 const PAGE_SIZE = 100; // API maximum
