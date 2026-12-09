@@ -32,7 +32,6 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
   function handleSaved(quote: QuotationResponse) {
     router.push(`/dashboard/contacts/${contactId}/quotations/${quote.id}`);
   }
-  console.log("contact from the page", contact);
 
   return (
     <div className="flex flex-1 flex-col">

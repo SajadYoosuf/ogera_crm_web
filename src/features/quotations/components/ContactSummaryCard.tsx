@@ -26,13 +26,6 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 export function ContactSummaryCard({ name, phone, district, address, branchName, typeLabel, action }: Props) {
-  console.log("name", name);
-  console.log("phone", phone);
-  console.log("district", district);
-  console.log("address", address);
-  console.log("branchName", branchName);
-  console.log("typeLabel", typeLabel);
-  console.log("action", action);
   return (
     <section className="rounded-xl border border-[#E5E7EA] bg-white p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
