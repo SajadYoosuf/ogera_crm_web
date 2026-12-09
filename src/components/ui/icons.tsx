@@ -9,6 +9,9 @@ const PATHS = {
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.8h.01" /></>,
   inbox: <><path d="M4 13.5 6.2 6.6A2 2 0 0 1 8.1 5.2h7.8a2 2 0 0 1 1.9 1.4L20 13.5" /><path d="M4 13.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5h-4.2a1.5 1.5 0 0 0-1.3.8l-.3.5a1.5 1.5 0 0 1-1.3.7h-1.8a1.5 1.5 0 0 1-1.3-.7l-.3-.5a1.5 1.5 0 0 0-1.3-.8Z" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   refresh: <><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v4.5h-4.5" /></>,
 } satisfies Record<string, ReactNode>;
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { BarList, Button, Card, CardHeader, ColumnChart, DonutChart, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatTile, StatusPill, Textarea, TrendChart, UiIcon, formatNumber, type StatusTone } from "@/components/ui";
+import { BarList, Button, Card, Checkbox, DropdownMenu, Popover, SelectMenu, Switch, Tabs, Tooltip, CardHeader, ColumnChart, DonutChart, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatTile, StatusPill, Textarea, TrendChart, UiIcon, formatNumber, type StatusTone } from "@/components/ui";
 
 const NAVY = [
   ["50", "bg-navy-50", "#F2F6FB", "Canvas"],
@@ -79,6 +79,9 @@ const STATUS = [
 ];
 
 export function DesignSystemView() {
+  const [owner, setOwner] = useState<string | undefined>();
+  const [notify, setNotify] = useState(true);
+  const [agreed, setAgreed] = useState(false);
   const [modal, setModal] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -204,6 +207,60 @@ export function DesignSystemView() {
               </table>
             </div>
           </Card>
+        </Section>
+
+        <Section title="Menus and controls" note="Radix underneath, our styling on top. All of these handle keyboard, focus and screen readers.">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <div className="space-y-5">
+                <SelectMenu
+                  label="Assign to"
+                  value={owner}
+                  onValueChange={setOwner}
+                  placeholder="Choose an employee"
+                  hint="Rich rows and type-ahead; use the plain Select for short lists on phones."
+                  options={[
+                    { value: "irshad", label: "Irshad", description: "Perinthalmanna" },
+                    { value: "shaiju", label: "Shaiju Master", description: "Kottakkal" },
+                    { value: "shamil", label: "Shamil A", description: "Perinthalmanna" },
+                    { value: "ajmal", label: "Ajmal", description: "Unavailable", disabled: true },
+                  ]}
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <DropdownMenu
+                    label="Lead actions"
+                    trigger={<Button leadingIcon={<UiIcon name="dots" />}>Actions</Button>}
+                    items={[
+                      { key: "edit", label: "Edit lead", onSelect: () => undefined },
+                      { key: "assign", label: "Assign", onSelect: () => undefined },
+                      { key: "sep", separator: true },
+                      { key: "delete", label: "Delete lead", danger: true, onSelect: () => undefined },
+                    ]}
+                  />
+                  <Popover
+                    width="sm"
+                    trigger={<Button leadingIcon={<UiIcon name="filter" />}>Filter</Button>}
+                  >
+                    <p className="mb-3 text-sm font-medium text-navy-900">Filter leads</p>
+                    <Select label="Source" defaultValue="all"><option value="all">All sources</option><option>WhatsApp</option></Select>
+                    <div className="mt-4 flex justify-end gap-2"><Button size="sm" variant="primary">Apply</Button></div>
+                  </Popover>
+                  <Tooltip label="Refresh the list"><IconButton label="Refresh" icon="refresh" /></Tooltip>
+                </div>
+                <Switch label="Email me about new leads" description="Takes effect immediately." checked={notify} onCheckedChange={setNotify} />
+                <Checkbox label="I have called this customer" description="Needed before you can mark the lead as contacted." checked={agreed} onCheckedChange={setAgreed} />
+              </div>
+            </Card>
+            <Card>
+              <Tabs
+                items={[
+                  { value: "overview", label: "Overview", content: <p className="text-sm">Summary of the lead and its latest activity.</p> },
+                  { value: "activity", label: "Activity", count: 12, content: <p className="text-sm">Calls, WhatsApp messages and notes in order.</p> },
+                  { value: "quotes", label: "Quotations", count: 2, content: <p className="text-sm">Quotations sent to this customer.</p> },
+                ]}
+              />
+            </Card>
+          </div>
         </Section>
 
         <Section title="Charts" note="Recharts under one wrapper: green first, navy second, light gridlines, tabular numbers, a tooltip in the Card style, and a table of the numbers for screen readers.">

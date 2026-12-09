@@ -1,6 +1,7 @@
 export { cn } from "./cn";
 export { Button, IconButton, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from "./Button";
 export { Card, CardHeader } from "./Card";
+export { Checkbox, Switch, Tabs, type TabItem } from "./Controls";
 export { Drawer, type DrawerProps } from "./Drawer";
 export { Field, CONTROL_BASE, controlState, useFieldIds, type FieldProps } from "./Field";
 export { UiIcon, type UiIconName } from "./icons";
@@ -9,3 +10,5 @@ export { Modal, type ModalProps } from "./Modal";
 export { EmptyState, ErrorState, Skeleton } from "./states";
 export { StatusPill, type StatusTone } from "./StatusPill";
 export * from "./charts";
+export { DropdownMenu, Popover, Tooltip, TooltipProvider, type MenuItem } from "./Menus";
+export { SelectMenu, type SelectMenuProps, type SelectOption } from "./SelectMenu";
