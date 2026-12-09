@@ -371,61 +371,90 @@ button, input, select, textarea { font: inherit; }
   display: flex;
   align-items: center;
 }
+/* Boxed field with a leading icon, matching the Ogera HR sign-in inputs:
+   rounded border, soft shadow, darker border on hover, ink border + soft ring on focus. */
+.login-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: #8a9099;
+  pointer-events: none;
+  transition: color 150ms ease;
+}
+.login-input-row:focus-within .login-input-icon {
+  color: #111418;
+}
 .login-input {
   width: 100%;
-  height: clamp(42px, 6vh, 48px);
+  height: 48px;
   min-width: 0;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1.5px solid #d5d8dc;
-  border-radius: 0;
-  background: transparent;
+  padding: 0 16px 0 48px;
+  border: 1px solid #d5d8dc;
+  border-radius: 10px;
+  background: #ffffff;
   color: #111418;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .login-input.has-toggle {
-  padding-right: 48px;
+  padding-right: 52px;
 }
 .login-input::placeholder {
   color: #8a9099;
 }
-.login-input:focus {
-  outline: none; /* removed by :focus-visible below */
+.login-input:hover {
+  border-color: #a9afb7;
 }
-/* Show a visible ring for keyboard navigation; mouse clicks don't trigger :focus-visible */
+.login-input:focus,
 .login-input:focus-visible {
-  outline: 2px solid #111418;
-  outline-offset: 3px;
-  border-bottom-color: #111418;
+  outline: none;
+  border-color: #111418;
+  box-shadow: 0 0 0 4px rgb(17 20 24 / 8%);
+}
+.login-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.login-input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 4px rgb(180 35 24 / 12%);
 }
 .login-input:-webkit-autofill {
   -webkit-text-fill-color: #111418;
-  box-shadow: inset 0 0 0 100px #ffffff;
+  box-shadow: inset 0 0 0 100px #ffffff, 0 1px 2px rgb(16 24 40 / 5%);
+}
+.login-input:-webkit-autofill:focus {
+  box-shadow: inset 0 0 0 100px #ffffff, 0 0 0 4px rgb(17 20 24 / 8%);
 }
 .login-eye {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 6px;
   z-index: 1;
   transform: translateY(-50%);
   touch-action: manipulation;
-  display: flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
   border: none;
+  border-radius: 8px;
   background: transparent;
   color: #5b616a;
   cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
 .login-eye:hover {
+  background: #f2f3f5;
   color: #111418;
 }
 .login-eye:focus-visible {
   outline: 2px solid #111418;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .login-message {
   margin: 0;

@@ -198,24 +198,36 @@ export default function Home() {
 
             <div className="login-field">
               <label htmlFor="email">{t.emailLabel}</label>
-              <input
-                id="email"
-                name="email"
-                className="login-input"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                spellCheck={false}
-                placeholder="you@example.com…"
-                value={email}
-                onChange={(event) => { setEmail(event.target.value); clearErrors(); }}
-                aria-describedby={message ? "login-message" : undefined}
-              />
+              <div className="login-input-row">
+                <svg className="login-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+                <input
+                  id="email"
+                  name="email"
+                  className="login-input"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  placeholder="you@example.com…"
+                  value={email}
+                  onChange={(event) => { setEmail(event.target.value); clearErrors(); }}
+                  aria-describedby={message ? "login-message" : undefined}
+                  aria-invalid={Boolean(validationMessage) && !email.trim()}
+                />
+              </div>
             </div>
 
             <div className="login-field">
               <label htmlFor="password">{t.passwordLabel}</label>
               <div className="login-input-row">
+                <svg className="login-input-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="4" y="10.5" width="16" height="10.5" rx="2.5" />
+                  <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+                  <path d="M12 15v2" />
+                </svg>
                 <input
                   id="password"
                   name="password"
@@ -226,6 +238,7 @@ export default function Home() {
                   value={password}
                   onChange={(event) => { setPassword(event.target.value); clearErrors(); }}
                   aria-describedby={message ? "login-message" : undefined}
+                  aria-invalid={Boolean(validationMessage) && !password}
                 />
                 <button
                   className="login-eye"
