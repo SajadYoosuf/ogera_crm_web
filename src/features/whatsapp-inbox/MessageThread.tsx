@@ -189,11 +189,11 @@ export default function MessageThread({
         ))}
         {onToggleInfo && (
           <IconButton label="Lead details" onClick={onToggleInfo} className="text-[#7C3AED] hover:bg-[#F5F3FF]">
-            <Icon d={PANEL_ICON} />
+            <Icon d={PANEL_ICON} className="h-4 w-4" />
           </IconButton>
         )}
         <IconButton label="Refresh messages" onClick={() => void load()}>
-          <Icon d={REFRESH_ICON} />
+          <Icon d={REFRESH_ICON} className="h-4 w-4" />
         </IconButton>
         <div className="relative shrink-0">
           <select
@@ -201,12 +201,12 @@ export default function MessageThread({
             value={status}
             disabled={headerBusy || statusOptions.length === 0}
             onChange={(e) => void changeStatus(e.target.value as LeadStatus)}
-            className="h-9 appearance-none bg-transparent py-1 pl-2 pr-7 text-sm font-medium capitalize text-[#B7791F] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
+            className="h-7 min-h-0 w-auto appearance-none rounded-md border-0 bg-none bg-transparent py-0 pl-2 pr-6 text-xs font-semibold capitalize text-[#B7791F] shadow-none hover:bg-[#F0F2F5] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
           >
             {!statusOptions.some((s) => s.value === status) && <option value={status}>{status.replaceAll("_", " ")}</option>}
             {statusOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
-          <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#B7791F]"><Icon d={CHEVRON_ICON} className="h-4 w-4" /></span>
+          <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[#B7791F]"><Icon d={CHEVRON_ICON} className="h-3 w-3" /></span>
         </div>
         {head ? (
           <div className="relative shrink-0">
@@ -215,7 +215,7 @@ export default function MessageThread({
               value={assignedTo ?? ""}
               disabled={headerBusy || employeesStatus === "loading"}
               onChange={(e) => { if (e.target.value) void changeAssignee(Number(e.target.value)); }}
-              className="h-9 max-w-[180px] appearance-none truncate bg-transparent py-1 pl-7 pr-7 text-sm font-medium text-[#7C3AED] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
+              className="h-7 min-h-0 w-auto max-w-[180px] appearance-none truncate rounded-md border-0 bg-none bg-transparent py-0 pl-7 pr-6 text-xs font-semibold text-[#7C3AED] shadow-none hover:bg-[#F0F2F5] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
             >
               {assignedTo === null && <option value="">Unassigned</option>}
               {assignable.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -223,8 +223,8 @@ export default function MessageThread({
                 <option value={assignedTo}>{assignedName ?? `Employee ${assignedTo}`}</option>
               )}
             </select>
-            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={USER_PLUS_ICON} className="h-4 w-4" /></span>
-            <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={CHEVRON_ICON} className="h-4 w-4" /></span>
+            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={USER_PLUS_ICON} className="h-3 w-3" /></span>
+            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={CHEVRON_ICON} className="h-3 w-3" /></span>
           </div>
         ) : (
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#7C3AED]">
