@@ -38,7 +38,7 @@ const renderThread = (props: Partial<{ hasPhone: boolean; onRead: () => void; on
   render(
     <MessageThread
       leadId={5} leadName="Asha" phone="+919900000000" hasPhone
-      status="new" assignedTo={null} assignedName={null} onChanged={vi.fn()}
+      status="new" assignedTo={null} assignedName={null} onChanged={vi.fn()} detailsOpen
       onRead={vi.fn()} onSent={vi.fn()} {...props}
     />,
   );

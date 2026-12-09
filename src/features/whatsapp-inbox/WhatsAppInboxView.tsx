@@ -37,6 +37,12 @@ export default function WhatsAppInboxView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showInfo, setShowInfo] = useState(false);
+  const [desktopInfoOpen, setDesktopInfoOpen] = useState(true);
+
+  function toggleDetails() {
+    if (window.matchMedia("(min-width: 1280px)").matches) setDesktopInfoOpen((open) => !open);
+    else setShowInfo(true);
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search), SEARCH_DEBOUNCE_MS);
@@ -130,7 +136,8 @@ export default function WhatsAppInboxView() {
               onRead={refreshAll}
               onSent={refreshAll}
               onChanged={refreshAll}
-              onToggleInfo={() => setShowInfo(true)}
+              onToggleInfo={toggleDetails}
+              detailsOpen={desktopInfoOpen}
             />
           )}
         </section>
@@ -138,7 +145,7 @@ export default function WhatsAppInboxView() {
         {selectedId !== null && (
           // Below xl this panel is a full-screen sheet opened from "Lead details"; at xl it is a fixed side column.
           <aside aria-label="Lead details"
-            className={`${showInfo ? "fixed inset-0 z-40 flex flex-col pt-16 xl:static xl:pt-0" : "hidden"} min-h-0 overflow-y-auto bg-white xl:flex xl:w-[280px] xl:shrink-0 xl:border-l xl:border-[#EFEFF2]`}>
+            className={`${showInfo ? "fixed inset-0 z-40 flex flex-col pt-16 xl:static xl:pt-0" : "hidden"} min-h-0 overflow-y-auto bg-white ${desktopInfoOpen ? "xl:flex" : "xl:hidden"} xl:w-[280px] xl:shrink-0 xl:border-l xl:border-[#EFEFF2]`}>
             <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFF2] px-4 py-3 xl:hidden">
               <h2 className="text-base font-bold text-[#1A1C21]">Lead details</h2>
               <button type="button" onClick={() => setShowInfo(false)}

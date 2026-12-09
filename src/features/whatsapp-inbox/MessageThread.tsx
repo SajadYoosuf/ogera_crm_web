@@ -48,6 +48,7 @@ export default function MessageThread({
   onSent,
   onChanged,
   onToggleInfo,
+  detailsOpen,
 }: {
   leadId: number;
   leadName: string;
@@ -60,6 +61,7 @@ export default function MessageThread({
   onSent: () => void;
   onChanged: () => void;
   onToggleInfo?: () => void;
+  detailsOpen: boolean;
 }) {
   const { token, user } = useAuth();
   const dispatch = useAppDispatch();
@@ -188,7 +190,7 @@ export default function MessageThread({
           </span>
         ))}
         {onToggleInfo && (
-          <IconButton label="Lead details" onClick={onToggleInfo} className="text-[#7C3AED] hover:bg-[#F5F3FF]">
+          <IconButton label="Show or hide lead details" onClick={onToggleInfo} pressed={detailsOpen} className="text-[#7C3AED] hover:bg-[#F5F3FF]">
             <Icon d={PANEL_ICON} className="h-4 w-4" />
           </IconButton>
         )}
