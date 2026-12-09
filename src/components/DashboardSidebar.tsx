@@ -112,7 +112,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
    * it is a plain tinted row instead.
    */
   const NOTCH =
-    "lg:mr-0 lg:rounded-l-xl lg:rounded-r-none " +
+    "lg:mr-0 lg:rounded-l-xl lg:rounded-r-none lg:pr-5 " +
     // Each corner is a 16px box whose own shape is a quarter circle; its box-shadow paints the page colour
     // everywhere outside that circle. The browser anti-aliases a real border-radius cleanly, and the shadow
     // spills 16px into the item so there is never a seam. The nav clips whatever spills past the edge.

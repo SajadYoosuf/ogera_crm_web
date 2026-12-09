@@ -55,11 +55,11 @@ const FALLBACK_TYPES = staticOptions(ACTIVITY_TYPE_FALLBACK);
 // Internal notes are not a way of contacting the client.
 const NOT_A_CHANNEL = new Set(["internal_note", "note"]);
 
-const btn = "h-8 rounded-md border border-[#DEE1E5] bg-white px-2.5 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50";
-const primary = "h-8 rounded-md bg-[#0E4D3A] px-2.5 text-xs font-semibold text-white hover:bg-[#0B3E2F] disabled:opacity-50";
-const input = "h-8 rounded-md border border-[#DEE1E5] px-2 text-xs text-[#1A1C21]";
+const btn = "h-8 rounded-md border border-navy-200 bg-white px-2.5 text-xs font-semibold text-navy-700 hover:bg-navy-50 disabled:opacity-50";
+const primary = "h-8 rounded-md bg-brand-600 px-2.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50";
+const input = "h-8 rounded-md border border-navy-200 px-2 text-xs text-navy-900";
 const chip = (on: boolean) =>
-  `h-8 rounded-md border px-2 text-xs font-semibold ${on ? "border-teal-600 bg-teal-50 text-teal-700" : "border-[#DEE1E5] text-[#4B5060] hover:bg-[#F7F7F9]"}`;
+  `h-8 rounded-md border px-2 text-xs font-semibold ${on ? "border-brand-600 bg-brand-50 text-brand-700" : "border-navy-200 text-navy-600 hover:bg-navy-50"}`;
 
 type TaskActionsProps = {
   task: Interaction;
@@ -206,14 +206,14 @@ export default function LeadTaskActions(props: TaskActionsProps) {
           {open && <button type="button" className={primary} onClick={() => setMode("complete")}>Complete</button>}
           {open && canReschedule && <button type="button" className={btn} onClick={() => setMode("reschedule")}>Reschedule</button>}
           {head && open && employees.length > 0 && <button type="button" className={btn} onClick={() => setMode("reassign")}>Reassign</button>}
-          {head && <button type="button" className={`${btn} text-red-600`} onClick={() => setMode("delete")}>Delete</button>}
+          {head && <button type="button" className={`${btn} text-danger-600`} onClick={() => setMode("delete")}>Delete</button>}
         </div>
       )}
 
       {mode === "complete" && (
-        <div className="space-y-3 rounded-lg border border-[#E5E7EA] bg-white p-3">
+        <div className="space-y-3 rounded-lg border border-navy-200 bg-white p-3">
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-[#3A3E4A]">Done via</p>
+            <p className="mb-1.5 text-xs font-semibold text-navy-700">Done via</p>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4" role="radiogroup" aria-label="Done via">
               {channelTypes.map((o) => (
                 <button key={o.value} type="button" role="radio" aria-checked={doneVia === o.value}
@@ -228,7 +228,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
             )}
           </div>
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-[#3A3E4A]">How did it go?</p>
+            <p className="mb-1.5 text-xs font-semibold text-navy-700">How did it go?</p>
             <div className="flex gap-1.5" role="radiogroup" aria-label="Outcome">
               {OUTCOMES.map((o) => (
                 <button key={o.value} type="button" role="radio" aria-checked={outcome === o.value}
@@ -250,7 +250,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       )}
 
       {mode === "next" && !nextInitial && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 p-3">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-teal-200 bg-brand-50 p-3">
           <span className="mr-1 text-xs font-semibold text-teal-800">
             Completed. Schedule next follow-up?
             {retryHint && ` Suggested: in ${settings.retry_followup_days} day${settings.retry_followup_days === 1 ? "" : "s"}.`}
@@ -261,7 +261,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       )}
 
       {mode === "reschedule" && (
-        <div className="space-y-2 rounded-lg border border-[#E5E7EA] bg-white p-3">
+        <div className="space-y-2 rounded-lg border border-navy-200 bg-white p-3">
           <div className="flex flex-wrap gap-1.5" aria-label="Quick picks">
             {presets.map((p) => (
               <button key={p.key} type="button" aria-pressed={date === p.date && time === p.time}
@@ -287,7 +287,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       )}
 
       {mode === "reassign" && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#E5E7EA] bg-white p-3">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-navy-200 bg-white p-3">
           <select aria-label="New assignee" className={input} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             {employees.map((e) => <option key={e.id} value={String(e.id)}>{e.name}</option>)}
           </select>
@@ -300,8 +300,8 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       )}
 
       {mode === "delete" && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 p-3">
-          <span className="text-xs font-semibold text-red-700">Delete this follow-up?</span>
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-danger-200 bg-danger-50 p-3">
+          <span className="text-xs font-semibold text-danger-600">Delete this follow-up?</span>
           <button type="button" className="h-8 rounded-md bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={busy}
             onClick={() => void run((t) => persistDelete(t))}>
             Yes, delete
@@ -310,7 +310,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
         </div>
       )}
 
-      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger-600">{error}</p>}
 
       {nextInitial && (
         <LeadFollowupModal

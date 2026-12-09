@@ -51,18 +51,18 @@ export function overdueMinutes(t: Interaction): number {
 }
 
 export const PRIORITY_BADGE: Record<string, string> = {
-  high: "bg-red-50 text-red-700",
+  high: "bg-danger-50 text-danger-600",
   medium: "bg-amber-50 text-amber-700",
   low: "bg-green-50 text-green-700",
 };
 
 export const COLOR_BADGE: Record<StatusColor, string> = {
-  gray: "bg-gray-100 text-gray-600",
+  gray: "bg-navy-100 text-navy-600",
   blue: "bg-blue-50 text-blue-700",
-  teal: "bg-teal-50 text-teal-700",
+  teal: "bg-brand-50 text-brand-700",
   green: "bg-green-50 text-green-700",
   amber: "bg-amber-50 text-amber-700",
-  red: "bg-red-50 text-red-700",
+  red: "bg-danger-50 text-danger-600",
   purple: "bg-purple-50 text-purple-700",
 };
 
@@ -105,14 +105,14 @@ export function FollowupCard({ task: t, heading, onOpen, compact = false, childr
 
   if (compact) {
     return (
-      <li className="rounded-xl border border-[#EFEFF2] bg-[#FAFAFA] p-4">
+      <li className="rounded-card border border-navy-100 bg-navy-50/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
+          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusStyle.className}`}>{statusStyle.label}</span>
-          {t.title && <p className="text-sm font-semibold text-[#1A1C21]">{t.title}</p>}
+          {t.title && <p className="text-sm font-semibold text-navy-900">{t.title}</p>}
         </div>
-        {t.notes && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#3A3E4A]">{t.notes}</p>}
-        <p className="mt-1.5 text-xs text-[#6B7080]">
+        {t.notes && <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-navy-700">{t.notes}</p>}
+        <p className="mt-1.5 text-xs text-navy-500">
           {t.assigned_to_name ?? "Unassigned"}
           {t.due_at && ` · Due ${formatDate(t.due_at)}, ${formatTime(t.due_at)}`}
         </p>
@@ -130,34 +130,34 @@ export function FollowupCard({ task: t, heading, onOpen, compact = false, childr
       <div className="min-w-0">
         {heading}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
+          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{typeLabel(t.activity_type, t.custom_label, activityLabel)}</span>
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${PRIORITY_BADGE[t.priority] ?? ""}`}>{priorityLabel(t.priority)} priority</span>
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusStyle.className}`}>{statusStyle.label}</span>
           {actual && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">Done via {actual}</span>}
         </div>
-        {t.title && <p className="mt-1.5 text-sm font-semibold text-[#1A1C21]">{t.title}</p>}
-        {t.notes && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#3A3E4A]">{t.notes}</p>}
+        {t.title && <p className="mt-1.5 text-sm font-semibold text-navy-900">{t.title}</p>}
+        {t.notes && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-navy-700">{t.notes}</p>}
       </div>
       {t.due_at && (
         <div className="shrink-0 text-right text-xs">
-          <p className={isOverdue ? "font-semibold text-red-600" : "text-[#3A3E4A]"}>
+          <p className={isOverdue ? "font-semibold text-danger-600" : "text-navy-700"}>
             {isOverdue ? overdueText(minutes) : `Due ${formatDate(t.due_at)}`}
           </p>
-          <p className="text-[#8A8F9C]">{isOverdue ? `${formatDate(t.due_at)}, ${formatTime(t.due_at)}` : formatTime(t.due_at)}</p>
-          {t.completed_at && <p className="mt-0.5 text-[#8A8F9C]">Done {formatDateTime(t.completed_at)}</p>}
+          <p className="text-navy-400">{isOverdue ? `${formatDate(t.due_at)}, ${formatTime(t.due_at)}` : formatTime(t.due_at)}</p>
+          {t.completed_at && <p className="mt-0.5 text-navy-400">Done {formatDateTime(t.completed_at)}</p>}
         </div>
       )}
     </div>
   );
 
   return (
-    <li className={`rounded-xl border bg-[#FAFAFA] p-4 ${isOverdue ? "border-red-200" : "border-[#EFEFF2]"}`}>
+    <li className={`rounded-card border bg-navy-50/60 p-4 ${isOverdue ? "border-danger-200" : "border-navy-100"}`}>
       {onOpen ? (
-        <button type="button" onClick={onOpen} className="block w-full rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+        <button type="button" onClick={onOpen} className="block w-full rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/35">
           {body}
         </button>
       ) : body}
-      <p className="mt-2 text-xs text-[#8A8F9C]">
+      <p className="mt-2 text-xs text-navy-400">
         {t.assigned_to_name ? `Assigned to ${t.assigned_to_name}` : "Unassigned"}
         {t.created_by_name ? ` · Created by ${t.created_by_name}` : ""}
       </p>
