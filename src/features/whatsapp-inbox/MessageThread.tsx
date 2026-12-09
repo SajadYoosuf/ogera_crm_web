@@ -14,7 +14,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listWhatsAppMessages, sendWhatsAppReply, type WhatsAppMessage } from "@/features/leads/api/leadSettings";
-import { markConversationRead } from "./api";
+import { listLeadStatuses, updateLead, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
+import { isHeadRole } from "@/lib/shared/roles";
+import { fetchEmployees, selectEmployees, selectEmployeesStatus } from "@/store/lookupsSlice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { assignConversation, markConversationRead } from "./api";
 import Spinner from "@/components/Spinner";
 
 type Mode = "text" | "template";
@@ -37,19 +41,34 @@ export default function MessageThread({
   leadName,
   phone,
   hasPhone,
+  status,
+  assignedTo,
+  assignedName,
   onRead,
   onSent,
+  onChanged,
   onToggleInfo,
 }: {
   leadId: number;
   leadName: string;
   phone: string | null;
   hasPhone: boolean;
+  status: string;
+  assignedTo: number | null;
+  assignedName: string | null;
   onRead: () => void;
   onSent: () => void;
+  onChanged: () => void;
   onToggleInfo?: () => void;
 }) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const dispatch = useAppDispatch();
+  const employees = useAppSelector(selectEmployees);
+  const employeesStatus = useAppSelector(selectEmployeesStatus);
+  const head = isHeadRole(user?.role);
+  const [statusOptions, setStatusOptions] = useState<LeadStatusOption[]>([]);
+  const [headerBusy, setHeaderBusy] = useState(false);
+  const [headerError, setHeaderError] = useState("");
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -92,6 +111,43 @@ export default function MessageThread({
     bottom.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length]);
 
+  useEffect(() => {
+    if (!token) return;
+    listLeadStatuses(token).then(setStatusOptions).catch(() => setStatusOptions([]));
+  }, [token]);
+
+  useEffect(() => {
+    if (head && token && employeesStatus === "idle") void dispatch(fetchEmployees(token));
+  }, [head, token, employeesStatus, dispatch]);
+
+  async function changeStatus(next: LeadStatus) {
+    if (!token) return;
+    setHeaderBusy(true); setHeaderError("");
+    try {
+      await updateLead(token, leadId, { status: next });
+      onChanged();
+    } catch (caught) {
+      setHeaderError(caught instanceof ApiError ? caught.message : "Could not change status.");
+    } finally {
+      setHeaderBusy(false);
+    }
+  }
+
+  async function changeAssignee(employeeId: number) {
+    if (!token) return;
+    setHeaderBusy(true); setHeaderError("");
+    try {
+      await assignConversation(token, leadId, employeeId);
+      onChanged();
+    } catch (caught) {
+      setHeaderError(caught instanceof ApiError ? caught.message : "Could not assign. Please try again.");
+    } finally {
+      setHeaderBusy(false);
+    }
+  }
+
+  const assignable = employees.filter((e) => e.is_active && !e.deleted_at && !isHeadRole(e.role));
+
   const canSend = hasPhone && !sending && (mode === "text" ? text.trim().length > 0 : template.trim().length > 0);
 
   async function send() {
@@ -115,43 +171,68 @@ export default function MessageThread({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Chat panel header */}
-      <div className="flex shrink-0 items-center gap-3 border-b border-[#EFEFF2] bg-white px-4 py-2.5">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] text-sm font-bold text-white">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#EFEFF2] bg-white px-4 py-2.5">
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0F2F5] text-sm font-semibold text-[#54656F]">
           {leadName.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#1A1C21]">{leadName}</p>
-          <div className="flex items-center gap-2">
-            {phone && <p className="truncate text-xs text-[#6B7080]">{phone}</p>}
-            {!loading && (
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${windowOpen ? "bg-[#DCFCE7] text-[#166534]" : "bg-[#FEF9C3] text-[#854D0E]"}`}>
-                {windowOpen ? "Session open" : "Session expired"}
-              </span>
-            )}
-          </div>
+          <p className="truncate text-sm font-bold text-[#1A1C21]">{leadName}</p>
+          {phone && <p className="truncate text-xs text-[#6B7080]">{phone}</p>}
         </div>
-        <button
-          type="button"
-          aria-label="Refresh messages"
-          onClick={() => void load()}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DEE1E5] text-[#4B5060] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
+        {!loading && (windowOpen ? (
+          <span className="shrink-0 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-xs font-medium text-[#15803D]">Open</span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FECACA] px-2.5 py-0.5 text-xs font-medium text-[#DC2626]">
+            <Icon d={CLOCK_ICON} className="h-3.5 w-3.5" />
+            Expired
+          </span>
+        ))}
         {onToggleInfo && (
-          <button
-            type="button"
-            aria-label="Lead details"
-            onClick={onToggleInfo}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DEE1E5] text-[#4B5060] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] xl:hidden"
-          >
-            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </button>
+          <IconButton label="Lead details" onClick={onToggleInfo} className="text-[#7C3AED] hover:bg-[#F5F3FF]">
+            <Icon d={PANEL_ICON} />
+          </IconButton>
         )}
+        <IconButton label="Refresh messages" onClick={() => void load()}>
+          <Icon d={REFRESH_ICON} />
+        </IconButton>
+        <div className="relative shrink-0">
+          <select
+            aria-label="Lead status"
+            value={status}
+            disabled={headerBusy || statusOptions.length === 0}
+            onChange={(e) => void changeStatus(e.target.value as LeadStatus)}
+            className="h-9 appearance-none bg-transparent py-1 pl-2 pr-7 text-sm font-medium capitalize text-[#B7791F] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
+          >
+            {!statusOptions.some((s) => s.value === status) && <option value={status}>{status.replaceAll("_", " ")}</option>}
+            {statusOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#B7791F]"><Icon d={CHEVRON_ICON} className="h-4 w-4" /></span>
+        </div>
+        {head ? (
+          <div className="relative shrink-0">
+            <select
+              aria-label="Assigned to"
+              value={assignedTo ?? ""}
+              disabled={headerBusy || employeesStatus === "loading"}
+              onChange={(e) => { if (e.target.value) void changeAssignee(Number(e.target.value)); }}
+              className="h-9 max-w-[180px] appearance-none truncate bg-transparent py-1 pl-7 pr-7 text-sm font-medium text-[#7C3AED] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
+            >
+              {assignedTo === null && <option value="">Unassigned</option>}
+              {assignable.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+              {assignedTo !== null && !assignable.some((e) => e.id === assignedTo) && (
+                <option value={assignedTo}>{assignedName ?? `Employee ${assignedTo}`}</option>
+              )}
+            </select>
+            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={USER_PLUS_ICON} className="h-4 w-4" /></span>
+            <span className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={CHEVRON_ICON} className="h-4 w-4" /></span>
+          </div>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#7C3AED]">
+            <Icon d={USER_PLUS_ICON} className="h-4 w-4" />
+            {assignedName ?? "Unassigned"}
+          </span>
+        )}
+        {headerError && <p role="alert" className="w-full text-xs text-red-700">{headerError}</p>}
       </div>
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#EFEAE2] px-4 py-4">
@@ -232,19 +313,26 @@ export default function MessageThread({
   );
 }
 
-function Icon({ d }: { d: string[] }) {
+const CLOCK_ICON = ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"];
+const PANEL_ICON = ["M3 3h18v18H3z", "M15 3v18"];
+const REFRESH_ICON = ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"];
+const CHEVRON_ICON = ["m6 9 6 6 6-6"];
+const USER_PLUS_ICON = ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M19 8v6", "M22 11h-6"];
+
+function Icon({ d, className = "h-5 w-5" }: { d: string[]; className?: string }) {
   return (
-    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
       {d.map((path) => <path key={path} d={path} />)}
     </svg>
   );
 }
 
-function IconButton({ label, onClick, disabled, pressed, children }: {
+function IconButton({ label, onClick, disabled, pressed, className = "", children }: {
   label: string;
   onClick?: () => void;
   disabled?: boolean;
   pressed?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -255,7 +343,7 @@ function IconButton({ label, onClick, disabled, pressed, children }: {
       aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#54656F] hover:bg-[#F0F2F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${pressed ? "bg-[#E7F5EE] text-[#0E4D3A]" : ""}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#54656F] hover:bg-[#F0F2F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${pressed ? "bg-[#E7F5EE] text-[#0E4D3A]" : ""} ${className}`}
     >
       {children}
     </button>

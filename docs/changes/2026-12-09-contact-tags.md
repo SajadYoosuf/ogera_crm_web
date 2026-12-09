@@ -26,4 +26,5 @@ Change note for the backend: [../../../ogera_crm_backend-leads/docs/changes/2026
 - Alembic revision 0003 must run before this is used in production (see backend note).
 - Contacts list page has no tag filter yet.
 - WhatsApp inbox composer (`MessageThread.tsx`): icon row matching WhatsApp Business (Attach, Plus, Template, Draft with AI, round Send). Template icon toggles template mode and replaces the Message/Template tabs. Attach, Plus and Draft with AI are disabled because the backend has no endpoint for them yet.
+- WhatsApp inbox chat header (`MessageThread.tsx`): grey initial avatar, bold name and phone, Open / Expired pill, lead-details icon (always visible), refresh icon, lead status dropdown (saves via `updateLead`), and assignee dropdown (head roles only; saves via `assignConversation`, others see it read-only).
 - WhatsApp inbox Tags dropdown now shows the union of the lead's tags and its linked contact's tags (see backend note).

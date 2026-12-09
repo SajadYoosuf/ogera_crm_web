@@ -124,8 +124,12 @@ export default function WhatsAppInboxView() {
               leadName={selected?.lead_name ?? "Unknown"}
               phone={selected?.phone ?? null}
               hasPhone={selected ? !!selected.phone : true}
+              status={selected?.status ?? ""}
+              assignedTo={selected?.assigned_to ?? null}
+              assignedName={selected?.assigned_name ?? null}
               onRead={refreshAll}
               onSent={refreshAll}
+              onChanged={refreshAll}
               onToggleInfo={() => setShowInfo(true)}
             />
           )}

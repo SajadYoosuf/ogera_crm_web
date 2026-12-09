@@ -17,6 +17,14 @@ vi.mock("@/features/leads/api/leadSettings", async (orig) => ({
   sendWhatsAppReply: vi.fn(),
 }));
 
+vi.mock("@/store/hooks", () => ({ useAppDispatch: () => vi.fn(), useAppSelector: () => [] }));
+
+vi.mock("@/features/leads/api/leads", async (orig) => ({
+  ...(await orig<typeof import("@/features/leads/api/leads")>()),
+  listLeadStatuses: vi.fn().mockResolvedValue([{ value: "new", label: "New" }]),
+  updateLead: vi.fn(),
+}));
+
 vi.mock("@/features/whatsapp-inbox/api", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp-inbox/api")>()),
   markConversationRead: vi.fn().mockResolvedValue({ ok: true }),
@@ -27,7 +35,13 @@ const msg = (id: number, direction: "in" | "out", body: string, isRead = true): 
 });
 
 const renderThread = (props: Partial<{ hasPhone: boolean; onRead: () => void; onSent: () => void }> = {}) =>
-  render(<MessageThread leadId={5} leadName="Asha" phone="+919900000000" hasPhone onRead={vi.fn()} onSent={vi.fn()} {...props} />);
+  render(
+    <MessageThread
+      leadId={5} leadName="Asha" phone="+919900000000" hasPhone
+      status="new" assignedTo={null} assignedName={null} onChanged={vi.fn()}
+      onRead={vi.fn()} onSent={vi.fn()} {...props}
+    />,
+  );
 
 beforeEach(() => {
   vi.mocked(listWhatsAppMessages).mockResolvedValue([msg(1, "in", "Hi, price?"), msg(2, "out", "Sending details")]);
