@@ -2,8 +2,13 @@ import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 /** The one raised surface. Hairline border plus a tight shadow; use it for a group of related content, not around every block. */
-export function Card({ padded = true, className, children }: { padded?: boolean; className?: string; children: ReactNode }) {
-  return <section className={cn("rounded-card border border-navy-200/80 bg-white shadow-xs", padded && "p-4 sm:p-5", className)}>{children}</section>;
+export function Card({ padded = true, accent = false, className, children }: { padded?: boolean; /** A thin emerald line along the top edge, for the card that matters most on the page. */ accent?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <section className={cn("relative overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card", padded && "p-4 sm:p-5", className)}>
+      {accent && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-brand-gradient" />}
+      {children}
+    </section>
+  );
 }
 
 export function CardHeader({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {

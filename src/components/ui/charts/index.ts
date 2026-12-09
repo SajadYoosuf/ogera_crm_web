@@ -1,4 +1,6 @@
 export { BarList, type BarItem } from "./BarList";
+export { ChevronPipeline } from "./ChevronPipeline";
+export { SegmentedBar } from "./SegmentedBar";
 export { ChartTooltip } from "./ChartTooltip";
 export { DonutChart, type Slice } from "./Donut";
 export { ChartLegend, ChartTable } from "./Legend";

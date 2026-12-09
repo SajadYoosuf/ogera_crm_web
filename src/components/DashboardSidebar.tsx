@@ -175,7 +175,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
       <aside
         id="dashboard-sidebar"
         aria-label="Main navigation"
-        className={`fixed left-0 top-0 z-[1001] flex h-dvh w-[264px] flex-col bg-(--shell-bg) text-(--shell-fg) shadow-lg transition-[transform,width,visibility] duration-300 motion-reduce:transition-none lg:visible lg:translate-x-0 lg:shadow-none ${collapsed ? "lg:w-[76px]" : "lg:w-[264px]"} ${isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+        className={`fixed left-0 top-0 z-[1001] flex h-dvh w-[264px] flex-col bg-(--shell-bg) bg-[image:var(--shell-bg-image)] text-(--shell-fg) shadow-lg transition-[transform,width,visibility] duration-300 motion-reduce:transition-none lg:visible lg:translate-x-0 lg:shadow-none ${collapsed ? "lg:w-[76px]" : "lg:w-[264px]"} ${isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
       >
         {/* Brand */}
         <div className={`relative flex h-[72px] shrink-0 items-center px-5 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
@@ -223,7 +223,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
         {/* Footer: Settings and the signed-in person */}
         <div className="shrink-0 space-y-1 border-t border-(--shell-border) pb-3 pt-3">
           {items.filter((item) => item.group === "footer").map(renderLink)}
-          <div className={`mx-3 ${collapsed ? "lg:mx-2" : ""}`}>
+          <div className={`mx-3 flex items-center gap-1 ${collapsed ? "lg:mx-2 lg:flex-col" : ""}`}>
             <DropdownMenu
               align="start"
               label="Account"
@@ -231,7 +231,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
                 <button
                   type="button"
                   title={collapsed ? user?.name : undefined}
-                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-(--shell-hover) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-300/80 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
+                  className={`flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-(--shell-hover) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-300/80 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initial}</span>
                   <span className={`min-w-0 flex-1 ${collapsed ? "lg:hidden" : ""}`}>
@@ -247,6 +247,12 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
                 { key: "logout", label: "Log out", icon: <LogOut className="size-4" />, danger: true, onSelect: logout },
               ]}
             />
+            <button
+              type="button" onClick={logout} aria-label="Log out" title="Log out"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl text-(--shell-icon) transition-colors hover:bg-(--shell-hover) hover:text-(--shell-fg-strong) focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-300/80"
+            >
+              <LogOut className="size-[18px]" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </aside>

@@ -7,12 +7,10 @@
  */
 
 import { useRouter } from "next/navigation";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useEffect, useState, type ReactNode } from "react";
-import DateRangePicker from "@/components/DateRangePicker";
-import { istToday, shiftDate } from "@/components/DatePicker";
+import { istToday } from "@/components/DatePicker";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { SkeletonLines } from "@/components/Spinner";
 import { useAuth } from "@/context/AuthContext";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import { TASKS_CHANGED_EVENT } from "@/features/tasks/hooks/useLeadTasks";
@@ -21,6 +19,8 @@ import { ApiError } from "@/lib/api/auth";
 import { isLeadHead } from "@/lib/shared/roles";
 import type { DashboardPeriodKey, DashboardView as ViewKey, QueueItem } from "./api/dashboard";
 import CompleteDialog from "./components/CompleteDialog";
+import DashboardSkeleton from "./components/DashboardSkeleton";
+import Hero from "./components/Hero";
 import type { LogTarget } from "./components/Lists";
 import { HeadView, SalesView, StaffView, TelecallerView, type ViewProps } from "./components/Views";
 import { useDashboard } from "./hooks/useDashboard";
@@ -34,7 +34,6 @@ const TITLES: Record<ViewKey, string> = {
 const VIEWS: Record<ViewKey, (props: ViewProps) => ReactNode> = {
   head: HeadView, sales: SalesView, telecaller: TelecallerView, staff: StaffView,
 };
-const select = "!w-auto min-w-0 flex-1 sm:flex-none";
 
 export default function DashboardView() {
   const { user, clearSession } = useAuth();
@@ -45,7 +44,7 @@ export default function DashboardView() {
   const [logging, setLogging] = useState<LogTarget | null>(null);
   const [completing, setCompleting] = useState<QueueItem | null>(null);
 
-  const { data, isLoading, error, reload } = useDashboard({
+  const { data, isLoading, error, reload, updatedAt } = useDashboard({
     period, dateFrom: range.from, dateTo: range.to, assignedTo: head ? employee : null,
   });
 
@@ -79,45 +78,22 @@ export default function DashboardView() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className={PAGE_TOP_BAR}>
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-navy-900 sm:text-2xl">Dashboard</h1>
-            <p className="truncate text-[13px] text-navy-500">{data ? TITLES[data.view] : "Loading"}</p>
+            <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-2xl">Dashboard</h1>
           </div>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-          <select aria-label="Dates" className={select} value={period} onChange={(e) => setPeriod(e.target.value as DashboardPeriodKey)}>
-            <option value="today">Today</option>
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="custom">Custom dates</option>
-          </select>
-          {period === "custom" && (
-            <DateRangePicker
-              label="Range" from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })}
-              className="w-full sm:w-72" clearable={false} defaultOpen={!range.from} emptyLabel="Choose dates"
-              presets={[
-                { label: "This month", from: `${today.slice(0, 7)}-01`, to: today },
-                { label: "Last 90 days", from: shiftDate(today, -89), to: today },
-              ]}
-            />
-          )}
-          {head && (
-            <select aria-label="Employee" className={select} value={employee ?? ""} onChange={(e) => setEmployee(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">All employees</option>
-              {data?.employees?.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-          )}
-          <button type="button" onClick={() => void reload()} disabled={isLoading}
-            className="inline-flex h-11 items-center gap-2 rounded-control border border-navy-200 bg-white px-3.5 !text-sm !font-medium text-navy-700 shadow-xs transition-colors hover:border-navy-300 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-60 sm:h-10">
-            {isLoading ? "Loading…" : "Refresh"}
-          </button>
-        </div>
+        <Hero
+          name={user?.name ?? ""} subtitle={data ? TITLES[data.view] : "Dashboard"}
+          head={head} data={data} isLoading={isLoading} today={today}
+          period={period} onPeriod={setPeriod} range={range} onRange={setRange}
+          employee={employee} onEmployee={setEmployee} onRefresh={() => void reload()} updatedAt={updatedAt}
+        />
 
         {!online && (
           <p role="status" className="rounded-card border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-600">
@@ -132,9 +108,7 @@ export default function DashboardView() {
           </div>
         )}
 
-        {!data && !error && (
-          <div className="rounded-card border border-navy-200/80 bg-white p-5 shadow-xs"><SkeletonLines lines={8} /></div>
-        )}
+        {!data && !error && <DashboardSkeleton head={head} />}
 
         {data && View && (
           <div aria-busy={isLoading} className={`space-y-4 transition-opacity ${isLoading ? "opacity-60" : ""}`}>

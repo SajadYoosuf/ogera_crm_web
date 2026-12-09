@@ -16,7 +16,7 @@
 
 import { useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useAuth } from "@/context/AuthContext";
 import { isAdminRole, isLeadHead } from "@/lib/shared/roles";
 import GeneralTab from "./GeneralTab";
@@ -234,11 +234,11 @@ export default function SettingsView() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className={PAGE_TOP_BAR}>
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Settings</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
       {/*

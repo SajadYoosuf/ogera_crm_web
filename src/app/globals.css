@@ -36,9 +36,9 @@
   --color-success-200: #b6dfc6;
   --color-success-600: #17703f;
 
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-dialog: 1rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-dialog: 1.25rem;
 
   /* Shadows are tinted with navy, never grey, and layered: one tight edge plus one soft spread. */
   --shadow-xs: 0 1px 2px rgb(10 27 46 / 6%);
@@ -94,13 +94,13 @@
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    min-height: 2.75rem;
+    min-height: 2.75rem; /* phones keep a comfortable tap target; see the 640px rule below */
     width: 100%;
     padding: 0.5rem 2.25rem 0.5rem 0.75rem;
     border: 1px solid var(--line);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     background-color: var(--white);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23557392' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 16px 16px;
@@ -112,6 +112,9 @@
     outline: none;
     text-overflow: ellipsis;
     transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  @media (min-width: 640px) {
+    select:not([multiple]):not([size]) { min-height: 2.25rem; }
   }
   select:not([multiple]):not([size]):hover:not(:disabled) {
     border-color: var(--faint);
@@ -131,6 +134,57 @@
     background-color: var(--white);
   }
 }
+/* ── Scrollbars ──────────────────────────────────────────────────────────────────────────────────
+   Slim, rounded and quiet until hovered. Chromium and Safari use the pseudo-elements; Firefox gets the
+   standard properties (Chromium ignores the pseudo-elements once those are set, hence the @supports). */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(17 42 70 / 22%); border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(14 122 79 / 65%); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(17 42 70 / 28%) transparent; }
+}
+
+/* ── Ogera signature ─────────────────────────────────────────────────────────────────────────────
+   One recognisable accent used the same way everywhere: a deep emerald gradient with a thin top
+   highlight and a soft green glow. It marks the single most important thing on a screen (the primary
+   button, the active tab, a switch that is on, the filled part of a bar), never decoration.
+   Both ends keep white text above 4.5:1 contrast. */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #10855a 0%, #0b6641 100%);
+}
+@utility shadow-brand {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(11 102 65 / 35%), 0 8px 16px -8px rgb(14 122 79 / 55%);
+}
+/* Page background: the pale canvas with a faint emerald glow top right and a navy one bottom right.
+   The left edge stays the plain canvas colour so the sidebar notch blends in. */
+@utility bg-app-mesh {
+  background-color: var(--shell-canvas);
+  background-image:
+    radial-gradient(900px 520px at 100% -5%, rgb(16 133 90 / 13%), transparent 65%),
+    radial-gradient(760px 520px at 100% 105%, rgb(27 59 90 / 9%), transparent 65%),
+    radial-gradient(520px 380px at 62% 18%, rgb(16 133 90 / 5%), transparent 70%);
+  background-attachment: fixed;
+}
+/* Frosted glass: a translucent white surface that lets the page glow show through, lit from the top edge. */
+@utility bg-glass {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 72%));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@utility shadow-glass {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 1px 2px rgb(17 42 70 / 6%), 0 10px 28px -12px rgb(17 42 70 / 22%);
+}
+@utility shadow-glass-lift {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 2px 4px rgb(17 42 70 / 6%), 0 18px 36px -14px rgb(11 102 65 / 35%);
+}
+@utility shadow-card {
+  box-shadow: 0 1px 2px rgb(17 42 70 / 5%), 0 6px 16px -10px rgb(17 42 70 / 14%);
+}
+
 /* ── App shell colours ───────────────────────────────────────────────────────────────────────────
    EDIT HERE to restyle the sidebar and page frame. Everything in the sidebar, the active-item notch
    and the page background reads these variables, so changing them changes the whole shell.
@@ -145,15 +199,16 @@
    The notch takes --shell-canvas (the page colour), so it only reads well when the sidebar is clearly
    darker or lighter than the page. */
 :root {
-  --shell-bg: var(--color-navy-800);          /* sidebar background */
-  --shell-canvas: var(--color-navy-50);       /* page background, and the colour of the active-item notch */
-  --shell-fg: var(--color-navy-200);          /* inactive item text */
+  --shell-bg: #0b5c40;                        /* sidebar background (solid fallback) */
+  --shell-bg-image: linear-gradient(170deg, #107a53 0%, #0b5c40 48%, #07402d 100%); /* sidebar gradient; set to none for a flat colour */
+  --shell-canvas: #f1f6f3;                    /* page background, and the colour of the active-item notch */
+  --shell-fg: #d3eee0;                        /* inactive item text */
   --shell-fg-strong: #ffffff;                 /* hovered item text, brand name, user name */
-  --shell-muted: var(--color-navy-300);       /* group titles, role under the user name */
-  --shell-icon: var(--color-navy-300);        /* inactive item icons */
-  --shell-hover: rgb(255 255 255 / 8%);       /* hovered item background */
-  --shell-border: rgb(255 255 255 / 10%);     /* dividers inside the sidebar */
-  --shell-logo-bg: rgb(255 255 255 / 10%);    /* tile behind the logo */
+  --shell-muted: #92cfb2;                     /* group titles, role under the user name */
+  --shell-icon: #92cfb2;                      /* inactive item icons */
+  --shell-hover: rgb(255 255 255 / 10%);      /* hovered item background */
+  --shell-border: rgb(255 255 255 / 13%);     /* dividers inside the sidebar */
+  --shell-logo-bg: rgb(255 255 255 / 14%);    /* tile behind the logo */
   --shell-active-fg: var(--color-navy-900);   /* active item text (sits on the canvas colour) */
   --shell-active-icon: var(--color-brand-600);/* active item icon */
 }
@@ -202,11 +257,11 @@ button, input, select, textarea { font: inherit; }
 }
 
 .crm-input {
-  @apply min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
+  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-select {
-  @apply min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
+  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-textarea {

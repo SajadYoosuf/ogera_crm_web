@@ -19,7 +19,7 @@ const SURFACE: Record<StatTone, string> = {
 export function StatTile({ label, value, hint, change, trend, tone = "default", className }: { label: string; value: ReactNode; hint?: ReactNode; change?: { text: string; direction: "up" | "down" | "flat"; good?: boolean }; trend?: number[]; tone?: StatTone; className?: string }) {
   const changeTone = change?.direction === "flat" ? "neutral" : change?.good === false ? "danger" : "success";
   return (
-    <div className={cn("flex min-w-0 flex-col rounded-card border p-4 shadow-xs", SURFACE[tone], className)}>
+    <div className={cn("flex min-w-0 flex-col rounded-card border p-4 shadow-card", SURFACE[tone], className)}>
       <p className="truncate text-[13px] font-medium text-navy-500">{label}</p>
       <div className="mt-1 flex items-baseline gap-2">
         <p className="text-[28px] font-semibold leading-9 tabular-nums tracking-[-0.02em] text-navy-900">{value}</p>

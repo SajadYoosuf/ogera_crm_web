@@ -35,12 +35,20 @@ export function ColumnChart({ title, series, points, empty = "Nothing to show fo
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={height}>
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="22%" accessibilityLayer={false}>
+            <defs>
+              {series.map((s, index) => (
+                <linearGradient key={s.key} id={`bar-${title.replace(/\W/g, "")}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={seriesColor(s, index)} stopOpacity={1} />
+                  <stop offset="100%" stopColor={seriesColor(s, index)} stopOpacity={0.72} />
+                </linearGradient>
+              ))}
+            </defs>
             <CartesianGrid vertical={false} stroke={CHART.grid} />
             <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={{ stroke: CHART.grid }} interval="preserveStartEnd" minTickGap={20} />
             <YAxis tick={TICK} tickLine={false} axisLine={false} width={36} allowDecimals={false} domain={[0, niceMax(largest)]} tickFormatter={formatCompact} />
             <Tooltip cursor={{ fill: CHART.cursor }} content={<ChartTooltip format={format} />} />
-            {series.map((s, index) => (
-              <Bar key={s.key} dataKey={s.key} name={s.label} fill={seriesColor(s, index)} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
+            {series.map((s) => (
+              <Bar key={s.key} dataKey={s.key} name={s.label} fill={`url(#bar-${title.replace(/\W/g, "")}-${s.key})`} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false} />
             ))}
           </BarChart>
         </ResponsiveContainer>

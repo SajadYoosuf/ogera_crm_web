@@ -3,9 +3,13 @@
 import { PresetSwitcher } from "../PresetSwitcher";
 import DashboardSidebar from "@/components/DashboardSidebar";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import DashboardSkeleton from "@/features/dashboard/components/DashboardSkeleton";
 import type { DashboardSummary, QueueItem } from "@/features/dashboard/api/dashboard";
+import Hero from "@/features/dashboard/components/Hero";
 import { HeadView } from "@/features/dashboard/components/Views";
+import { useState } from "react";
+import type { DashboardPeriodKey } from "@/features/dashboard/api/dashboard";
 
 const day = (offset: number) => new Date(Date.UTC(2026, 10, 28 + offset)).toISOString().slice(0, 10);
 
@@ -71,22 +75,25 @@ const DATA: DashboardSummary = {
   whatsapp_setup: { status: "connected", templates: { approved: 6 } },
 };
 
-export function DashboardPreview() {
+export function DashboardPreview({ queueLength = 4, skeleton = false }: { queueLength?: number; skeleton?: boolean }) {
+  const [period, setPeriod] = useState<DashboardPeriodKey>("30d");
+  const [range, setRange] = useState({ from: "", to: "" });
+  const [employee, setEmployee] = useState<number | null>(null);
   return (
-    <div className="flex h-dvh bg-(--shell-canvas)">
+    <div className="flex h-dvh bg-app-mesh">
       <DashboardSidebar activeHref="/dashboard" />
       <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <header className={PAGE_TOP_BAR}>
+        <header className={PAGE_TOP_BAR_SINGLE}>
           <div className={PAGE_TOP_BAR_TITLE}>
             <div className="min-w-0">
-              <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-navy-900 sm:text-2xl">Dashboard</h1>
-              <p className="truncate text-[13px] text-navy-500">Team overview</p>
+              <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-navy-900 sm:text-2xl">Dashboard</h1>
             </div>
           </div>
-          <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+          <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
         </header>
         <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-          <HeadView data={DATA} canComplete={() => true} onLog={() => undefined} onComplete={() => undefined} onPickEmployee={() => undefined} />
+          <Hero name="Irshad K" subtitle="Team overview" head data={DATA} isLoading={false} today="2026-12-09" period={period} onPeriod={setPeriod} range={range} onRange={setRange} employee={employee} onEmployee={setEmployee} onRefresh={() => undefined} updatedAt={new Date("2026-12-09T11:30:00Z")} />
+          {skeleton ? <DashboardSkeleton head /> : <HeadView salesSample={{ sold: 1856400, collected: 1421900, outstanding: 434500, orders: 38, partial: false, available: 38 }} data={{ ...DATA, followups: { ...DATA.followups, queue: QUEUE.slice(0, queueLength) } }} canComplete={() => true} onLog={() => undefined} onComplete={() => undefined} onPickEmployee={() => undefined} />}
         </div>
       </main>
       <PresetSwitcher />

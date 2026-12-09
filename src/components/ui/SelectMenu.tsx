@@ -39,7 +39,7 @@ export function SelectMenu({ value, onValueChange, options, placeholder = "Selec
         aria-label={rest["aria-label"]}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? ids.errorId : hint ? ids.hintId : undefined}
-        className={cn(CONTROL_BASE, controlState(Boolean(error)), "flex min-h-11 items-center justify-between gap-2 px-3 text-left sm:min-h-10 data-[placeholder]:text-navy-500", className)}
+        className={cn(CONTROL_BASE, controlState(Boolean(error)), "flex min-h-11 items-center justify-between gap-2 px-3 text-left sm:min-h-9 data-[placeholder]:text-navy-500", className)}
       >
         <span className="min-w-0 truncate"><R.Value placeholder={placeholder} /></span>
         <R.Icon asChild><UiIcon name="chevron" className="text-navy-500" /></R.Icon>
@@ -48,7 +48,7 @@ export function SelectMenu({ value, onValueChange, options, placeholder = "Selec
         <R.Content position="popper" sideOffset={6} collisionPadding={12} className="z-[60] max-h-[min(20rem,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] min-w-40 overflow-hidden rounded-card border border-navy-200 bg-white shadow-lg motion-safe:animate-fade-in">
           <R.Viewport className="p-1">
             {options.map((option) => (
-              <R.Item key={option.value} value={option.value} disabled={option.disabled} className="relative flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-8 pr-3 text-sm text-navy-800 outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400 data-[highlighted]:bg-navy-50 data-[state=checked]:font-medium">
+              <R.Item key={option.value} value={option.value} disabled={option.disabled} className="relative flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-8 pr-3 text-sm text-navy-800 outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400 data-[highlighted]:bg-brand-50 data-[state=checked]:font-medium">
                 <R.ItemIndicator className="absolute left-2.5"><UiIcon name="check" className="text-brand-600" /></R.ItemIndicator>
                 <div className="min-w-0">
                   <R.ItemText>{option.label}</R.ItemText>

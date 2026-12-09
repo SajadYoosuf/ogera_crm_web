@@ -960,7 +960,7 @@ function EmployeesContent() {
       {selected && viewer && (
         <div className="fixed inset-0 z-[1100] bg-white overflow-y-auto sm:grid sm:place-items-center sm:p-4 sm:bg-[rgba(17,18,20,0.45)] sm:backdrop-blur-[5px]" onClick={() => setSelected(null)}>
           <section onClick={(event) => event.stopPropagation()} className="flex min-h-dvh w-full flex-col bg-gray-50 sm:min-h-0 sm:max-h-[90vh] sm:max-w-lg sm:overflow-hidden sm:rounded-2xl sm:shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="employee-title">
-            <header className="relative overflow-hidden bg-gradient-to-br from-[#0a2e23] via-[#0E4D3A] to-[#167A44] px-5 pt-5 pb-6 text-white shrink-0">
+            <header className="relative overflow-hidden bg-linear-to-br from-[#0a2e23] via-[#0E4D3A] to-[#167A44] px-5 pt-5 pb-6 text-white shrink-0">
               <div className="pointer-events-none absolute -bottom-20 -right-10 w-56 h-56 rounded-full bg-[#2DB565]/25 blur-3xl" />
               <button type="button" onClick={() => setSelected(null)} aria-label="Close" className={`absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white sm:top-4 sm:right-4 ${FOCUS_RING}`}><Icon className="w-5 h-5">{icons.close}</Icon></button>
               <div className="relative flex items-center gap-4 pr-10">

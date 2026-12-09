@@ -18,10 +18,10 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "border-brand-700 bg-brand-600 text-white shadow-xs hover:bg-brand-700 hover:border-brand-800 active:bg-brand-800 " +
-    "focus-visible:ring-brand-600/35 disabled:border-navy-100 disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none",
+    "border-brand-800/70 bg-brand-gradient text-white shadow-brand hover:brightness-110 active:brightness-95 " +
+    "focus-visible:ring-brand-600/35 disabled:border-navy-100 disabled:bg-none disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none disabled:brightness-100",
   secondary:
-    "border-navy-200 bg-white text-navy-800 shadow-xs hover:border-navy-300 hover:bg-navy-50 active:bg-navy-100 " +
+    "border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 active:bg-navy-100 " +
     "focus-visible:ring-brand-600/35 disabled:border-navy-100 disabled:bg-white disabled:text-navy-400 disabled:shadow-none",
   ghost:
     "border-transparent bg-transparent text-navy-600 hover:bg-navy-100 hover:text-navy-800 active:bg-navy-200 " +
@@ -33,7 +33,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 const SIZES: Record<ButtonSize, string> = {
   sm: "min-h-9 px-3 text-[13px] sm:min-h-8",
-  md: "min-h-11 px-4 text-sm sm:min-h-10",
+  md: "min-h-11 px-4 text-sm sm:min-h-9",
   lg: "min-h-11 px-5 text-sm",
 };
 

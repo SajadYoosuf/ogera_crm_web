@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { BarList, Button, Card, Checkbox, DropdownMenu, Popover, SelectMenu, Switch, Tabs, Tooltip, CardHeader, ColumnChart, DonutChart, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatTile, StatusPill, Textarea, TrendChart, UiIcon, formatNumber, type StatusTone } from "@/components/ui";
+import { BarList, Button, Card, Checkbox, SegmentedControl, Table, TableWrap, Td, Th, THead, Tr, DropdownMenu, Popover, SelectMenu, Switch, Tabs, Tooltip, CardHeader, ColumnChart, DonutChart, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatTile, StatusPill, Textarea, TrendChart, UiIcon, formatNumber, type StatusTone } from "@/components/ui";
 
 const NAVY = [
   ["50", "bg-navy-50", "#F2F6FB", "Canvas"],
@@ -82,6 +82,7 @@ export function DesignSystemView() {
   const [owner, setOwner] = useState<string | undefined>();
   const [notify, setNotify] = useState(true);
   const [agreed, setAgreed] = useState(false);
+  const [range, setRange] = useState("30d");
   const [modal, setModal] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -179,33 +180,33 @@ export function DesignSystemView() {
         </Section>
 
         <Section title="In context" note="How the pieces sit together. Numbers use tabular figures so columns line up.">
-          <Card padded={false}>
+          <Card padded={false} accent>
             <div className="flex items-center justify-between gap-4 px-5 py-4">
               <CardHeader title="Leads" description="211 new this month" />
               <Button variant="primary" onClick={() => setModal(true)}>Add lead</Button>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-left text-sm">
-                <thead>
-                  <tr className="border-y border-navy-100 bg-navy-50/70 text-[13px] text-navy-500">
-                    <th className="px-5 py-2.5 font-medium">Name</th>
-                    <th className="px-3 py-2.5 font-medium">Phone</th>
-                    <th className="px-3 py-2.5 font-medium">Status</th>
-                    <th className="px-5 py-2.5 text-right font-medium">Value (₹)</th>
+            <TableWrap>
+              <Table className="min-w-[34rem]">
+                <THead>
+                  <tr>
+                    <Th>Name</Th>
+                    <Th>Phone</Th>
+                    <Th>Status</Th>
+                    <Th align="right">Value (₹)</Th>
                   </tr>
-                </thead>
+                </THead>
                 <tbody>
                   {LEADS.map((lead) => (
-                    <tr key={lead.name} onClick={() => setDrawer(true)} className="cursor-pointer border-b border-navy-100 last:border-0 hover:bg-navy-50/70">
-                      <td className="px-5 py-3 font-medium text-navy-800">{lead.name}</td>
-                      <td className="px-3 py-3 tabular-nums text-navy-500">{lead.phone}</td>
-                      <td className="px-3 py-3"><StatusPill tone={lead.tone}>{lead.status}</StatusPill></td>
-                      <td className="px-5 py-3 text-right tabular-nums text-navy-800">{lead.value}</td>
-                    </tr>
+                    <Tr key={lead.name} interactive onClick={() => setDrawer(true)}>
+                      <Td className="font-medium text-navy-900">{lead.name}</Td>
+                      <Td className="text-navy-500">{lead.phone}</Td>
+                      <Td><StatusPill tone={lead.tone}>{lead.status}</StatusPill></Td>
+                      <Td align="right" className="text-navy-900">{lead.value}</Td>
+                    </Tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
+            </TableWrap>
           </Card>
         </Section>
 
@@ -247,6 +248,7 @@ export function DesignSystemView() {
                   </Popover>
                   <Tooltip label="Refresh the list"><IconButton label="Refresh" icon="refresh" /></Tooltip>
                 </div>
+                <SegmentedControl label="Date range" value={range} onValueChange={setRange} options={[{ value: "today", label: "Today" }, { value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }, { value: "custom", label: "Custom" }]} />
                 <Switch label="Email me about new leads" description="Takes effect immediately." checked={notify} onCheckedChange={setNotify} />
                 <Checkbox label="I have called this customer" description="Needed before you can mark the lead as contacted." checked={agreed} onCheckedChange={setAgreed} />
               </div>

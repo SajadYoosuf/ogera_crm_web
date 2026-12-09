@@ -25,7 +25,7 @@ export function DropdownMenu({ trigger, items, align = "end", label }: { trigger
                 key={item.key}
                 disabled={item.disabled}
                 onSelect={item.onSelect}
-                className={cn("flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400", item.danger ? "text-danger-600 data-[highlighted]:bg-danger-50" : "text-navy-800 data-[highlighted]:bg-navy-50")}
+                className={cn("flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400", item.danger ? "text-danger-600 data-[highlighted]:bg-danger-50" : "text-navy-800 data-[highlighted]:bg-brand-50")}
               >
                 {item.icon}
                 {item.label}
@@ -62,7 +62,9 @@ export function TooltipProvider({ children }: { children: ReactNode }) {
 
 /** A short label on hover and keyboard focus. Do not put anything the person must read in a tooltip: touch screens never show it. */
 export function Tooltip({ label, children, side = "top" }: { label: ReactNode; children: ReactNode; side?: "top" | "right" | "bottom" | "left" }) {
+  // Carries its own provider, so a tooltip works on any page or test without the app-wide one.
   return (
+    <T.Provider delayDuration={300} skipDelayDuration={150}>
     <T.Root>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
@@ -71,5 +73,6 @@ export function Tooltip({ label, children, side = "top" }: { label: ReactNode; c
         </T.Content>
       </T.Portal>
     </T.Root>
+    </T.Provider>
   );
 }

@@ -134,7 +134,7 @@ export default function DateRangePicker({ label, from, to, onChange, className =
       <button type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}: ${summary}`}
         className={plain
           ? `flex h-[38px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-[8px] border bg-white px-3 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] ${open ? "border-[#0E4D3A]" : "border-[#E1E1E6]"}`
-          : `flex w-full min-h-11 items-center justify-between gap-2 rounded-xl border bg-white px-3.5 text-sm shadow-xs transition-colors hover:border-gray-300 ${open ? "border-[#0E4D3A] ring-2 ring-[#0E4D3A]/15" : "border-gray-200"}`}>
+          : `flex w-full min-h-11 sm:min-h-9 items-center justify-between gap-2 rounded-control border bg-white px-3 text-sm shadow-xs transition-colors hover:border-navy-300 ${open ? "border-brand-600 ring-[3px] ring-brand-600/20" : "border-navy-200"}`}>
         <span className="flex min-w-0 items-center gap-2">
           <svg className="h-4 w-4 shrink-0 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /></svg>
           {!bare && <span className={plain ? "whitespace-nowrap text-[#6B7080]" : "font-medium text-gray-400"}>{label}</span>}

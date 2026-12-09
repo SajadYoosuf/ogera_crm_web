@@ -41,7 +41,7 @@ export function Input({ label, hint, error, wrapperClassName, leading, trailing,
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(error, hint, ids)}
         {...rest}
-        className={cn(CONTROL_BASE, controlState(Boolean(error)), "min-h-11 px-3 sm:min-h-10", Boolean(leading) && (textLeading ? "pl-12" : "pl-10"), Boolean(trailing) && "pr-10", className)}
+        className={cn(CONTROL_BASE, controlState(Boolean(error)), "min-h-11 px-3 sm:min-h-9", Boolean(leading) && (textLeading ? "pl-12" : "pl-10"), Boolean(trailing) && "pr-10", className)}
       />
       {trailing && <span className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-navy-500">{trailing}</span>}
     </div>
@@ -93,7 +93,7 @@ export function Select({ label, hint, error, wrapperClassName, id, className, re
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(error, hint, ids)}
       {...rest}
-      className={cn(CONTROL_BASE, controlState(Boolean(error)), "min-h-11 sm:min-h-10", className)}
+      className={cn(CONTROL_BASE, controlState(Boolean(error)), "min-h-11 sm:min-h-9", className)}
     >
       {children}
     </select>

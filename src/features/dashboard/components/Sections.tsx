@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { ContactKind, DashboardSummary, TeamRow } from "../api/dashboard";
 import { agoText, shortDay } from "../format";
 import { Card, Empty } from "./Card";
-import { DonutChart } from "@/components/ui/charts";
+import { ChevronPipeline, DonutChart, SegmentedBar, TrendChart } from "@/components/ui/charts";
 import { BarList, ColumnChart, SERIES_GREEN, SERIES_NAVY } from "./Charts";
 import { RecentList } from "./Lists";
 
@@ -19,7 +19,7 @@ export function TrendCard({ data }: { data: DashboardSummary }) {
   const weekly = data.leads.trend_days_per_point > 1;
   return (
     <Card title="Leads created and converted" hint={weekly ? "By week, starting on the date shown" : "By day"}>
-      <ColumnChart
+      <TrendChart
         title="Leads created and converted"
         empty="No leads were created or converted in these dates."
         series={[{ key: "created", label: "Created", color: SERIES_GREEN }, { key: "converted", label: "Converted", color: SERIES_NAVY }]}
@@ -32,7 +32,11 @@ export function TrendCard({ data }: { data: DashboardSummary }) {
 export function StatusCard({ data, title = "Leads by status" }: { data: DashboardSummary; title?: string }) {
   return (
     <Card title={title} hint="All leads as they stand now" action={{ label: "Open leads", href: "/dashboard/leads" }}>
-      <BarList empty="No leads yet." items={data.leads.by_status.map((s) => ({ key: s.slug, label: s.name, count: s.count }))} />
+      <SegmentedBar
+        empty="No leads yet."
+        items={data.leads.by_status.map((s) => ({ key: s.slug, label: s.name, count: s.count }))}
+        endIsWon={/won|convert/i.test(data.leads.by_status.at(-1)?.slug ?? "")}
+      />
     </Card>
   );
 }
@@ -126,19 +130,17 @@ export function PipelineCard({ data, title }: { data: DashboardSummary; title: s
             type="button"
             aria-pressed={p.type === current.type}
             onClick={() => setKind(p.type)}
-            className={`h-11 rounded-control border px-1 !text-[13px] !font-medium transition-colors sm:h-9 ${p.type === current.type ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 bg-white text-navy-600 hover:bg-navy-50"}`}
+            className={`h-11 whitespace-nowrap rounded-control border px-0.5 !text-[12px] !font-medium transition-colors sm:h-9 sm:!text-[13px] ${p.type === current.type ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 bg-white text-navy-600 hover:bg-navy-50"}`}
           >
             {KIND_LABELS[p.type]} ({p.total})
           </button>
         ))}
       </div>
-      <BarList
+      <ChevronPipeline
         empty={`No ${KIND_LABELS[current.type].toLowerCase()} yet.`}
-        items={[
-          ...(current.no_stage ? [{ key: "none", label: "No stage", count: current.no_stage }] : []),
-          ...current.stages.map((s) => ({ key: String(s.id), label: s.name, count: s.count })),
-        ]}
+        items={current.stages.map((s) => ({ key: String(s.id), label: s.name, count: s.count }))}
       />
+      {current.no_stage > 0 && <p className="mt-3 text-[13px] text-navy-500">{current.no_stage} {current.no_stage === 1 ? "has" : "have"} no stage yet.</p>}
       {current.unassigned !== null && current.unassigned > 0 && (
         <p className="mt-3 text-[13px] font-medium text-warning-600">{current.unassigned} not assigned to anyone</p>
       )}

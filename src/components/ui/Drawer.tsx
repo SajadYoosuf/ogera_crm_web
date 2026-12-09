@@ -39,7 +39,8 @@ export function Drawer({ open, onClose, title, description, footer, size = "md",
         tabIndex={-1}
         className={cn("relative flex h-full w-full flex-col bg-white shadow-lg outline-none motion-safe:animate-drawer-in sm:border-l sm:border-navy-200", WIDTHS[size])}
       >
-        <header className="flex items-start gap-4 border-b border-navy-100 px-5 py-4 sm:px-6">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-brand-gradient" />
+        <header className="flex items-start gap-4 border-b border-navy-100 px-5 py-4 pt-5 sm:px-6">
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="truncate text-[17px] font-semibold leading-6 tracking-[-0.011em] text-navy-900">{title}</h2>
             {description && <p id={descId} className="mt-0.5 text-sm leading-5 text-navy-500">{description}</p>}

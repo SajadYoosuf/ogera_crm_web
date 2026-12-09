@@ -17,12 +17,12 @@ export function Card({ id, title, hint, action, tone, children }: {
     <section
       id={id}
       aria-labelledby={headingId}
-      className={`flex min-w-0 scroll-mt-24 flex-col rounded-card border bg-white p-4 shadow-xs sm:p-5 ${tone === "urgent" ? "border-danger-200" : "border-navy-200/80"}`}
+      className={`relative flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-card border bg-glass p-4 shadow-glass ring-1 ring-navy-900/5 sm:p-5 ${tone === "urgent" ? "border-danger-200" : "border-white/80"}`}
     >
+      {tone && <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-0.5 ${tone === "urgent" ? "bg-linear-to-r from-danger-600 to-danger-600/30" : "bg-brand-gradient"}`} />}
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={headingId} className="flex items-center gap-2 text-[15px] font-semibold leading-6 tracking-[-0.006em] text-navy-900">
-            {tone && <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${tone === "urgent" ? "bg-danger-600" : "bg-brand-600"}`} />}
             {title}
           </h2>
           {hint && <p className="text-[13px] leading-5 text-navy-500">{hint}</p>}
@@ -40,6 +40,13 @@ export function Card({ id, title, hint, action, tone, children }: {
   );
 }
 
+/**
+ * Cards sit in two newspaper-style columns on wide screens. Each takes the height of its own content and the next
+ * one starts straight under it, so a short card never leaves a hole next to a tall one. On narrower screens it is
+ * one column in the order written, which is the order of importance.
+ */
+export const COLUMNS = "flex flex-col gap-4 xl:block xl:columns-2 xl:gap-4 xl:[&>*]:mb-4 xl:[&>*]:break-inside-avoid xl:[&>*:last-child]:mb-0";
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-control bg-navy-50 px-3 py-6 text-center text-sm text-navy-500">{children}</p>;
 }
@@ -56,9 +63,9 @@ export type Tile = {
 };
 
 const CHIP = {
-  danger: "bg-danger-50 text-danger-600",
-  warning: "bg-warning-50 text-warning-600",
-  none: "bg-brand-50 text-brand-700",
+  danger: "bg-linear-to-br from-[#ef5a50] to-[#b3261e] text-white shadow-[inset_0_1px_0_rgb(255_255_255/35%),0_6px_12px_-4px_rgb(179_38_30/55%)]",
+  warning: "bg-linear-to-br from-[#f2b24d] to-[#c98013] text-white shadow-[inset_0_1px_0_rgb(255_255_255/40%),0_6px_12px_-4px_rgb(201_128_19/55%)]",
+  none: "bg-brand-gradient text-white shadow-[inset_0_1px_0_rgb(255_255_255/30%),0_6px_12px_-4px_rgb(14_122_79/55%)]",
 } as const;
 
 export function Tiles({ items, label }: { items: Tile[]; label: string }) {
@@ -73,14 +80,14 @@ export function Tiles({ items, label }: { items: Tile[]; label: string }) {
         const alert = Number(tile.value) > 0 || typeof tile.value === "string";
         const tone = alert && tile.tone ? tile.tone : "none";
         const Icon = tile.icon;
-        const border = tone === "danger" ? "border-danger-200" : tone === "warning" ? "border-warning-200" : "border-navy-200/80";
+        const border = tone === "danger" ? "border-danger-200/80" : tone === "warning" ? "border-warning-200/80" : "border-white/80";
         const number = tone === "danger" ? "text-danger-600" : tone === "warning" ? "text-warning-600" : "text-navy-900";
         const body = (
           <>
             <span className="flex items-start justify-between gap-2">
               <span className="block text-[13px] font-medium leading-5 text-navy-500">{tile.label}</span>
               {Icon && (
-                <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${CHIP[tone]}`}>
+                <span aria-hidden="true" className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] ${CHIP[tone]}`}>
                   <Icon className="size-4" strokeWidth={1.9} />
                 </span>
               )}
@@ -89,8 +96,8 @@ export function Tiles({ items, label }: { items: Tile[]; label: string }) {
             {tile.hint && <span className="mt-0.5 block text-[13px] leading-5 text-navy-500">{tile.hint}</span>}
           </>
         );
-        const box = `block h-full rounded-card border bg-white p-3.5 shadow-xs sm:p-4 ${border}`;
-        const link = `${box} transition-[border-color,box-shadow] duration-150 hover:border-navy-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35`;
+        const box = `block h-full rounded-card border bg-glass p-3.5 shadow-glass ring-1 ring-navy-900/5 sm:p-4 ${border}`;
+        const link = `${box} transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-glass-lift motion-reduce:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35`;
         return (
           <li key={tile.label} className="min-w-0">
             {!tile.href ? <div className={box}>{body}</div>
