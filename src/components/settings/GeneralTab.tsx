@@ -4,14 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useAuth } from "@/context/AuthContext";
 import { getCompany, updateCompany, uploadLogo, uploadSignature, type Company } from "@/lib/api/settings";
+import { MEDIA_ORIGIN } from "@/lib/api/auth";
 import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, Icon, icons } from "./ui";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
 function absoluteUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
-  return `${API_BASE}${path}`;
+  return `${MEDIA_ORIGIN}${path}`;
 }
 
 // ── Image upload card ────────────────────────────────────────────────────────
