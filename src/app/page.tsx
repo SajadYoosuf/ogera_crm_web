@@ -211,7 +211,7 @@ export default function Home() {
                   inputMode="email"
                   autoComplete="email"
                   spellCheck={false}
-                  placeholder="you@example.com…"
+                  placeholder="name@company.com"
                   value={email}
                   onChange={(event) => { setEmail(event.target.value); clearErrors(); }}
                   aria-describedby={message ? "login-message" : undefined}

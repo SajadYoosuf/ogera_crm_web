@@ -113,7 +113,7 @@ button, input, select, textarea { font: inherit; }
 }
 
 .crm-input {
-  @apply min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply min-h-11 w-full px-3 text-sm font-medium;
 }
 
 .crm-select {
@@ -121,7 +121,7 @@ button, input, select, textarea { font: inherit; }
 }
 
 .crm-textarea {
-  @apply w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply w-full px-3 py-2.5 text-sm font-medium;
 }
 
 .crm-section {
@@ -380,55 +380,23 @@ button, input, select, textarea { font: inherit; }
   width: 20px;
   height: 20px;
   transform: translateY(-50%);
-  color: #8a9099;
+  color: #5a6478;
   pointer-events: none;
   transition: color 150ms ease;
 }
 .login-input-row:focus-within .login-input-icon {
-  color: #111418;
+  color: #0e7a4f;
 }
 .login-input {
   width: 100%;
-  height: 48px;
+  height: 52px;
   min-width: 0;
-  padding: 0 16px 0 48px;
-  border: 1px solid #d5d8dc;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #111418;
+  padding: 0 16px 0 52px;
   font: inherit;
   font-size: 16px;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
-  outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .login-input.has-toggle {
   padding-right: 52px;
-}
-.login-input::placeholder {
-  color: #8a9099;
-}
-.login-input:hover {
-  border-color: #a9afb7;
-}
-.login-input:focus,
-.login-input:focus-visible {
-  outline: none;
-  border-color: #111418;
-  box-shadow: 0 0 0 4px rgb(17 20 24 / 8%);
-}
-.login-input[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-.login-input[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 4px rgb(180 35 24 / 12%);
-}
-.login-input:-webkit-autofill {
-  -webkit-text-fill-color: #111418;
-  box-shadow: inset 0 0 0 100px #ffffff, 0 1px 2px rgb(16 24 40 / 5%);
-}
-.login-input:-webkit-autofill:focus {
-  box-shadow: inset 0 0 0 100px #ffffff, 0 0 0 4px rgb(17 20 24 / 8%);
 }
 .login-eye {
   position: absolute;
@@ -842,4 +810,115 @@ button, input, select, textarea { font: inherit; }
   .login-card {
     gap: 32px;
   }
+}
+
+
+/* ── Text fields: one soft, filled look everywhere ────────────────────────
+   A pale rounded fill with no outline; focus lays a green line along the bottom edge (the sign-in design).
+   Applies to the shared classes and to every text box that draws its own box with the plain `border` utility.
+   Unlayered on purpose: it must win over those per-field Tailwind utilities. Padding, height and font size stay
+   whatever the field sets, so icon gutters and compact tables keep working. Boxes without `border` (search
+   inputs inside a custom wrapper, inline editors) are left alone. */
+:root {
+  --field-bg: #eef1f5;
+  --field-bg-hover: #e8ecf1;
+  --field-bg-focus: #f4f6f9;
+  --field-text: #111418;
+  --field-placeholder: #7b8494;
+  --field-accent: #0e7a4f;
+}
+.crm-input,
+.crm-textarea,
+.login-input,
+input:is(:not([type]), [type="text"], [type="email"], [type="tel"], [type="password"], [type="number"], [type="search"], [type="url"], [type="date"], [type="time"], [type="datetime-local"], [type="month"])[class~="border"],
+textarea[class~="border"] {
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--field-text);
+  box-shadow: inset 0 -2px 0 0 transparent;
+  outline: none;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+textarea.crm-textarea,
+textarea[class~="border"] {
+  border-radius: 14px;
+}
+.crm-input::placeholder,
+.crm-textarea::placeholder,
+.login-input::placeholder,
+input[class~="border"]::placeholder,
+textarea[class~="border"]::placeholder {
+  color: var(--field-placeholder);
+}
+.crm-input:hover:not(:disabled),
+.crm-textarea:hover:not(:disabled),
+.login-input:hover:not(:disabled),
+input[class~="border"]:hover:not(:disabled),
+textarea[class~="border"]:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+}
+.crm-input:focus,
+.crm-input:focus-visible,
+.crm-textarea:focus,
+.crm-textarea:focus-visible,
+.login-input:focus,
+.login-input:focus-visible,
+input[class~="border"]:focus,
+input[class~="border"]:focus-visible,
+textarea[class~="border"]:focus,
+textarea[class~="border"]:focus-visible {
+  outline: none;
+  background-color: var(--field-bg-focus);
+  box-shadow: inset 0 -2px 0 0 var(--field-accent);
+}
+.crm-input[aria-invalid="true"],
+.crm-textarea[aria-invalid="true"],
+.login-input[aria-invalid="true"],
+input[class~="border"][aria-invalid="true"],
+textarea[class~="border"][aria-invalid="true"] {
+  box-shadow: inset 0 -2px 0 0 var(--danger);
+}
+.crm-input:disabled,
+.crm-textarea:disabled,
+.login-input:disabled,
+input[class~="border"]:disabled,
+textarea[class~="border"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* Saved-password fill must not repaint the field white or yellow. */
+.crm-input:-webkit-autofill,
+.login-input:-webkit-autofill,
+input[class~="border"]:-webkit-autofill {
+  -webkit-text-fill-color: var(--field-text);
+  box-shadow: inset 0 0 0 100px var(--field-bg);
+}
+.crm-input:-webkit-autofill:focus,
+.login-input:-webkit-autofill:focus,
+input[class~="border"]:-webkit-autofill:focus {
+  box-shadow: inset 0 0 0 100px var(--field-bg-focus), inset 0 -2px 0 0 var(--field-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crm-input,
+  .crm-textarea,
+  .login-input,
+  input[class~="border"],
+  textarea[class~="border"] {
+    transition: none;
+  }
+}
+
+/* Performance page: bars grow in once when the data first lands. Motion answers a load, not a hover. */
+@keyframes perf-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.perf-grow {
+  transform-origin: left center;
+  animation: perf-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf-grow { animation: none; }
 }
