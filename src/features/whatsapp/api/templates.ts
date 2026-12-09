@@ -65,14 +65,40 @@ export type TemplateSyncResult = { fetched: number; created: number; updated: nu
 export const TEMPLATE_LIMITS = { body: 1024, footer: 60, headerText: 60, buttonText: 25, buttons: 10, urlButtons: 2 } as const;
 
 export const LANGUAGES: { code: string; label: string }[] = [
-  { code: "en_US", label: "English (US)" },
-  { code: "en_GB", label: "English (UK)" },
-  { code: "en", label: "English" },
+  // Indian languages first
   { code: "ml", label: "Malayalam" },
   { code: "hi", label: "Hindi" },
   { code: "ta", label: "Tamil" },
+  { code: "te", label: "Telugu" },
   { code: "kn", label: "Kannada" },
+  { code: "bn", label: "Bengali" },
+  { code: "mr", label: "Marathi" },
+  { code: "gu", label: "Gujarati" },
+  { code: "pa", label: "Punjabi" },
+  { code: "ur", label: "Urdu" },
+  // English
+  { code: "en_US", label: "English (US)" },
+  { code: "en_GB", label: "English (UK)" },
+  { code: "en", label: "English" },
+  // Other common
   { code: "ar", label: "Arabic" },
+  { code: "es", label: "Spanish" },
+  { code: "es_ES", label: "Spanish (Spain)" },
+  { code: "es_MX", label: "Spanish (Mexico)" },
+  { code: "fr", label: "French" },
+  { code: "de", label: "German" },
+  { code: "it", label: "Italian" },
+  { code: "pt_BR", label: "Portuguese (Brazil)" },
+  { code: "pt_PT", label: "Portuguese (Portugal)" },
+  { code: "nl", label: "Dutch" },
+  { code: "ru", label: "Russian" },
+  { code: "tr", label: "Turkish" },
+  { code: "id", label: "Indonesian" },
+  { code: "ms", label: "Malay" },
+  { code: "ja", label: "Japanese" },
+  { code: "ko", label: "Korean" },
+  { code: "zh_CN", label: "Chinese (Simplified)" },
+  { code: "zh_TW", label: "Chinese (Traditional)" },
 ];
 
 /** GET /whatsapp/templates */
@@ -103,6 +129,34 @@ export const syncTemplates = (token: string): Promise<TemplateSyncResult> =>
 /** DELETE /whatsapp/templates/{id} — deletes here and on Meta. */
 export const deleteTemplate = (token: string, id: number): Promise<void> =>
   apiCall<void>(token, "DELETE", `/whatsapp/templates/${id}`, undefined, 30_000);
+
+/**
+ * POST /whatsapp/templates/media — upload a header image, video or document.
+ *
+ * Returns { url, kind } where `url` is a public link ready to paste into the
+ * template form's header media field. Files are stored per-tenant on the VPS at
+ *   {UPLOAD_DIR}/{tenant}/wa-templates/{filename}
+ * or on Hostinger at crm-media/{tenant}/wa-templates/{filename}.
+ */
+export async function uploadTemplateMedia(
+  token: string,
+  file: File,
+  baseUrl: string,
+): Promise<{ url: string; kind: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${baseUrl}/whatsapp/templates/media`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error((data as { detail?: string }).detail || `Upload failed (${res.status})`);
+  }
+  return res.json();
+}
 
 /** Numbers N of every {{N}} in a text, sorted and unique. */
 export function variableIndices(text: string | null | undefined): number[] {

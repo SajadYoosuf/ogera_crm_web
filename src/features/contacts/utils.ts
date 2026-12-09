@@ -34,6 +34,7 @@ export interface Contact {
   createdBy?: string; createdByBranch?: string; createdAt: string;
   /** Lead this contact was converted from; null for contacts created directly. */
   leadId?: number | null;
+  tags?: string[];
 }
 export interface ContactForm {
   name: string; phone: string; contactType: ApiContactType; source: ContactSource;
@@ -45,6 +46,8 @@ export interface ContactForm {
   dealerAssignedRep: string; dealerCreditLimit: string; dealerOutstandingBalance: string;
   /** Optional free-text note about this contact. */
   note: string;
+  /** Comma-separated as typed; split on save. */
+  tags: string;
 }
 
 export const blankContact: ContactForm = {
@@ -55,6 +58,7 @@ export const blankContact: ContactForm = {
   dealerBusinessName: "", dealerGstin: "", dealerType: "", dealerTownCity: "", dealerPinCode: "",
   dealerAssignedRep: "", dealerCreditLimit: "", dealerOutstandingBalance: "",
   note: "",
+  tags: "",
 };
 export const fromApi = (contact: ApiContact): Contact => ({
   id: contact.id, name: contact.name, phone: contact.phone, kind: contact.contact_type, partnerType: contact.partner_type || undefined,
@@ -66,6 +70,7 @@ export const fromApi = (contact: ApiContact): Contact => ({
   createdByBranch: contact.created_by_branch ?? undefined,
   createdAt: contact.created_at,
   leadId: contact.lead_id ?? null,
+  tags: contact.tags ?? [],
 });
 export const displayLocation = (contact: Contact) => contact.address || contact.district || "Location not added";
 /** Badge colours for a contact's type, shared by the Contacts table and the contact dialogs. */
@@ -82,5 +87,6 @@ export const toForm = (contact: Contact): ContactForm => ({
   dealerBusinessName: "", dealerGstin: "", dealerType: "", dealerTownCity: "", dealerPinCode: "",
   dealerAssignedRep: "", dealerCreditLimit: "", dealerOutstandingBalance: "",  // filled from detail load in useContactEditor
   note: "",  // filled from detail load in useContactEditor
+  tags: (contact.tags ?? []).join(", "),
 });
 

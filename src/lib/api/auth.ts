@@ -5,6 +5,10 @@ const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:80
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").
 export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
+// Where uploaded files (/uploads/...) are read from. Set NEXT_PUBLIC_MEDIA_BASE_URL to the
+// production backend to read VPS files while the API points at localhost.
+export const MEDIA_ORIGIN = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "");
+
 // Shown once in the browser console so a deployment can be checked: which backend is this build calling,
 // and was NEXT_PUBLIC_API_BASE_URL set when it was built (otherwise it falls back to the production API).
 if (typeof window !== "undefined") {

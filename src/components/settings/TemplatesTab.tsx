@@ -122,6 +122,7 @@ export default function TemplatesTab() {
       <TemplateEditor
         key={editing === "new" ? "new" : editing.id}
         template={editing === "new" ? null : editing}
+        token={token ?? ""}
         busy={busy}
         error={formError}
         onSave={(input, thenSubmit) => void save(input, thenSubmit)}
@@ -136,20 +137,37 @@ export default function TemplatesTab() {
       {!canEdit && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">You can view templates but not change them.</p>}
 
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name"
-          className={`${waInput} sm:w-56`} />
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Filter by status">
-          {FILTERS.map((f) => (
-            <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-4 text-xs font-semibold md:min-h-8 md:px-3 ${filter === f.key ? "border-[#0E4D3A] bg-[#0E4D3A] text-white" : "border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"}`}>
-              {f.label}
-            </button>
-          ))}
+        <div className="relative sm:w-56">
+          <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+          </svg>
+          <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name"
+            className={`${waInput} pl-9`} />
         </div>
+        <select
+          aria-label="Filter by status"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="h-11 md:h-10 w-[70px] cursor-pointer rounded-[8px] border border-[#D5D7DE] bg-white px-3 pr-8 text-base md:text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+        >
+          {FILTERS.map((f) => (
+            <option key={f.key} value={f.key}>{f.label}</option>
+          ))}
+        </select>
         {canEdit && (
           <div className="ml-auto flex gap-2">
-            <button type="button" className={waSecondary} disabled={busy} onClick={() => void sync()}>{busy ? "Working…" : "Sync from Meta"}</button>
-            <button type="button" className={waPrimary} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>New template</button>
+            <button type="button" className={waSecondary} disabled={busy} onClick={() => void sync()}>
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.3" />
+              </svg>
+              {busy ? "Working…" : "Sync from Meta"}
+            </button>
+            <button type="button" className={waPrimary} disabled={busy} onClick={() => { setFormError(""); setEditing("new"); }}>
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              New template
+            </button>
           </div>
         )}
       </div>

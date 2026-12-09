@@ -97,6 +97,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
             dealerOutstandingBalance: detail.dealer_profile?.outstanding_balance != null ? String(detail.dealer_profile.outstanding_balance) : "",
             referredByContactId: detail.referred_by_id,
             note: detail.notes ?? "",
+            tags: (detail.tags ?? []).join(", "),
           },
         } : current);
       })
@@ -258,6 +259,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
       ...(values.contactType === "consumer" && hasConsumerFields ? { consumer_profile: { data: consumerData } } : {}),
       // Send null to clear the note, or the trimmed string when set. Omitting would leave it unchanged on PUT.
       notes: values.note.trim() || null,
+      tags: values.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
     };
     setIsSaving(true); setFormError("");
     try {

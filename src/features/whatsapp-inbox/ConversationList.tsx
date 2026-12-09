@@ -2,6 +2,7 @@
 
 /** ConversationList — the left panel: search box plus one row per WhatsApp conversation. */
 
+import { useState } from "react";
 import { timeAgo } from "@/features/notifications/NotificationBell";
 import type { ConversationSummary } from "./api";
 import Spinner from "@/components/Spinner";
@@ -12,6 +13,15 @@ function preview(c: ConversationSummary): string {
   const body = m.body ?? `[${m.content_type}]`;
   return m.direction === "out" ? `You: ${body}` : body;
 }
+
+type Filter = "all" | "unread" | "assigned" | "unassigned";
+
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "unread", label: "Unread" },
+  { key: "assigned", label: "Assigned" },
+  { key: "unassigned", label: "Unassigned" },
+];
 
 export default function ConversationList({
   conversations,
@@ -32,17 +42,59 @@ export default function ConversationList({
   error: string;
   onRetry: () => void;
 }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [tagFilter, setTagFilter] = useState("");
+
+  const allTags = Array.from(new Set(conversations.flatMap((c) => c.tags ?? []))).sort();
+
+  const filtered = conversations.filter((c) => {
+    if (tagFilter && !(c.tags ?? []).includes(tagFilter)) return false;
+    if (filter === "unread") return c.unread_count > 0;
+    if (filter === "assigned") return !!c.assigned_name;
+    if (filter === "unassigned") return !c.assigned_name;
+    return true;
+  });
+  const narrowed = filter !== "all" || tagFilter !== "";
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
-      <div className="border-b border-[#EFEFF2] p-3">
-        <input
-          type="search"
-          aria-label="Search conversations"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search name or phone"
-          className="h-11 w-full rounded-lg border border-[#DEE1E5] px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-9 md:text-sm"
-        />
+      <div className="space-y-2 border-b border-[#EFEFF2] p-3">
+        <div className="relative">
+          <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+          <input
+            type="search"
+            aria-label="Search conversations"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search name or phone"
+            className="h-11 w-full rounded-lg border border-[#DEE1E5] pl-9 pr-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-9 md:text-sm"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            aria-label="Filter conversations"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as Filter)}
+            className="h-9 w-full rounded-lg border border-[#DEE1E5] bg-white px-2 text-sm font-medium text-[#4B5060] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+          >
+            {FILTERS.map(({ key, label }) => (
+              <option key={key} value={key}>{label}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter by tag"
+            value={tagFilter}
+            onChange={(e) => setTagFilter(e.target.value)}
+            className="h-9 w-full rounded-lg border border-[#DEE1E5] bg-white px-2 text-sm font-medium text-[#4B5060] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+          >
+            <option value="">Tags</option>
+            {allTags.map((tag) => (
+              <option key={tag} value={tag}>{tag}</option>
+            ))}
+          </select>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading && (
@@ -56,18 +108,20 @@ export default function ConversationList({
             <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button>
           </div>
         )}
-        {!loading && !error && conversations.length === 0 && (
+        {!loading && !error && filtered.length === 0 && (
           <div className="p-6 text-center">
             <p className="text-sm text-[#4B5060]">
-              {search.trim() ? "No conversations match your search." : "No WhatsApp conversations yet."}
+              {search.trim() ? "No conversations match your search." : narrowed ? "No conversations match these filters." : "No WhatsApp conversations yet."}
             </p>
             {search.trim()
               ? <button type="button" onClick={() => onSearchChange("")} className="mt-2 min-h-11 px-3 text-sm font-semibold text-[#0E4D3A] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">Clear search</button>
+              : narrowed
+              ? <button type="button" onClick={() => { setFilter("all"); setTagFilter(""); }} className="mt-2 min-h-11 px-3 text-sm font-semibold text-[#0E4D3A] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">Show all</button>
               : <p className="mt-1 text-xs text-[#6B7080]">Replies from your leads will appear here.</p>}
           </div>
         )}
         <ul>
-          {conversations.map((c) => {
+          {filtered.map((c) => {
             const active = c.lead_id === selectedId;
             return (
               <li key={c.lead_id}>

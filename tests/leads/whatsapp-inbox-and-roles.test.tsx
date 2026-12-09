@@ -17,6 +17,22 @@ vi.mock("@/features/leads/api/leadSettings", async (orig) => ({
   sendWhatsAppReply: vi.fn(),
 }));
 
+vi.mock("@/store/hooks", () => ({ useAppDispatch: () => vi.fn(), useAppSelector: () => [] }));
+
+vi.mock("@/features/leads/api/leads", async (orig) => ({
+  ...(await orig<typeof import("@/features/leads/api/leads")>()),
+  listLeadStatuses: vi.fn().mockResolvedValue([{ value: "new", label: "New" }]),
+  updateLead: vi.fn(),
+}));
+
+vi.mock("@/features/whatsapp/api/templates", async (orig) => ({
+  ...(await orig<typeof import("@/features/whatsapp/api/templates")>()),
+  listTemplates: vi.fn().mockResolvedValue({
+    items: [{ id: 1, name: "welcome", language: "en", category: "UTILITY", body_text: "Hi {{1}}, {{2}} is ready", status: "APPROVED", footer_text: null }],
+    total: 1,
+  }),
+}));
+
 vi.mock("@/features/whatsapp-inbox/api", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp-inbox/api")>()),
   markConversationRead: vi.fn().mockResolvedValue({ ok: true }),
@@ -27,7 +43,13 @@ const msg = (id: number, direction: "in" | "out", body: string, isRead = true): 
 });
 
 const renderThread = (props: Partial<{ hasPhone: boolean; onRead: () => void; onSent: () => void }> = {}) =>
-  render(<MessageThread leadId={5} hasPhone onRead={vi.fn()} onSent={vi.fn()} {...props} />);
+  render(
+    <MessageThread
+      leadId={5} leadName="Asha" phone="+919900000000" hasPhone
+      status="new" assignedTo={null} assignedName={null} onChanged={vi.fn()} detailsOpen
+      onRead={vi.fn()} onSent={vi.fn()} {...props}
+    />,
+  );
 
 beforeEach(() => {
   vi.mocked(listWhatsAppMessages).mockResolvedValue([msg(1, "in", "Hi, price?"), msg(2, "out", "Sending details")]);
@@ -78,20 +100,31 @@ describe("MessageThread", () => {
     renderThread({ onSent });
     await screen.findByText("Hi, price?");
     fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: " Thanks! " } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { message: "Thanks!" }));
     expect(await screen.findByText("Thanks!")).toBeTruthy();
     expect(onSent).toHaveBeenCalled();
   });
 
-  it("sends a template with comma-separated values", async () => {
+  it("sends an approved template picked from the modal, with its variable values", async () => {
     renderThread();
     await screen.findByText("Hi, price?");
-    fireEvent.click(screen.getByRole("tab", { name: "Template" }));
-    fireEvent.change(screen.getByLabelText("Template name"), { target: { value: "welcome" } });
-    fireEvent.change(screen.getByLabelText("Template values"), { target: { value: "Asha, 500L" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use a template" }));
+    fireEvent.click(await screen.findByRole("button", { name: /welcome/ }));
+    fireEvent.change(screen.getByLabelText("Value for {{1}}"), { target: { value: "Asha" } });
+    fireEvent.change(screen.getByLabelText("Value for {{2}}"), { target: { value: "500L" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send template" }));
     await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
+  });
+
+  it("opens the attach and plus menus with their items disabled until supported", async () => {
+    renderThread();
+    await screen.findByText("Hi, price?");
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+    const photo = screen.getByRole("menuitem", { name: /Photo/ }) as HTMLButtonElement;
+    expect(photo.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect((screen.getByRole("menuitem", { name: /Quick replies/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows the server's error when sending fails", async () => {
@@ -99,7 +132,7 @@ describe("MessageThread", () => {
     renderThread();
     await screen.findByText("Hi, price?");
     fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     expect((await screen.findByRole("alert")).textContent).toContain("not configured");
   });
 
@@ -108,7 +141,7 @@ describe("MessageThread", () => {
     renderThread({ hasPhone: false });
     expect(await screen.findByText(/No WhatsApp messages/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
-    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Send message" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

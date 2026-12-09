@@ -8,11 +8,12 @@
  * the limit, a name in Meta's format, one sample-value box per variable.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   LANGUAGES,
   TEMPLATE_LIMITS,
   fillSamples,
+  uploadTemplateMedia,
   variableIndices,
   type TemplateButton,
   type TemplateButtonType,
@@ -21,6 +22,7 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateInput,
 } from "@/features/whatsapp/api/templates";
+import { API_BASE_URL, MEDIA_ORIGIN } from "@/lib/api/auth";
 import { Panel } from "./ui";
 import { waAccent, waInput, waSecondary, waTextarea } from "./waControls";
 
@@ -88,16 +90,40 @@ export function inputFromForm(f: Form): WhatsAppTemplateInput {
 type Props = {
   /** null = a new template. */
   template: WhatsAppTemplate | null;
+  token: string;
   busy: boolean;
   error: string;
   onSave: (input: WhatsAppTemplateInput, thenSubmit: boolean) => void;
   onCancel: () => void;
 };
 
-export default function TemplateEditor({ template, busy, error, onSave, onCancel }: Props) {
+export default function TemplateEditor({ template, token, busy, error, onSave, onCancel }: Props) {
   const [f, setF] = useState<Form>(() => formFrom(template));
-  const submitted = template !== null && !template.can_submit; // already at Meta: name and language are fixed
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEdit = template !== null;
+  const submitted = isEdit && !template.can_submit; // already at Meta: name and language are fixed
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setF((prev) => ({ ...prev, [key]: value }));
+
+  const ACCEPT: Record<string, string> = {
+    image: "image/jpeg,image/png",
+    video: "video/mp4,video/3gpp",
+    document: "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain",
+  };
+
+  async function handleMediaFile(file: File) {
+    setUploadError("");
+    setUploading(true);
+    try {
+      const { url } = await uploadTemplateMedia(token, file, API_BASE_URL);
+      set("headerMediaUrl", url);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const bodyVars = variableIndices(f.body);
   const headerHasVar = f.headerType === "text" && variableIndices(f.headerContent).length > 0;
@@ -145,18 +171,34 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
               </div>
               <div>
                 <label htmlFor="tpl-language" className={labelClass}>Language</label>
-                <select id="tpl-language" className={inputClass} value={f.language} disabled={submitted} onChange={(e) => set("language", e.target.value)}>
-                  {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-                  {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
-                </select>
+                {isEdit ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F3F3F5] px-3 py-2 text-sm text-[#1A1C21]">
+                    <svg className="size-3.5 shrink-0 text-[#6B7080]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>{LANGUAGES.find((l) => l.code === f.language)?.label ?? f.language}</span>
+                    <span className="ml-auto text-xs text-[#6B7080]">{f.language}</span>
+                  </div>
+                ) : (
+                  <select id="tpl-language" className={inputClass} value={f.language} onChange={(e) => set("language", e.target.value)}>
+                    {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                    {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
+                  </select>
+                )}
+                {isEdit && <p className={hintClass}>Language cannot be changed after a template is created.</p>}
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="tpl-category" className={labelClass}>Category</label>
-                <select id="tpl-category" className={inputClass} value={f.category} onChange={(e) => set("category", e.target.value as TemplateCategory)}>
-                  <option value="MARKETING">Marketing: offers, promotions, announcements</option>
-                  <option value="UTILITY">Utility: order and account updates</option>
-                </select>
-                <p className={hintClass}>Meta may change the category when it reviews the template.</p>
+                {isEdit ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F3F3F5] px-3 py-2 text-sm text-[#1A1C21]">
+                    <svg className="size-3.5 shrink-0 text-[#6B7080]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>{f.category === "MARKETING" ? "Marketing" : f.category === "UTILITY" ? "Utility" : f.category === "AUTHENTICATION" ? "Authentication" : f.category}</span>
+                  </div>
+                ) : (
+                  <select id="tpl-category" className={inputClass} value={f.category} onChange={(e) => set("category", e.target.value as TemplateCategory)}>
+                    <option value="MARKETING">Marketing: offers, promotions, announcements</option>
+                    <option value="UTILITY">Utility: order and account updates</option>
+                  </select>
+                )}
+                <p className={hintClass}>{isEdit ? "Category cannot be changed after a template is created." : "Meta may change the category when it reviews the template."}</p>
               </div>
             </div>
           </Panel>
@@ -181,10 +223,67 @@ export default function TemplateEditor({ template, busy, error, onSave, onCancel
                 </div>
               )}
               {f.headerType && f.headerType !== "text" && (
-                <div className="sm:col-span-2">
-                  <label htmlFor="tpl-header-url" className={labelClass}>Sample {f.headerType} link</label>
-                  <input id="tpl-header-url" className={inputClass} value={f.headerMediaUrl} placeholder="https://" onChange={(e) => set("headerMediaUrl", e.target.value)} />
-                  <p className={hintClass}>A public https link Meta can open, to review what this header looks like.</p>
+                <div className="sm:col-span-2 space-y-2">
+                  <label htmlFor="tpl-header-url" className={labelClass}>Sample {f.headerType}</label>
+                  {/* Hidden file input — triggered by the upload button */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={ACCEPT[f.headerType] ?? "*/*"}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleMediaFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div className="flex gap-2 items-center">
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="shrink-0 rounded-xl border border-[#0E4D3A] px-3 py-2 text-xs font-semibold text-[#0E4D3A] hover:bg-[#0E4D3A]/5 disabled:opacity-50"
+                    >
+                      {uploading ? "Uploading…" : "Upload file"}
+                    </button>
+                    {f.headerMediaUrl && !f.headerMediaUrl.startsWith("http") ? (
+                      /* Uploaded file — show filename badge + clear button */
+                      <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F6FAF8] px-3 py-2">
+                        <span className="flex-1 truncate text-xs text-[#0E4D3A] font-medium">
+                          {f.headerMediaUrl.split("/").pop()}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => { setUploadError(""); set("headerMediaUrl", ""); }}
+                          className="text-[#6B7280] hover:text-rose-600 text-xs leading-none"
+                          title="Remove"
+                        >✕</button>
+                      </div>
+                    ) : (
+                      <input
+                        id="tpl-header-url"
+                        className={`${inputClass} flex-1`}
+                        value={f.headerMediaUrl}
+                        placeholder="https://  — or upload a file above"
+                        onChange={(e) => { setUploadError(""); set("headerMediaUrl", e.target.value); }}
+                      />
+                    )}
+                  </div>
+                  {uploadError && <p className="text-xs font-semibold text-rose-700">{uploadError}</p>}
+                  {f.headerType === "image" && f.headerMediaUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={f.headerMediaUrl.startsWith("/") ? `${MEDIA_ORIGIN}${f.headerMediaUrl}` : f.headerMediaUrl}
+                      alt="Header preview"
+                      className="max-h-24 rounded-lg border border-[#E5E7EA] object-contain"
+                    />
+                  )}
+                  <p className={hintClass}>
+                    {f.headerType === "image" && "JPEG or PNG, up to 5 MB."}
+                    {f.headerType === "video" && "MP4 or 3GPP, up to 16 MB."}
+                    {f.headerType === "document" && "PDF, Word, PowerPoint, Excel or plain text, up to 16 MB."}
+                    {" "}The file is stored on your server per tenant and Meta fetches it on approval.
+                  </p>
                 </div>
               )}
             </div>
