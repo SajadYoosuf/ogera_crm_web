@@ -44,17 +44,17 @@ export default function PipelineColumn({ stage, contacts, productTotals, onCardC
       } : undefined}
     >
       {/* Column header: stage name, contact count, and the product amount needed for this stage */}
-      <div className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2.5 ${isTerminal ? "bg-gray-100" : "border border-gray-200 bg-white shadow-sm"}`}>
+      <div className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2.5 ${isTerminal ? "bg-navy-100" : "border border-navy-200 bg-white shadow-sm"}`}>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold leading-tight text-[#1A1C21]">{stage.label}</p>
-          <p className="mt-0.5 text-xs text-[#6B7080]">
-            Needed <span className="font-semibold tabular-nums text-[#0E4D3A]">{formatRupees(centsToRupees(neededCents))}</span>
+          <p className="truncate text-sm font-semibold leading-tight text-navy-900">{stage.label}</p>
+          <p className="mt-0.5 text-xs text-navy-500">
+            Needed <span className="font-semibold tabular-nums text-brand-700">{formatRupees(centsToRupees(neededCents))}</span>
           </p>
         </div>
         <span className={`flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums ${
           contacts.length > 0
-            ? "bg-[#E7F5EE] text-[#0E4D3A]"
-            : "bg-gray-100 text-[#9BA3B4]"
+            ? "bg-brand-50 text-brand-700"
+            : "bg-navy-100 text-[#9BA3B4]"
         }`}>
           {contacts.length}
         </span>
@@ -63,7 +63,7 @@ export default function PipelineColumn({ stage, contacts, productTotals, onCardC
       {/* Cards */}
       <div className="flex flex-col gap-2 pb-4">
         {contacts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-xs text-[#9BA3B4]">
+          <div className="rounded-xl border border-dashed border-navy-200 p-4 text-center text-xs text-[#9BA3B4]">
             No contacts
           </div>
         ) : (

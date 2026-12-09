@@ -33,10 +33,10 @@ export default function PipelineFilterBar({ values, onChange, onClear, sourceOpt
   const hasActive = Object.values(values).some(Boolean);
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-b border-gray-100 bg-white px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
+    <div className="flex shrink-0 flex-col gap-2 border-b border-navy-100 bg-white px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:px-6">
       <div className="relative w-full sm:w-[260px]">
         <label className="sr-only" htmlFor="pipeline-search">Search contacts</label>
-        <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" /></svg>
+        <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" /></svg>
         <input
           id="pipeline-search"
           type="search"
@@ -45,10 +45,10 @@ export default function PipelineFilterBar({ values, onChange, onClear, sourceOpt
           placeholder="Search name or phone…"
           autoComplete="off"
           enterKeyHint="search"
-          className={`h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:h-[38px] sm:text-sm ${values.search ? "pr-9" : "pr-3"}`}
+          className={`h-11 w-full rounded-[8px] border border-navy-200 bg-white pl-9 text-base text-navy-900 outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:h-[38px] sm:text-sm ${values.search ? "pr-9" : "pr-3"}`}
         />
         {values.search && (
-          <button type="button" onClick={() => onChange({ search: "" })} aria-label="Clear search" className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-[#8A8F9C] hover:text-[#1A1C21]">
+          <button type="button" onClick={() => onChange({ search: "" })} aria-label="Clear search" className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-navy-400 hover:text-navy-900">
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         )}
@@ -72,7 +72,7 @@ export default function PipelineFilterBar({ values, onChange, onClear, sourceOpt
         )}
 
         {hasActive && (
-          <button type="button" onClick={onClear} className="col-span-2 h-11 text-sm font-medium text-[#6B7080] transition-colors hover:text-[#1A1C21] sm:col-span-1 sm:h-auto sm:px-2">
+          <button type="button" onClick={onClear} className="col-span-2 h-11 text-sm font-medium text-navy-500 transition-colors hover:text-navy-900 sm:col-span-1 sm:h-auto sm:px-2">
             Clear all
           </button>
         )}

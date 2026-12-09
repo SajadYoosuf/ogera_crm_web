@@ -1,8 +1,8 @@
 "use client";
 
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { FilterGroup } from "@/components/FilterPanel";
 import DateRangePicker from "@/components/DateRangePicker";
 import ContactExportModal from "@/features/contacts/components/ContactExportModal";
@@ -23,17 +23,13 @@ import { useContactsList } from "@/features/contacts/hooks/useContactsList";
 import { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import { useAuth } from "@/context/AuthContext";
 import { type ApiContactType } from "@/features/contacts/api/contacts";
-import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, typeTone, type Contact } from "@/features/contacts/utils";
+import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, type Contact } from "@/features/contacts/utils";
+import { Button, Card, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone } from "@/components/ui";
 
-// Contacts design: purple accent, pastel avatars and a 1px-border table card.
-const ACCENT_BUTTON = "bg-[#0E4D3A] text-white transition-colors hover:bg-[#0E4D3A]";
-// Soft shadow on the pinned Action column's left edge, so it reads as sitting on top of the scrolling columns.
-const STICKY_EDGE = "shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]";
-const AVATAR_TONES = ["bg-[#E7F5EE] text-[#0E4D3A]", "bg-[#E0F2FE] text-[#0B6AA8]", "bg-[#DCFCE7] text-[#167A44]", "bg-[#FEF3C7] text-[#9A6200]", "bg-[#FCE7F3] text-[#A8326E]"];
+const KIND_TONE: Record<string, StatusTone> = { consumer: "info", partner: "brand", dealer: "warning" };
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const initialOf = (contact: Contact) => (contact.name || contact.phone).charAt(0).toUpperCase();
-const avatarTone = (contact: Contact) => AVATAR_TONES[contact.id % AVATAR_TONES.length];
 // Page buttons with ellipses (1 2 3 … 57), so long lists keep a short pager.
 function pageItems(page: number, totalPages: number): (number | "…")[] {
   if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
@@ -74,7 +70,6 @@ export default function ContactsView() {
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
   const canDelete = isLeadHead(user);
-  const submitSearch = (event: FormEvent<HTMLFormElement>) => event.preventDefault();
   const goToPage = (next: number) => { setPage(next); };
 
   const employeeFilterOptions = useMemo(() => employees.map((employee) => ({ value: String(employee.id), label: employee.name })), [employees]);
@@ -115,266 +110,199 @@ export default function ContactsView() {
     />
   );
 
+  const kindPill = (contact: Contact) => <StatusPill tone={KIND_TONE[contact.kind] ?? "neutral"} dot={false}>{KIND_LABELS[contact.kind] ?? contact.kind}</StatusPill>;
+  const dash = <span className="text-navy-300">—</span>;
+  const callLink = (contact: Contact) => contact.phone ? (
+    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="inline-flex size-8 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+      <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
+    </a>
+  ) : null;
+  const avatar = (contact: Contact, size = "size-9") => <span aria-hidden="true" className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100`}>{initialOf(contact)}</span>;
+  const nameText = (contact: Contact) => <span className={`font-medium ${contact.name ? "text-navy-900" : "italic text-navy-500"}`}>{contact.name || "Unnamed contact"}</span>;
+
   return (
-    <div className="flex min-h-full flex-col bg-[#F4FBF7]">
-      <header className={PAGE_TOP_BAR}>
+    <div className="flex min-h-full flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Contacts</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Contacts</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}>
-          {/* Import / export / bulk assign gated by role + fine-grained permission. */}
-          {(canImportContacts || canExportContacts) && <ContactsMoreMenu onImport={canImportContacts ? () => setIoDialog("import") : undefined} onExport={canExportContacts ? () => setIoDialog("export") : undefined} />}
-          {canAssignContacts && (
-            <button
-              type="button"
-              onClick={() => setIsBulkAssignOpen(true)}
-              aria-label="Bulk assign contacts"
-              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] hover:bg-[#0E4D3A]/5 transition-colors sm:px-4"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-              <span className="hidden sm:inline">Bulk Assign</span>
-            </button>
-          )}
-          {canCreateContact && <button type="button" aria-label="Add Contact" onClick={() => openEditor(undefined, filters.type || undefined)} className={`inline-flex h-10 items-center gap-2 rounded-[8px] px-3 text-sm font-semibold sm:px-4 ${ACCENT_BUTTON}`}>
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            <span className="hidden sm:inline" aria-hidden="true">Add Contact</span>
-          </button>}
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
           <NavbarUserSection />
         </div>
       </header>
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-        <section aria-label="Contact list" className="flex flex-col rounded-[14px] border border-[#E7E7EA] bg-white">
-          {/* Toolbar: type tabs, search and filters */}
-          <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-              <div role="tablist" aria-label="Contact type" className="flex w-full max-w-full gap-0.5 overflow-x-auto rounded-[9px] bg-[#F3F3F5] p-[3px] sm:w-fit">
-                {TYPE_TABS.map((tab) => {
-                  const active = filters.type === tab.value;
-                  return (
-                    <button
-                      key={tab.value || "all"}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => changeType(tab.value)}
-                      className={`inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-sm leading-none transition-colors sm:px-3.5 ${active ? "bg-white font-semibold text-[#1A1C21] shadow-sm" : "font-medium text-[#5F6473] hover:text-[#1A1C21]"}`}
-                    >
-                      {tab.label}
-                      <span className={`text-xs font-medium leading-none tabular-nums ${active ? "text-[#0E4D3A]" : "text-[#8A8F9C]"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <form onSubmit={submitSearch} className="relative flex w-full sm:w-auto">
-                <label className="sr-only" htmlFor="contact-search">Search contacts</label>
-                <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" /></svg>
-                <input
-                  id="contact-search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search name or phone…"
-                  className={`h-[38px] w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 text-sm text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8] sm:w-[260px] ${search ? "pr-9" : "pr-3"}`}
+        {/* Page actions live here, not in the top bar: the top bar is for search, alerts and the account on every page. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-navy-500">
+            {isLoading && !total ? "Loading contacts…" : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
+          </p>
+          <div className="flex items-center gap-2">
+            {(canImportContacts || canExportContacts || canAssignContacts) && (
+              <ContactsMoreMenu
+                onImport={canImportContacts ? () => setIoDialog("import") : undefined}
+                onExport={canExportContacts ? () => setIoDialog("export") : undefined}
+                onBulkAssign={canAssignContacts ? () => setIsBulkAssignOpen(true) : undefined}
+              />
+            )}
+            {canCreateContact && (
+              <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}>Add contact</Button>
+            )}
+          </div>
+        </div>
+        <Card padded={false} accent className="flex flex-col overflow-visible">
+          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+              <div className="max-w-full overflow-x-auto">
+                <SegmentedControl
+                  label="Contact type"
+                  value={filters.type}
+                  onValueChange={changeType}
+                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <>{tab.label}<span className={`ml-1.5 text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></> }))}
                 />
-                {search && (
-                  <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#8A8F9C] hover:text-[#1A1C21]">
-                    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                  </button>
-                )}
-              </form>
+              </div>
+              <Input
+                aria-label="Search contacts"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search name or phone…"
+                leading={<UiIcon name="search" className="size-4" />}
+                trailing={search ? <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="rounded-md p-1 text-navy-400 hover:text-navy-800"><UiIcon name="close" className="size-3.5" /></button> : undefined}
+                wrapperClassName="w-full md:w-64"
+              />
             </div>
 
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap">
-              {/* Same from-to picker as the Leads page. Shown to every role: staff see only their own contacts, and the range applies within that. */}
-              <DateRangePicker
-                label="Created" bare
-                from={filters.createdFrom} to={filters.createdTo}
-                onChange={setDateRange}
-                emptyLabel="All time"
-                className="w-auto"
-              />
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+              <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="w-full sm:w-auto" />
               <ContactsSortMenu value={sort} onChange={changeSort} />
               <ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} />
             </div>
           </div>
 
           {activeChips.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-[#EFEFF2] px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-navy-100 bg-navy-50/50 px-4 py-2.5">
               {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() => changeFilter(chip.key, "")}
-                  aria-label={`Remove ${chip.label} filter: ${chip.value}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#E7F5EE] pl-3 pr-2 text-xs font-semibold text-[#0E4D3A] transition-colors hover:bg-[#D3EEDF]"
-                >
-                  <span className="font-medium text-[#2F8F6A]">{chip.label}</span>
+                <button key={chip.key} type="button" onClick={() => changeFilter(chip.key, "")} aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                  <span className="text-brand-600">{chip.label}</span>
                   {chip.value}
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  <UiIcon name="close" className="size-3" />
                 </button>
               ))}
-              <button type="button" onClick={clearFilters} className="px-2 text-xs font-semibold text-[#6B7080] transition-colors hover:text-[#1A1C21]">Clear all</button>
+              <button type="button" onClick={clearFilters} className="px-2 text-xs font-medium text-navy-500 transition-colors hover:text-navy-900">Clear all</button>
             </div>
           )}
 
-          {/* overflow-hidden is here (not on the section) so the filter dropdown above can escape the card boundary */}
-          <div className="overflow-hidden rounded-b-[14px]">
-          {error ? (
-            <div role="status" className="flex flex-col items-center px-6 py-14 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
-                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              </span>
-              <h2 className="mt-4 text-[15px] font-bold tracking-tight text-[#1A1C21]">Unable to load contacts</h2>
-              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#6B7080]">{error}</p>
-              <button type="button" onClick={() => void loadContacts()} className="mt-5 inline-flex h-9 items-center justify-center rounded-lg border border-[#E1E1E6] bg-white px-4 text-[13px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]">Try again</button>
-            </div>
-          ) : isLoading ? (
-            <div aria-busy="true" aria-label="Loading contacts" className="animate-pulse divide-y divide-[#EFEFF2]">
-              {Array.from({ length: PAGE_SIZE }, (_, row) => (
-                <div key={row} className="flex items-center gap-4 px-4 py-4">
-                  <span className="h-8 w-8 shrink-0 rounded-full bg-[#ECECF0]" />
-                  <span className="h-3.5 w-32 rounded bg-[#ECECF0]" />
-                  <span className="hidden h-3.5 w-20 rounded bg-[#F3F3F5] md:block" />
-                  <span className="hidden h-3.5 w-28 rounded bg-[#F3F3F5] lg:block" />
-                  <span className="ml-auto h-5 w-20 rounded-full bg-[#F3F3F5]" />
-                </div>
-              ))}
-            </div>
-          ) : contacts.length === 0 ? (
-            <div role="status" className="flex flex-col items-center px-6 py-14 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E7F5EE] text-[#0E4D3A]">
-                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19" /><circle cx="10" cy="8" r="3.25" /><path d="M17.5 11.5h3M19 10v3" /></svg>
-              </span>
-              <h2 className="mt-4 text-[15px] font-bold tracking-tight text-[#1A1C21]">
-                {genuinelyEmpty ? (emptyTypeLabel ? `No ${emptyTypeLabel.toLowerCase()} contacts yet` : "No contacts yet") : "No matches found"}
-              </h2>
-              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#6B7080]">
-                {genuinelyEmpty
-                  ? (emptyTypeLabel ? `Add your first ${emptyTypeLabel.toLowerCase()} contact to get started.` : "Add your first contact to start building your deals.")
-                  : "Try a different search term or adjust your filters."}
-              </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                {genuinelyEmpty
-                  ? <button type="button" onClick={() => openEditor(undefined, filters.type || undefined)} className={`inline-flex h-9 items-center justify-center rounded-lg px-4 text-[13px] font-semibold ${ACCENT_BUTTON}`}>Add your first contact</button>
-                  : <button type="button" onClick={clearSearchAndFilters} className="inline-flex h-9 items-center justify-center rounded-lg border border-[#E1E1E6] bg-white px-4 text-[13px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]">Clear filters</button>}
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Wide desktop: the monitoring table. Phones and tablets use the cards below. */}
-              <div className="hidden overflow-x-auto xl:block">
-                <table className="w-full min-w-[1180px] border-collapse text-sm">
-                  <thead className="bg-[#F7F7F9] text-left text-[13px] font-medium text-[#4B5060]">
-                    <tr>
-                      {tableColumns.map((column) => (
-                        <th key={column} scope="col" className="px-3 py-3 font-medium whitespace-nowrap">{column}</th>
-                      ))}
-                      {/* Action stays pinned to the right edge while the table scrolls sideways. */}
-                      <th scope="col" className={`sticky right-0 z-10 bg-[#F7F7F9] px-4 py-3 text-center font-medium ${STICKY_EDGE}`}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {contacts.map((contact) => {
-                      return (
-                        <tr key={contact.id} onClick={() => openDetail(contact)} className="group cursor-pointer border-t border-[#EFEFF2] transition-colors hover:bg-[#FAFAFB] [&_td]:py-3.5">
-                          <td className="px-3">
-                            <div className="flex items-center gap-2.5">
-                              <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${avatarTone(contact)}`}>{initialOf(contact)}</span>
-                              <span className={`whitespace-nowrap font-semibold ${contact.name ? "text-[#1A1C21]" : "italic text-[#6B7080]"}`}>{contact.name || "Unnamed contact"}</span>
-                            </div>
-                          </td>
-                          <td className="px-3">
-                            <span className={`inline-block rounded-[6px] px-2.5 py-[3px] text-xs font-semibold ${typeTone(contact)}`}>{KIND_LABELS[contact.kind] ?? contact.kind}</span>
-                          </td>
-                          <td className="whitespace-nowrap px-3 tabular-nums text-[#1A1C21]">{contact.phone}</td>
-                          <td className="whitespace-nowrap px-3 capitalize text-[#3A3E4A]">{contact.branch || <span className="text-[#B4B8C2]">—</span>}</td>
-                          <td className="px-3 text-[#6B7080]">
-                            <span className="block max-w-[10rem] truncate">{contact.district || <span className="text-[#B4B8C2]">—</span>}</span>
-                          </td>
-                          <td className="whitespace-nowrap px-3 text-[#6B7080]">{contact.source || <span className="text-[#B4B8C2]">—</span>}</td>
-                          <td className="whitespace-nowrap px-3 text-[#1A1C21] capitalize">{contact.stage ? contact.stage.replaceAll("_", " ") : <span className="text-[#B4B8C2]">—</span>}</td>
-                          {canAssign && (
-                            <td className="px-3 text-[#3A3E4A]">
-                              {contact.createdBy ? (
-                                <span className="block whitespace-nowrap">{contact.createdBy}</span>
-                              ) : <span className="text-[#B4B8C2]">—</span>}
-                            </td>
-                          )}
-                          {canAssign && (
-                            <td className="whitespace-nowrap px-3 text-[#3A3E4A]">
-                              {contact.assignedTo || <span className="text-[#8A8F9C]">Unassigned</span>}
-                            </td>
-                          )}
-                          <td className={`sticky right-0 z-10 bg-white px-4 text-center transition-colors group-hover:bg-[#FAFAFB] ${STICKY_EDGE}`} onClick={(event) => event.stopPropagation()}>
-                            {rowMenu(contact)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:hidden">
-                {contacts.map((contact) => (
-                  <article key={contact.id} className="relative rounded-xl border border-[#E7E7EA] bg-white transition-colors hover:border-[#7EE2A8]">
-                    <button type="button" onClick={() => openDetail(contact)} className="block w-full rounded-xl p-4 text-left focus-visible:outline-2 focus-visible:outline-[#0E4D3A]">
-                      <div className="flex items-center gap-3">
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${avatarTone(contact)}`}>{initialOf(contact)}</span>
-                        <div className="min-w-0 flex-1 pr-9">
-                          <h3 className={`truncate text-[14px] font-semibold leading-snug ${contact.name ? "text-[#1A1C21]" : "italic text-[#6B7080]"}`}>{contact.name || "Unnamed contact"}</h3>
-                          <p className="mt-0.5 text-[12px] font-medium text-[#6B7080]">{contact.phone}</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${typeTone(contact)}`}>{KIND_LABELS[contact.kind] ?? contact.kind}</span>
-                      </div>
-                      <div className="mt-3 space-y-1.5 text-[12px] text-[#6B7080]">
-                        {contact.branch && <p className="truncate capitalize font-medium text-[#3A3E4A]">{contact.branch}</p>}
-                        <p className="truncate">{contact.address || contact.district || <span className="text-[#B4B8C2]">Location not added</span>}</p>
-                        {contact.source && <p className="truncate">{contact.source}</p>}
-                        {canAssign && contact.createdBy && <p className="truncate">Created by {contact.createdBy}</p>}
-                        {canAssign && <p className="truncate">Assigned to {contact.assignedTo || "nobody"}</p>}
-                      </div>
-                      <div className="mt-3 border-t border-[#EFEFF2] pt-2.5 text-[11px] font-medium text-[#8A8F9C]">
-                        {DATE_FORMAT.format(new Date(contact.createdAt))}
-                      </div>
-                    </button>
-                    <div className="absolute right-3 top-3.5">{rowMenu(contact)}</div>
-                  </article>
+          <div className="overflow-hidden rounded-b-card">
+            {error ? (
+              <div className="p-4"><ErrorState title="Unable to load contacts" description={error} onRetry={() => void loadContacts()} /></div>
+            ) : isLoading ? (
+              <div aria-busy="true" aria-label="Loading contacts" className="divide-y divide-navy-100">
+                {Array.from({ length: PAGE_SIZE }, (_, row) => (
+                  <div key={row} className="flex items-center gap-4 px-5 py-3.5">
+                    <Skeleton className="size-9 shrink-0 rounded-full" />
+                    <Skeleton className="h-3.5 w-36" />
+                    <Skeleton className="ml-auto hidden h-3.5 w-24 md:block" />
+                    <Skeleton className="hidden h-3.5 w-28 lg:block" />
+                    <Skeleton className="h-5 w-16 rounded-md" />
+                  </div>
                 ))}
               </div>
-            </>
-          )}
+            ) : contacts.length === 0 ? (
+              <EmptyState
+                icon="inbox"
+                title={genuinelyEmpty ? (emptyTypeLabel ? `No ${emptyTypeLabel.toLowerCase()} contacts yet` : "No contacts yet") : "No matches found"}
+                description={genuinelyEmpty ? (emptyTypeLabel ? `Add your first ${emptyTypeLabel.toLowerCase()} contact to get started.` : "Add your first contact to start building your deals.") : "Try a different search term or adjust your filters."}
+                action={genuinelyEmpty
+                  ? (canCreateContact ? <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)}>Add your first contact</Button> : undefined)
+                  : <Button onClick={clearSearchAndFilters}>Clear filters</Button>}
+              />
+            ) : (
+              <>
+                <TableWrap className="hidden xl:block">
+                  <Table className="min-w-[1180px]">
+                    <THead>
+                      <tr>
+                        {tableColumns.map((column) => <Th key={column}>{column}</Th>)}
+                        <Th align="center" className="sticky right-0 z-10 bg-navy-50 shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)]">Action</Th>
+                      </tr>
+                    </THead>
+                    <tbody>
+                      {contacts.map((contact) => (
+                        <Tr key={contact.id} interactive onClick={() => openDetail(contact)} className="group">
+                          <Td><div className="flex items-center gap-3">{avatar(contact)}<span className="whitespace-nowrap">{nameText(contact)}</span></div></Td>
+                          <Td>{kindPill(contact)}</Td>
+                          <Td className="whitespace-nowrap text-navy-900">{contact.phone}</Td>
+                          <Td className="whitespace-nowrap capitalize">{contact.branch || dash}</Td>
+                          <Td className="text-navy-500"><span className="block max-w-[10rem] truncate">{contact.district || dash}</span></Td>
+                          <Td className="whitespace-nowrap text-navy-500">{contact.source || dash}</Td>
+                          <Td className="whitespace-nowrap capitalize text-navy-900">{contact.stage ? contact.stage.replaceAll("_", " ") : dash}</Td>
+                          {canAssign && <Td className="whitespace-nowrap">{contact.createdBy || dash}</Td>}
+                          {canAssign && <Td className="whitespace-nowrap">{contact.assignedTo || <span className="text-navy-400">Unassigned</span>}</Td>}
+                          <Td align="center" className="sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)] transition-colors group-hover:bg-brand-50" onClick={(event) => event.stopPropagation()}>
+                            <div className="flex items-center justify-center gap-0.5">{callLink(contact)}{rowMenu(contact)}</div>
+                          </Td>
+                        </Tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </TableWrap>
 
-          {!error && !isLoading && total > 0 && (
-            <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFF2] px-3 py-3 sm:px-4 sm:py-3.5" aria-label="Contacts pagination">
-              <p className="text-sm text-[#3A3E4A]">Showing {rangeStart} to {rangeEnd} of {total.toLocaleString()} contacts</p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button type="button" onClick={() => goToPage(page - 1)} disabled={page === 1} className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-[13px] font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:cursor-not-allowed disabled:opacity-40">
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-                  Previous
-                </button>
-                {pageItems(page, totalPages).map((item, index) => item === "…"
-                  ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-[#8A8F9C]">…</span>
-                  : (
-                    <button key={item} type="button" onClick={() => goToPage(item)} aria-current={item === page ? "page" : undefined}
-                      className={`flex h-9 w-9 items-center justify-center rounded-[8px] text-[13px] transition-colors ${item === page ? `${ACCENT_BUTTON} font-semibold` : "text-[#4B5060] hover:bg-[#F3F3F5]"}`}>
-                      {item}
-                    </button>
+                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:hidden">
+                  {contacts.map((contact) => (
+                    <li key={contact.id} className="relative rounded-card border border-navy-200/70 bg-white shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass">
+                      <button type="button" onClick={() => openDetail(contact)} className="block w-full rounded-card p-4 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+                        <div className="flex items-center gap-3">
+                          {avatar(contact, "size-10")}
+                          <div className="min-w-0 flex-1 pr-16">
+                            <h3 className="truncate text-sm leading-snug">{nameText(contact)}</h3>
+                            <p className="mt-0.5 text-xs tabular-nums text-navy-500">{contact.phone}</p>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          {kindPill(contact)}
+                          {contact.stage && <StatusPill dot={false} className="capitalize">{contact.stage.replaceAll("_", " ")}</StatusPill>}
+                        </div>
+                        <div className="mt-3 space-y-1 text-xs text-navy-500">
+                          {contact.branch && <p className="truncate font-medium capitalize text-navy-700">{contact.branch}</p>}
+                          <p className="truncate">{contact.address || contact.district || <span className="text-navy-300">Location not added</span>}</p>
+                          {contact.source && <p className="truncate">{contact.source}</p>}
+                          {canAssign && <p className="truncate">Assigned to {contact.assignedTo || "nobody"}</p>}
+                        </div>
+                        <p className="mt-3 border-t border-navy-100 pt-2.5 text-[11px] text-navy-400">{DATE_FORMAT.format(new Date(contact.createdAt))}</p>
+                      </button>
+                      <div className="absolute right-2 top-3 flex items-center">{callLink(contact)}{rowMenu(contact)}</div>
+                    </li>
                   ))}
-                <button type="button" onClick={() => goToPage(page + 1)} disabled={page === totalPages} className={`inline-flex h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${ACCENT_BUTTON}`}>
-                  Next
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </button>
-              </div>
-            </nav>
-          )}
+                </ul>
+              </>
+            )}
+
+            {!error && !isLoading && total > 0 && (
+              <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5" aria-label="Contacts pagination">
+                <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{rangeStart}–{rangeEnd}</span> of <span className="font-medium text-navy-800">{total.toLocaleString()}</span> contacts</p>
+                <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
+                  <button type="button" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Previous page"
+                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
+                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                  </button>
+                  {pageItems(page, totalPages).map((item, index) => item === "…"
+                    ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-navy-400">…</span>
+                    : (
+                      <button key={item} type="button" onClick={() => goToPage(item)} aria-current={item === page ? "page" : undefined} aria-label={`Page ${item}`}
+                        className={`flex size-9 items-center justify-center rounded-[10px] text-[13px] tabular-nums transition-colors sm:size-8 ${item === page ? "bg-brand-gradient font-semibold text-white shadow-brand" : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card"}`}>
+                        {item}
+                      </button>
+                    ))}
+                  <button type="button" onClick={() => goToPage(page + 1)} disabled={page === totalPages} aria-label="Next page"
+                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
+                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                  </button>
+                </div>
+              </nav>
+            )}
           </div>
-        </section>
+        </Card>
       </div>
 
       {activityContact && (

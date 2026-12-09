@@ -110,7 +110,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   return (
     <div className="space-y-2">
       <label className="flex max-w-sm flex-col gap-1">
-        <span className="text-xs font-semibold text-[#3A3E4A]">Deal stage</span>
+        <span className="text-xs font-semibold text-navy-700">Deal stage</span>
         <select
           aria-label="Deal stage"
           value={current?.stage_id != null ? String(current.stage_id) : ""}
@@ -119,7 +119,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
             const stage = stages.find((item) => String(item.id) === e.target.value);
             if (stage) choose(stage);
           }}
-          className="h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm font-medium text-[#1A1C21] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)] disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#8A8F9C]"
+          className="h-10 w-full rounded-[8px] border border-navy-200 bg-white px-3 text-sm font-medium text-navy-900 outline-none transition-colors focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400"
         >
           {loading && <option value="">Loading deal stages…</option>}
           {!loading && stages.length === 0 && <option value="">No deal stages for this contact type</option>}
@@ -129,11 +129,11 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
           ))}
         </select>
       </label>
-      <p className="text-xs text-[#6B7080]">
+      <p className="text-xs text-navy-500">
         {current ? `Current stage: ${current.stage_name}` : "No stage set yet."}
         {!canMove && " You can view the stage but not change it."}
       </p>
-      {error && !reasonStage && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {error && !reasonStage && <p role="alert" className="text-xs text-danger-600">{error}</p>}
       {reasonStage && (
         <LossReasonDialog
           stageLabel={reasonStage.label}
@@ -196,8 +196,8 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
     >
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="loss-reason-title"
         className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none">
-        <h3 id="loss-reason-title" className="text-base font-bold text-[#1A1C21]">Move to {stageLabel}</h3>
-        <p className="mt-1 text-sm text-[#6B7080]">Tell us why, so the deals report can count it.</p>
+        <h3 id="loss-reason-title" className="text-base font-bold text-navy-900">Move to {stageLabel}</h3>
+        <p className="mt-1 text-sm text-navy-500">Tell us why, so the deals report can count it.</p>
 
         {reasons.length === 0 ? (
           <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -206,30 +206,30 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
         ) : (
           <div className="mt-4 space-y-3">
             <label className="block">
-              <span className="text-xs font-semibold text-[#3A3E4A]">Reason</span>
+              <span className="text-xs font-semibold text-navy-700">Reason</span>
               <select aria-label="Loss reason" value={reason} onChange={(e) => setReason(e.target.value)}
-                className="mt-1 h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm text-[#1A1C21]">
+                className="mt-1 h-10 w-full rounded-[8px] border border-navy-200 bg-white px-3 text-sm text-navy-900">
                 <option value="">Select a reason</option>
                 {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="text-xs font-semibold text-[#3A3E4A]">Notes (optional)</span>
+              <span className="text-xs font-semibold text-navy-700">Notes (optional)</span>
               <textarea aria-label="Loss notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full resize-none rounded-[8px] border border-[#DEE1E5] px-3 py-2 text-sm text-[#1A1C21]" />
+                className="mt-1 w-full resize-none rounded-[8px] border border-navy-200 px-3 py-2 text-sm text-navy-900" />
             </label>
           </div>
         )}
 
-        {(formError || error) && <p role="alert" className="mt-3 text-xs text-red-600">{formError || error}</p>}
+        {(formError || error) && <p role="alert" className="mt-3 text-xs text-danger-600">{formError || error}</p>}
 
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onCancel} disabled={busy}
-            className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
+            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
             Cancel
           </button>
           <button type="button" onClick={submit} disabled={busy || reasons.length === 0}
-            className="h-9 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white hover:bg-[#0B3E2F] disabled:opacity-60">
+            className="h-9 rounded-[8px] bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
             {busy ? "Saving…" : "Move contact"}
           </button>
         </div>

@@ -85,7 +85,7 @@ describe("ContactDetailModal — Purchases tab button", () => {
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     expect(mockGetContactSales).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     await waitFor(() => expect(mockGetContactSales).toHaveBeenCalledOnce());
   });
 });
@@ -97,14 +97,14 @@ describe("ContactDetailModal — Purchases tab content", () => {
 
   it("renders sale cards after clicking the tab", async () => {
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     expect(await screen.findByText("S-001")).toBeTruthy();
   });
 
   it("updates tab label to Purchases · N after data loads", async () => {
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Purchases · 1" })).toBeTruthy());
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Purchases\s*1$/ })).toBeTruthy());
   });
 
   // Note: ContactSalesTab unmounts on tab switch (conditional rendering), so it fetches again
@@ -112,10 +112,10 @@ describe("ContactDetailModal — Purchases tab content", () => {
   it("hides sales content when switching to another tab", async () => {
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     await screen.findByText("S-001");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Details & Timeline" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
     expect(screen.queryByText("S-001")).toBeNull();
   });
 });
@@ -126,7 +126,7 @@ describe("ContactDetailModal — Purchases tab empty state", () => {
       makeSalesResponse({ summary: { total_count: 0, lifetime_value: "0.00", outstanding_balance: "0.00" }, items: [] }),
     );
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     expect(await screen.findByText("No purchases recorded yet.")).toBeTruthy();
   });
 
@@ -135,7 +135,7 @@ describe("ContactDetailModal — Purchases tab empty state", () => {
       makeSalesResponse({ summary: { total_count: 0, lifetime_value: "0.00", outstanding_balance: "0.00" }, items: [] }),
     );
     render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Purchases" }));
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Purchases · 0" })).toBeTruthy());
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Purchases\s*0$/ })).toBeTruthy());
   });
 });

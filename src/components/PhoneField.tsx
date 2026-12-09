@@ -128,24 +128,24 @@ export default function PhoneField({ value, onChange, required = true, label = "
   const result = checkNational(country, national);
   const showStatus = touched || national.length > 0;
   const state: "idle" | "error" | "valid" = !showStatus ? "idle" : national.length === 0 ? (touched && required ? "error" : "idle") : result.valid ? "valid" : national.length >= limits.min || touched ? "error" : "idle";
-  const border = state === "error" ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/15" : state === "valid" ? "border-emerald-400 focus-within:border-emerald-500 focus-within:ring-emerald-500/15" : "border-gray-200 hover:border-gray-300 focus-within:border-[#0E4D3A] focus-within:ring-[#0E4D3A]/15";
+  const border = state === "error" ? "border-danger-600 focus-within:border-danger-600 focus-within:ring-danger-600/20" : state === "valid" ? "border-brand-500 focus-within:border-brand-600 focus-within:ring-brand-600/20" : "border-navy-200 hover:border-navy-300 focus-within:border-brand-600 focus-within:ring-brand-600/20";
 
   return (
     <div ref={rootRef} className="relative flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-semibold text-gray-700">{label}{required && <span className="text-rose-500"> *</span>}</label>
+      <label htmlFor={id} className="text-[13px] font-medium text-navy-700">{label}{required && <span className="text-danger-600"> *</span>}</label>
 
-      <div className={`flex min-h-11 items-center rounded-lg border bg-white shadow-xs transition-colors focus-within:ring-2 ${border}`}>
+      <div className={`flex min-h-11 items-center rounded-control border bg-white shadow-xs transition-colors focus-within:ring-2 ${border}`}>
         <button
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={`Country: ${countryName(country)} +${getCountryCallingCode(country)}`}
           onClick={() => setOpen((previous) => !previous)}
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-l-lg border-r border-gray-200 bg-gray-50 pl-3 pr-2.5 text-sm font-bold text-gray-700 transition-colors hover:bg-gray-100"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-l-control border-r border-navy-200 bg-navy-50 pl-3 pr-2.5 text-sm font-bold text-navy-700 transition-colors hover:bg-navy-100"
         >
           <span className="h-4 w-6 overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgba(15,23,42,0.12)] [&>svg]:h-full [&>svg]:w-full">{Flag && <Flag title={countryName(country)} />}</span>
           <span>+{getCountryCallingCode(country)}</span>
-          <svg className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <svg className={`h-3.5 w-3.5 text-navy-400 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
 
         <input
@@ -159,10 +159,10 @@ export default function PhoneField({ value, onChange, required = true, label = "
           onBlur={() => setTouched(true)}
           aria-invalid={state === "error"}
           placeholder="Enter phone number"
-          className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium tracking-wide text-gray-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400"
+          className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium tracking-wide text-navy-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-navy-400"
         />
 
-        <span className={`mr-3 shrink-0 text-[11px] font-bold tabular-nums ${state === "valid" ? "text-emerald-600" : state === "error" ? "text-rose-500" : "text-gray-400"}`}>
+        <span className={`mr-3 shrink-0 text-[11px] font-bold tabular-nums ${state === "valid" ? "text-brand-700" : state === "error" ? "text-danger-600" : "text-navy-400"}`}>
           {state === "valid"
             ? <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-label="Valid"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
             : `${national.length}/${limits.max}`}
@@ -170,23 +170,23 @@ export default function PhoneField({ value, onChange, required = true, label = "
       </div>
 
       {open && (
-        <div className="absolute left-0 top-full z-40 mt-1.5 w-full min-w-72 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl shadow-slate-900/10 sm:w-80">
-          <div className="flex items-center border-b border-gray-100 px-3">
-            <svg className="h-4 w-4 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" /></svg>
-            <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search country or code" aria-label="Search country" className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-gray-900 outline-none placeholder:text-gray-400" />
+        <div className="absolute left-0 top-full z-40 mt-1.5 w-full min-w-72 overflow-hidden rounded-card border border-navy-200 bg-white shadow-lg sm:w-80">
+          <div className="flex items-center border-b border-navy-100 px-3">
+            <svg className="h-4 w-4 shrink-0 text-navy-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" /></svg>
+            <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search country or code" aria-label="Search country" className="h-11 min-w-0 flex-1 bg-transparent px-2.5 text-sm text-navy-900 outline-none placeholder:text-navy-400" />
           </div>
           <ul role="listbox" aria-label="Country" className="max-h-64 overflow-y-auto p-1.5">
-            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-gray-400">No country found</li>}
+            {filtered.length === 0 && <li className="px-3 py-6 text-center text-sm text-navy-400">No country found</li>}
             {filtered.map((item, index) => {
               const ItemFlag = flags[item.code];
               const selected = item.code === country;
               const endOfPriority = !query && index === PRIORITY.length - 1;
               return (
-                <li key={item.code} role="option" aria-selected={selected} className={endOfPriority ? "mb-1.5 border-b border-gray-100 pb-1.5" : ""}>
-                  <button type="button" onClick={() => pickCountry(item.code)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${selected ? "bg-blue-50 font-bold text-blue-700" : "font-medium text-gray-700 hover:bg-gray-50"}`}>
+                <li key={item.code} role="option" aria-selected={selected} className={endOfPriority ? "mb-1.5 border-b border-navy-100 pb-1.5" : ""}>
+                  <button type="button" onClick={() => pickCountry(item.code)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${selected ? "bg-brand-50 font-semibold text-brand-800" : "font-medium text-navy-700 hover:bg-navy-50"}`}>
                     <span className="h-4 w-6 shrink-0 overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgba(15,23,42,0.12)] [&>svg]:h-full [&>svg]:w-full">{ItemFlag && <ItemFlag title={item.name} />}</span>
                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                    <span className={`shrink-0 text-xs tabular-nums ${selected ? "text-[#0E4D3A]" : "text-gray-400"}`}>{item.dial}</span>
+                    <span className={`shrink-0 text-xs tabular-nums ${selected ? "text-brand-700" : "text-navy-400"}`}>{item.dial}</span>
                   </button>
                 </li>
               );
@@ -196,14 +196,14 @@ export default function PhoneField({ value, onChange, required = true, label = "
       )}
 
       {state === "error" ? (
-        <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-rose-600">
+        <p role="alert" className="flex items-center gap-1.5 text-xs font-medium text-danger-600">
           <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v4.5M12 16h.01" /></svg>
           {national.length === 0 ? "Phone number is required" : result.message}
         </p>
       ) : state === "valid" ? (
-        <p className="text-xs font-medium text-emerald-600">Valid {countryName(country)} number</p>
+        <p className="text-xs font-medium text-brand-700">Valid {countryName(country)} number</p>
       ) : (
-        <p className="text-xs text-gray-500">{countryName(country)} numbers have {describeLength(limits)}</p>
+        <p className="text-xs text-navy-500">{countryName(country)} numbers have {describeLength(limits)}</p>
       )}
     </div>
   );

@@ -60,10 +60,10 @@ export default function ContactProductsSection({ contactId, refreshKey, onChange
   return (
     <section className="min-w-0">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Products · {lines.length}</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">Products · {lines.length}</h3>
         {canEdit && (
           <button type="button" onClick={() => setShowPicker(true)}
-            className="h-8 rounded-lg bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F]">
+            className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
             Attach product
           </button>
         )}
@@ -72,7 +72,7 @@ export default function ContactProductsSection({ contactId, refreshKey, onChange
       {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
       {loading && <SpinnerRow label="Loading products…" />}
       {!loading && lines.length === 0 && (
-        <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-6 text-center text-sm text-gray-500">No products attached yet.</p>
+        <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-500">No products attached yet.</p>
       )}
 
       {lines.length > 0 && (
@@ -170,46 +170,46 @@ function ProductLine({
   }
 
   return (
-    <li className="rounded-xl border border-[#EFEFF2] bg-[#FAFAFA] p-4">
+    <li className="rounded-xl border border-navy-100 bg-navy-50 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#1A1C21]">
+          <p className="text-sm font-semibold text-navy-900">
             {line.product_name}
-            {!line.product_is_active && <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">Inactive</span>}
+            {!line.product_is_active && <span className="ml-2 rounded-full bg-navy-100 px-2 py-0.5 text-[11px] font-semibold text-navy-600">Inactive</span>}
           </p>
-          {line.product_sku && <p className="text-xs text-[#8A8F9C]">SKU {line.product_sku}</p>}
-          {line.notes && <p className="mt-1 whitespace-pre-line text-sm text-[#3A3E4A]">{line.notes}</p>}
+          {line.product_sku && <p className="text-xs text-navy-400">SKU {line.product_sku}</p>}
+          {line.notes && <p className="mt-1 whitespace-pre-line text-sm text-navy-700">{line.notes}</p>}
         </div>
         <div className="shrink-0 text-right text-sm">
-          <p className="font-semibold tabular-nums text-[#1A1C21]">Qty {Number(line.quantity).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-          <p className="text-xs tabular-nums text-[#6B7080]">{formatRupees(line.unit_price_snapshot)} each</p>
+          <p className="font-semibold tabular-nums text-navy-900">Qty {Number(line.quantity).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+          <p className="text-xs tabular-nums text-navy-500">{formatRupees(line.unit_price_snapshot)} each</p>
         </div>
       </div>
 
       {editing && (
-        <div className="mt-3 grid gap-3 border-t border-[#EFEFF2] pt-3 sm:grid-cols-[120px_1fr]">
+        <div className="mt-3 grid gap-3 border-t border-navy-100 pt-3 sm:grid-cols-[120px_1fr]">
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-[#3A3E4A]">Quantity</span>
+            <span className="mb-1 block text-xs font-semibold text-navy-700">Quantity</span>
             <input
               type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
-              className="h-9 w-full rounded-[8px] border border-[#DEE1E5] px-3 text-sm tabular-nums outline-none focus:border-[#0E4D3A]"
+              className="h-9 w-full rounded-[8px] border border-navy-200 px-3 text-sm tabular-nums outline-none focus:border-brand-600"
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-[#3A3E4A]">Notes</span>
+            <span className="mb-1 block text-xs font-semibold text-navy-700">Notes</span>
             <input
               type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
-              className="h-9 w-full rounded-[8px] border border-[#DEE1E5] px-3 text-sm outline-none focus:border-[#0E4D3A]"
+              className="h-9 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
             />
           </label>
           {formError && <p className="text-xs text-red-500 sm:col-span-2">{formError}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => setEditing(false)} disabled={busy}
-              className="h-8 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
+              className="h-8 rounded-[8px] border border-navy-200 bg-white px-3 text-xs font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
               Cancel
             </button>
             <button type="button" onClick={() => void save()} disabled={busy}
-              className="h-8 rounded-[8px] bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F] disabled:opacity-50">
+              className="h-8 rounded-[8px] bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
               {busy ? "Saving…" : "Save"}
             </button>
           </div>
@@ -220,14 +220,14 @@ function ProductLine({
         <div className="mt-2 flex items-center justify-end gap-3">
           {confirming ? (
             <span className="flex items-center gap-1.5 text-xs">
-              <span className="text-red-700">Remove from contact?</span>
+              <span className="text-danger-600">Remove from contact?</span>
               <button type="button" onClick={() => void detach()} disabled={busy} className="rounded-md bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">Yes</button>
-              <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-md border border-gray-200 px-2 py-0.5">No</button>
+              <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-md border border-navy-200 px-2 py-0.5">No</button>
             </span>
           ) : (
             <>
-              <button type="button" onClick={startEdit} className="text-xs font-semibold text-[#0E4D3A] hover:underline">Edit</button>
-              <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-red-600 hover:underline">Detach</button>
+              <button type="button" onClick={startEdit} className="text-xs font-semibold text-brand-700 hover:underline">Edit</button>
+              <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-danger-600 hover:underline">Detach</button>
             </>
           )}
         </div>

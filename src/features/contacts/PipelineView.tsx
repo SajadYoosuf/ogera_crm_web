@@ -158,10 +158,10 @@ export default function PipelineView() {
     <div className="flex flex-col h-full">
       {/* Page header */}
       {/* On small screens the page starts below the fixed menu button (pt-16) and the tabs take the full width. */}
-      <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 bg-white/80 px-4 pb-3 pt-16 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-navy-200 bg-white/80 px-4 pb-3 pt-16 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#1A1C21]">Deals</h1>
-          <p className="mt-0.5 text-sm text-[#6B7080]">Track each deal from first contact to a won sale</p>
+          <h1 className="text-xl font-bold text-navy-900">Deals</h1>
+          <p className="mt-0.5 text-sm text-navy-500">Track each deal from first contact to a won sale</p>
         </div>
         <div className="w-full lg:w-[300px]">
           <PipelineTabBar active={tab} onChange={handleTabChange} />
@@ -180,22 +180,22 @@ export default function PipelineView() {
       />
 
       {/* Count row */}
-      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-b border-gray-100 sm:px-6 sm:py-3 sm:gap-x-6">
-        <span className="text-sm text-[#6B7080]">
-          <span className="font-semibold tabular-nums text-[#1A1C21]">{counts[tab]}</span> contacts
+      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-b border-navy-100 sm:px-6 sm:py-3 sm:gap-x-6">
+        <span className="text-sm text-navy-500">
+          <span className="font-semibold tabular-nums text-navy-900">{counts[tab]}</span> contacts
         </span>
         {stages.length > 0 && (
-          <span className="text-sm text-[#6B7080]">
-            <span className="font-semibold tabular-nums text-[#1A1C21]">{stages.length}</span> stages
+          <span className="text-sm text-navy-500">
+            <span className="font-semibold tabular-nums text-navy-900">{stages.length}</span> stages
           </span>
         )}
         {contacts.length > 0 && (
-          <span className="text-sm text-[#6B7080]">
-            Needed <span className="font-semibold tabular-nums text-[#0E4D3A]">{formatRupees(centsToRupees(boardTotalCents))}</span>
+          <span className="text-sm text-navy-500">
+            Needed <span className="font-semibold tabular-nums text-brand-700">{formatRupees(centsToRupees(boardTotalCents))}</span>
           </span>
         )}
         {!isLoading && !error && hasFilters && contacts.length === 0 && (
-          <span className="text-sm text-[#6B7080]">No contacts match these filters.</span>
+          <span className="text-sm text-navy-500">No contacts match these filters.</span>
         )}
       </div>
 
@@ -203,8 +203,8 @@ export default function PipelineView() {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4">
         {isLoading && (
           <div className="flex h-full items-center justify-center">
-            <div className="flex items-center gap-3 text-[#6B7080]">
-              <svg className="h-5 w-5 animate-spin text-[#0E4D3A]" fill="none" viewBox="0 0 24 24">
+            <div className="flex items-center gap-3 text-navy-500">
+              <svg className="h-5 w-5 animate-spin text-brand-700" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.4 0 0 5.4 0 12h4z" />
               </svg>
@@ -215,7 +215,7 @@ export default function PipelineView() {
 
         {!isLoading && error && (
           <div role="alert" className="mb-3 flex justify-center">
-            <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-700">
+            <div className="rounded-xl border border-danger-200 bg-danger-50 px-6 py-4 text-sm text-danger-600">
               {error}
               <button
                 type="button"
@@ -229,7 +229,7 @@ export default function PipelineView() {
         )}
 
         {moveError && !pendingMove && (
-          <p role="alert" className="mb-2 text-center text-sm text-red-600">{moveError}</p>
+          <p role="alert" className="mb-2 text-center text-sm text-danger-600">{moveError}</p>
         )}
 
         {!isLoading && stages.length > 0 && (
@@ -243,7 +243,7 @@ export default function PipelineView() {
         )}
 
         {!isLoading && !error && stages.length === 0 && (
-          <p className="py-10 text-center text-sm text-[#6B7080]">
+          <p className="py-10 text-center text-sm text-navy-500">
             No stages are set up for these deals. An admin can add them in Settings.
           </p>
         )}
