@@ -17,6 +17,7 @@ export type ApiContact = {
   address: string | null;
   district: string;
   partner_type: string | null;
+  tags?: string[];
   /** Not yet returned by the backend — reserved for a future pipeline stage feature. */
   lead_stage?: { stage_id: number; stage_slug: string; stage_name: string; changed_at: string } | null;
   lead_source: NameRef | null;
@@ -121,6 +122,7 @@ export type ApiContactDetail = {
   } | null;
   /** Free-text note. Null when none has been entered. */
   notes?: string | null;
+  tags?: string[] | null;
 };
 
 export type ContactInput = {
@@ -138,6 +140,8 @@ export type ContactInput = {
   dealer_profile?: DealerProfileInput;
   /** Free-text note. Omit to keep unchanged, null to clear, string to set. */
   notes?: string | null;
+  /** Omit to keep unchanged, [] to clear. */
+  tags?: string[];
 };
 
 /** Dealer profile as sent on create/update. Money fields are sent by admins only; omit them otherwise. */

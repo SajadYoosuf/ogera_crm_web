@@ -88,17 +88,8 @@ export default function WhatsAppInboxView() {
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-bold text-[#1A1C21]">
-            {selectedId !== null ? (selected?.lead_name ?? "Conversation") : "WhatsApp"}
-          </h1>
-          {selected?.phone && <p className="truncate text-xs text-[#6B7080]">{selected.phone}</p>}
+          <h1 className="truncate text-base font-bold text-[#1A1C21]">WhatsApp Inbox</h1>
         </div>
-        {selectedId !== null && (
-          <button type="button" onClick={() => setShowInfo(true)} aria-expanded={showInfo}
-            className="inline-flex h-11 shrink-0 items-center rounded-lg border border-[#DEE1E5] px-3 text-sm font-semibold text-[#4B5060] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] xl:hidden">
-            Lead details
-          </button>
-        )}
       </header>
 
       <div className="flex min-h-0 flex-1">
@@ -117,13 +108,26 @@ export default function WhatsAppInboxView() {
 
         <section className={`${selectedId === null ? "hidden lg:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
           {selectedId === null ? (
-            <div className="flex flex-1 items-center justify-center bg-[#EFEAE2] p-6">
-              <p className="max-w-[260px] rounded-lg bg-white/80 px-4 py-3 text-center text-sm text-gray-600">
-                Select a conversation to read and reply.
-              </p>
+            <div className="flex flex-1 flex-col items-center justify-center bg-[#F7F8FA] bg-[url('/inbox-doodle.svg')] bg-repeat p-6">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EEF0F3]">
+                <svg className="h-8 w-8 text-[#6B7080]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <h3 className="mt-4 text-sm font-medium text-[#4B5060]">Select a conversation</h3>
+              <p className="mt-1 text-xs text-[#6B7080]">Choose a conversation from the left to start messaging</p>
             </div>
           ) : (
-            <MessageThread key={selectedId} leadId={selectedId} hasPhone={selected ? !!selected.phone : true} onRead={refreshAll} onSent={refreshAll} />
+            <MessageThread
+              key={selectedId}
+              leadId={selectedId}
+              leadName={selected?.lead_name ?? "Unknown"}
+              phone={selected?.phone ?? null}
+              hasPhone={selected ? !!selected.phone : true}
+              onRead={refreshAll}
+              onSent={refreshAll}
+              onToggleInfo={() => setShowInfo(true)}
+            />
           )}
         </section>
 
