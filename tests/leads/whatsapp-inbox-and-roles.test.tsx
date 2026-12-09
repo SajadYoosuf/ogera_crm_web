@@ -25,6 +25,14 @@ vi.mock("@/features/leads/api/leads", async (orig) => ({
   updateLead: vi.fn(),
 }));
 
+vi.mock("@/features/whatsapp/api/templates", async (orig) => ({
+  ...(await orig<typeof import("@/features/whatsapp/api/templates")>()),
+  listTemplates: vi.fn().mockResolvedValue({
+    items: [{ id: 1, name: "welcome", language: "en", category: "UTILITY", body_text: "Hi {{1}}, {{2}} is ready", status: "APPROVED", footer_text: null }],
+    total: 1,
+  }),
+}));
+
 vi.mock("@/features/whatsapp-inbox/api", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp-inbox/api")>()),
   markConversationRead: vi.fn().mockResolvedValue({ ok: true }),
@@ -98,13 +106,14 @@ describe("MessageThread", () => {
     expect(onSent).toHaveBeenCalled();
   });
 
-  it("sends a template with comma-separated values", async () => {
+  it("sends an approved template picked from the modal, with its variable values", async () => {
     renderThread();
     await screen.findByText("Hi, price?");
     fireEvent.click(screen.getByRole("button", { name: "Use a template" }));
-    fireEvent.change(screen.getByLabelText("Template name"), { target: { value: "welcome" } });
-    fireEvent.change(screen.getByLabelText("Template values"), { target: { value: "Asha, 500L" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    fireEvent.click(await screen.findByRole("button", { name: /welcome/ }));
+    fireEvent.change(screen.getByLabelText("Value for {{1}}"), { target: { value: "Asha" } });
+    fireEvent.change(screen.getByLabelText("Value for {{2}}"), { target: { value: "500L" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send template" }));
     await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
   });
 

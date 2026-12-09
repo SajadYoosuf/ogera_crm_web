@@ -19,9 +19,9 @@ import { isHeadRole } from "@/lib/shared/roles";
 import { fetchEmployees, selectEmployees, selectEmployeesStatus } from "@/store/lookupsSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { assignConversation, markConversationRead } from "./api";
+import TemplatePicker from "./TemplatePicker";
+import type { WhatsAppTemplate } from "@/features/whatsapp/api/templates";
 import Spinner from "@/components/Spinner";
-
-type Mode = "text" | "template";
 
 const POLL_MS = 10_000;
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -75,10 +75,8 @@ export default function MessageThread({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [windowOpen, setWindowOpen] = useState(true);
-  const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
-  const [template, setTemplate] = useState("");
-  const [params, setParams] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
@@ -150,24 +148,29 @@ export default function MessageThread({
 
   const assignable = employees.filter((e) => e.is_active && !e.deleted_at && !isHeadRole(e.role));
 
-  const canSend = hasPhone && !sending && (mode === "text" ? text.trim().length > 0 : template.trim().length > 0);
+  const canSend = hasPhone && !sending && text.trim().length > 0;
 
   async function send() {
     if (!token || !canSend) return;
     setSending(true); setSendError("");
     try {
-      const body = mode === "text"
-        ? { message: text.trim() }
-        : { template_name: template.trim(), template_params: params.split(",").map((p) => p.trim()).filter(Boolean) };
-      const sent = await sendWhatsAppReply(token, leadId, body);
+      const sent = await sendWhatsAppReply(token, leadId, { message: text.trim() });
       setMessages((cur) => [...cur, sent]);
-      setText(""); setParams("");
+      setText("");
       onSent();
     } catch (caught) {
       setSendError(caught instanceof ApiError ? caught.message : "Message not sent. Please try again.");
     } finally {
       setSending(false);
     }
+  }
+
+  async function sendTemplate(template: WhatsAppTemplate, values: string[]) {
+    if (!token) return;
+    setSendError("");
+    const sent = await sendWhatsAppReply(token, leadId, { template_name: template.name, template_params: values });
+    setMessages((cur) => [...cur, sent]);
+    onSent();
   }
 
   return (
@@ -237,7 +240,7 @@ export default function MessageThread({
         {headerError && <p role="alert" className="w-full text-xs text-red-700">{headerError}</p>}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#EFEAE2] px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#F7F8FA] bg-[url('/inbox-doodle.svg')] bg-repeat px-4 py-4">
         {loading && (
           <div className="flex items-center justify-center gap-2 py-4">
             <Spinner size="sm" /><span className="text-sm text-gray-500">Loading messages…</span>
@@ -274,34 +277,25 @@ export default function MessageThread({
 
       <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {!hasPhone && <p role="note" className="text-xs text-amber-800">This lead has no phone number, so WhatsApp messages cannot be sent.</p>}
-        {hasPhone && mode === "text" && !loading && !windowOpen && (
-          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. Switch to Template to message them.</p>
+        {hasPhone && !loading && !windowOpen && (
+          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. Use the template button to message them.</p>
         )}
         {sendError && <p role="alert" className="text-xs text-red-700">{sendError}</p>}
-        <div className="flex items-end gap-1">
+        <div className="flex items-center gap-1">
           <div className="flex shrink-0 items-center">
             <IconButton label="Attach file (not available yet)" disabled><Icon d={["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"]} /></IconButton>
             <IconButton label="More actions (not available yet)" disabled><Icon d={["M5 12h14", "M12 5v14"]} /></IconButton>
-            <IconButton label="Use a template" pressed={mode === "template"} onClick={() => setMode(mode === "template" ? "text" : "template")}>
+            <IconButton label="Use a template" onClick={() => setPickerOpen(true)}>
               <Icon d={["M3 3h18v7H3z", "M3 14h9v7H3z", "M16 14h5v7h-5z"]} />
             </IconButton>
             <IconButton label="Draft with AI (not available yet)" disabled><Icon d={["M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"]} /></IconButton>
           </div>
 
           <div className="min-w-0 flex-1">
-            {mode === "text" ? (
-              <textarea aria-label="WhatsApp message" rows={2} value={text} onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
-                placeholder="Type a message"
-                className="w-full resize-none rounded-2xl border border-[#DEE1E5] bg-white px-4 py-2 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input aria-label="Template name" value={template} onChange={(e) => setTemplate(e.target.value)}
-                  placeholder="Approved template name, e.g. welcome" className="h-10 rounded-2xl border border-[#DEE1E5] bg-white px-4 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
-                <input aria-label="Template values" value={params} onChange={(e) => setParams(e.target.value)}
-                  placeholder="Values, comma-separated (optional)" className="h-10 rounded-2xl border border-[#DEE1E5] bg-white px-4 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
-              </div>
-            )}
+            <textarea aria-label="WhatsApp message" rows={2} value={text} onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
+              placeholder="Type a message"
+              className="w-full resize-none rounded-2xl border border-[#DEE1E5] bg-white px-4 py-2 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
           </div>
 
           <button type="button" onClick={() => void send()} disabled={!canSend} aria-label="Send message" title="Send message"
@@ -309,8 +303,9 @@ export default function MessageThread({
             {sending ? <Spinner size="xs" className="border-white/40 border-t-white" /> : <Icon d={["m22 2-7 20-4-9-9-4Z", "M22 2 11 13"]} />}
           </button>
         </div>
-        {mode === "text" && <p className="hidden text-[11px] text-[#6B7080] md:block">Ctrl+Enter to send</p>}
+        <p className="hidden text-[11px] text-[#6B7080] md:block">Ctrl+Enter to send</p>
       </div>
+      <TemplatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} onSend={sendTemplate} />
     </div>
   );
 }
