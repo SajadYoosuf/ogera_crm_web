@@ -31,17 +31,17 @@ type Props = {
   onCancel: () => void;
 };
 
-const SECTION = "rounded-xl border border-[#E5E7EA] bg-white p-5";
-const SECTION_TITLE = "mb-4 text-sm font-semibold text-[#1A1C21]";
-const LABEL = "flex flex-col gap-1 text-xs font-semibold text-[#3A3E4A]";
+const SECTION = "rounded-card border border-navy-200/70 bg-white shadow-card p-5";
+const SECTION_TITLE = "mb-4 text-sm font-medium text-navy-900";
+const LABEL = "flex flex-col gap-1 text-xs font-medium text-navy-700";
 const FIELD =
-  "h-11 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none transition focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F4FBF7] disabled:text-[#6B7080] sm:h-10";
+  "min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500 sm:min-h-9";
 const TEXTAREA =
-  "min-h-[88px] w-full rounded-lg border border-[#E5E7EA] bg-white px-3 py-2.5 text-sm text-[#1A1C21] outline-none resize-y transition focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F4FBF7]";
+  "min-h-[88px] w-full resize-y rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50";
 const PRIMARY =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-[#0E4D3A] px-6 text-sm font-semibold text-white hover:bg-[#0A3A2B] transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10";
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9 border-brand-800/70 bg-brand-gradient text-white shadow-brand hover:brightness-110 disabled:border-navy-100 disabled:bg-none disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none";
 const GHOST =
-  "inline-flex h-11 items-center justify-center rounded-lg border border-[#E5E7EA] bg-white px-6 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F4FBF7] transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10";
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9 border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 disabled:text-navy-400 disabled:shadow-none";
 
 function toLineItems(items: QuotationItemCreate[]): LineItem[] {
   return items.map((i) => ({
@@ -164,8 +164,8 @@ export function QuotationForm({ contactId, leadId, existing, onSaved, onCancel }
         <h3 className={SECTION_TITLE}>Quote details</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold text-[#3A3E4A]">Date</span>
-            <div className={`${FIELD} flex items-center text-[#6B7080]`} aria-label="Quote date (auto-set by server)">
+            <span className="text-xs font-medium text-navy-700">Date</span>
+            <div className={`${FIELD} flex items-center text-navy-500`} aria-label="Quote date (auto-set by server)">
               {todayISO()}
             </div>
           </div>
@@ -186,7 +186,7 @@ export function QuotationForm({ contactId, leadId, existing, onSaved, onCancel }
       <div className={SECTION}>
         <h3 className={SECTION_TITLE}>Products on quote</h3>
         {prefillLoading ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-[#6B7080]">
+          <div className="flex items-center gap-2 py-4 text-sm text-navy-500">
             <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
             </svg>
@@ -209,11 +209,11 @@ export function QuotationForm({ contactId, leadId, existing, onSaved, onCancel }
           onChange={(e) => setTerms(e.target.value)}
           rows={4}
         />
-        <p className="mt-1.5 text-xs text-[#6B7080]">This text appears in the PDF under Terms & Conditions.</p>
+        <p className="mt-1.5 text-xs text-navy-500">This text appears in the PDF under Terms & Conditions.</p>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">
           {error}
         </p>
       )}

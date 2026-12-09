@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +26,13 @@ const stagesFor = (type: string) => [
   { id: 2, slug: "second", label: `${type} second stage`, order_index: 2, contact_type: type },
 ];
 
+// jsdom cannot perform a real pointer drag, so the DndContext is wrapped to hand the test its drag-end handler.
+let dragEnd: ((event: { active: { id: number }; over: { id: number } | null }) => void) | undefined;
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@dnd-kit/core")>();
+  return { ...actual, DndContext: (props: { onDragEnd: typeof dragEnd; children: React.ReactNode }) => { dragEnd = props.onDragEnd; return <actual.DndContext {...(props as object)} />; } };
+});
+
 describe("PipelineView", () => {
   afterEach(cleanup);
 
@@ -43,7 +50,7 @@ describe("PipelineView", () => {
     expect(screen.getAllByText("No contacts")).toHaveLength(2);
 
     for (const [tab, type] of [["Partner", "partner"], ["Dealer", "dealer"]]) {
-      await user.click(screen.getByRole("button", { name: tab }));
+      await user.click(screen.getByRole("radio", { name: tab }));
       expect(await screen.findByText(`${type} first stage`)).toBeTruthy();
       expect(screen.getByText(`${type} second stage`)).toBeTruthy();
     }
@@ -66,10 +73,8 @@ describe("PipelineView", () => {
     vi.mocked(setContactStage).mockResolvedValue({ stage_slug: "second", contact_id: 7, sale_prompt: false, quotation_prompt: false });
     render(<PipelineView />);
 
-    const target = await screen.findByLabelText(/consumer second stage/);
-    const data: Record<string, string> = { "text/plain": "7" };
-    const dataTransfer = { types: ["text/plain"], getData: (type: string) => data[type] ?? "", dropEffect: "" };
-    fireEvent.drop(target, { dataTransfer });
+    await screen.findByLabelText(/consumer second stage/);
+    act(() => dragEnd?.({ active: { id: 7 }, over: { id: 2 } }));
 
     await waitFor(() => expect(setContactStage).toHaveBeenCalledWith("test-token", 7, 2, undefined));
   });
@@ -82,9 +87,8 @@ describe("PipelineView", () => {
     vi.mocked(listPipelineContacts).mockResolvedValue([card] as never);
     render(<PipelineView />);
 
-    const origin = await screen.findByLabelText(/consumer first stage/);
-    const data: Record<string, string> = { "text/plain": "7" };
-    fireEvent.drop(origin, { dataTransfer: { types: ["text/plain"], getData: (type: string) => data[type] ?? "" } });
+    await screen.findByLabelText(/consumer first stage/);
+    act(() => dragEnd?.({ active: { id: 7 }, over: { id: 1 } }));
 
     expect(setContactStage).not.toHaveBeenCalled();
   });

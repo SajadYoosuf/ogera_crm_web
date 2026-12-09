@@ -246,7 +246,10 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--white); color: var(--text); font-family: var(--font-sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+/* One knob for the whole app's scale: every rem-based size (text-sm, text-base, spacing, control heights) follows it.
+   15px keeps Inter crisp and dense enough for tables, while px-based sizes (text-[13px]) stay as written. */
+html { font-size: 15px; }
+body { margin: 0; background: var(--white); color: var(--text); font-family: var(--font-sans); font-optical-sizing: auto; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 button, input, select, textarea { font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 

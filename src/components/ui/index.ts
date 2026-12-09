@@ -1,5 +1,5 @@
 export { cn } from "./cn";
-export { Button, IconButton, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from "./Button";
+export { Button, IconButton, buttonClass, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps } from "./Button";
 export { Card, CardHeader } from "./Card";
 export { Checkbox, SegmentedControl, Switch, Tabs, type SegmentOption, type TabItem } from "./Controls";
 export { Drawer, type DrawerProps } from "./Drawer";

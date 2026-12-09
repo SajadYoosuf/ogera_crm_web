@@ -12,6 +12,7 @@ const PATHS = {
   chevron: <path d="m6 9 6 6 6-6" />,
   dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  trash: <><path d="M4.5 7h15" /><path d="M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7" /><path d="M6.5 7l.8 11.2c.1.9.8 1.6 1.7 1.6h6c.9 0 1.6-.7 1.7-1.6L17.5 7" /><path d="M10 11v5M14 11v5" /></>,
   refresh: <><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v4.5h-4.5" /></>,
 } satisfies Record<string, ReactNode>;
 

@@ -3,8 +3,10 @@
 import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BackLink from "@/components/BackLink";
+import { buttonClass } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { QuotationDetail } from "@/features/quotations/components/QuotationDetail";
 import { QuotationForm } from "@/features/quotations/components/QuotationForm";
 import { useQuotation } from "@/features/quotations/hooks/useQuotation";
@@ -33,8 +35,8 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
     return (
       <div className="flex flex-1 flex-col">
         <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
-          <p className="text-sm text-[#B42323]">{error ?? "Quote not found."}</p>
-          <Link href={basePath} className="text-sm font-semibold text-[#0E4D3A] hover:underline">← Back to quotations</Link>
+          <p className="text-sm text-danger-600">{error ?? "Quote not found."}</p>
+          <Link href={basePath} className={buttonClass("secondary")}>Back to quotations</Link>
         </main>
       </div>
     );
@@ -48,22 +50,18 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className={PAGE_TOP_BAR}>
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <div className="flex items-center gap-2">
-            <Link href={basePath} className="text-sm font-medium text-[#6B7080] hover:text-[#1A1C21]">Quotations</Link>
-            <svg className="size-4 text-[#9CA3AF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-            <h1 className="text-[18px] font-bold tracking-[-0.01em] text-[#1A1C21]">{quote.quote_no}</h1>
-          </div>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">{quote.quote_no}</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
           <NavbarUserSection />
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+      <BackLink href={basePath} label="Back to quotations" />
+
+      <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         <QuotationDetail quote={quote} onReload={reload} basePath={basePath} />
       </main>
     </div>

@@ -9,9 +9,11 @@
  * Line total is recalculated live as (qty × unit_price) − discount.
  */
 
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
+import { UiIcon } from "@/components/ui";
+import type { Dispatch, SetStateAction } from "react";
 import { formatRupees } from "@/lib/shared/format";
-import { listProducts, type ProductListItem } from "@/features/products/api/products";
+import type { ProductListItem } from "@/features/products/api/products";
+import ProductCombobox from "@/features/products/components/ProductCombobox";
 import type { QuotationItemCreate } from "../types";
 
 type LineItem = QuotationItemCreate & { _key: string };
@@ -38,11 +40,11 @@ function calcTotals(items: QuotationItemCreate[]) {
   return { subtotal, discountTotal, total: subtotal - discountTotal };
 }
 
-const CELL = "px-3 py-2 text-sm text-[#1A1C21]";
+const CELL = "px-3 py-2 text-sm text-navy-900";
 const INPUT =
-  "w-full rounded-md border border-[#E5E7EA] bg-white px-2 py-1.5 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F9FAFB] disabled:text-[#6B7080]";
+  "w-full rounded-md border border-navy-200 bg-white px-2 py-1.5 text-sm text-navy-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500";
 
-// ── Product search input ──────────────────────────────────────────────────────
+// ── Product picker (dropdown that lists the catalogue, filters as you type) ──
 
 type ProductSearchProps = {
   token: string;
@@ -52,81 +54,7 @@ type ProductSearchProps = {
 };
 
 function ProductSearchInput({ token, value, onChange, onSelect }: ProductSearchProps) {
-  const [results, setResults] = useState<ProductListItem[]>([]);
-  const [open, setOpen] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handler(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  function handleChange(v: string) {
-    onChange(v);
-    if (timer.current) clearTimeout(timer.current);
-    if (!v.trim()) {
-      setResults([]);
-      setOpen(false);
-      return;
-    }
-    timer.current = setTimeout(() => {
-      listProducts(token, { q: v.trim(), active: true, limit: 10 })
-        .then((r) => {
-          setResults(r.items);
-          setOpen(r.items.length > 0);
-        })
-        .catch(() => setOpen(false));
-    }, 300);
-  }
-
-  return (
-    <div ref={containerRef} className="relative">
-      <input
-        type="text"
-        className={INPUT}
-        placeholder="Search or type product name…"
-        value={value}
-        autoComplete="off"
-        onChange={(e) => handleChange(e.target.value)}
-        onFocus={() => results.length > 0 && setOpen(true)}
-      />
-      {open && (
-        <ul className="absolute left-0 top-full z-50 mt-0.5 min-w-[220px] max-h-56 overflow-y-auto rounded-lg border border-[#E5E7EA] bg-white shadow-lg">
-          {results.map((p) => {
-            const displayPrice = p.offer_price ?? p.price;
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className="flex w-full flex-col px-3 py-2 text-left hover:bg-[#F4FBF7] transition-colors"
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus on input before we close
-                    onSelect(p);
-                    setOpen(false);
-                  }}
-                >
-                  <span className="text-sm font-medium text-[#1A1C21]">{p.name}</span>
-                  <span className="text-xs text-[#6B7080]">
-                    {p.sku ? `${p.sku} · ` : ""}
-                    {formatRupees(displayPrice)}
-                    {p.offer_price ? (
-                      <span className="ml-1 text-[#B42323] line-through">{formatRupees(p.price)}</span>
-                    ) : null}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
+  return <ProductCombobox token={token} value={value} onValueChange={onChange} onPick={onSelect} placeholder="Choose a product or type a name" aria-label="Product" />;
 }
 
 // ── Read-only / editable types ────────────────────────────────────────────────
@@ -172,10 +100,10 @@ export function QuoteLineItems(props: Props) {
       })),
     );
     return (
-      <div className="overflow-x-auto rounded-xl border border-[#E5E7EA]">
+      <div className="overflow-x-auto rounded-xl border border-navy-200">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="bg-[#F7F7F9] text-xs font-semibold text-[#3A3E4A]">
+            <tr className="bg-navy-50 text-xs font-medium text-navy-700">
               <th className="px-3 py-2 text-left">Product</th>
               <th className="px-3 py-2 text-right">Qty</th>
               <th className="px-3 py-2 text-right">Unit price</th>
@@ -183,36 +111,36 @@ export function QuoteLineItems(props: Props) {
               <th className="px-3 py-2 text-right">Line total</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F0F4]">
+          <tbody className="divide-y divide-navy-100">
             {props.items.map((item) => (
               <tr key={item.id} className="bg-white">
                 <td className={`${CELL} font-medium`}>{item.product_name}</td>
                 <td className={`${CELL} text-right`}>{item.quantity}</td>
                 <td className={`${CELL} text-right`}>{formatRupees(item.unit_price)}</td>
-                <td className={`${CELL} text-right text-[#B42323]`}>
+                <td className={`${CELL} text-right text-danger-600`}>
                   {parseFloat(item.discount) > 0 ? `−${formatRupees(item.discount)}` : "—"}
                 </td>
-                <td className={`${CELL} text-right font-semibold`}>{formatRupees(item.line_total)}</td>
+                <td className={`${CELL} text-right font-medium`}>{formatRupees(item.line_total)}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot className="border-t border-[#E5E7EA] bg-[#F7F7F9]">
+          <tfoot className="border-t border-navy-200 bg-navy-50">
             <tr>
               <td colSpan={3} />
-              <td className="px-3 py-2 text-right text-xs font-medium text-[#3A3E4A]">Subtotal</td>
-              <td className="px-3 py-2 text-right text-sm font-semibold text-[#1A1C21]">{formatRupees(subtotal.toFixed(2))}</td>
+              <td className="px-3 py-2 text-right text-xs font-medium text-navy-700">Subtotal</td>
+              <td className="px-3 py-2 text-right text-sm font-medium text-navy-900">{formatRupees(subtotal.toFixed(2))}</td>
             </tr>
             {discountTotal > 0 && (
               <tr>
                 <td colSpan={3} />
-                <td className="px-3 py-2 text-right text-xs font-medium text-[#B42323]">Discount</td>
-                <td className="px-3 py-2 text-right text-sm font-semibold text-[#B42323]">−{formatRupees(discountTotal.toFixed(2))}</td>
+                <td className="px-3 py-2 text-right text-xs font-medium text-danger-600">Discount</td>
+                <td className="px-3 py-2 text-right text-sm font-medium text-danger-600">−{formatRupees(discountTotal.toFixed(2))}</td>
               </tr>
             )}
-            <tr className="border-t border-[#E5E7EA]">
+            <tr className="border-t border-navy-200">
               <td colSpan={3} />
-              <td className="px-3 py-2 text-right text-xs font-bold text-[#0E4D3A]">Total</td>
-              <td className="px-3 py-2 text-right text-base font-bold text-[#0E4D3A]">{formatRupees(total.toFixed(2))}</td>
+              <td className="px-3 py-2 text-right text-xs font-bold text-brand-700">Total</td>
+              <td className="px-3 py-2 text-right text-base font-bold text-brand-700">{formatRupees(total.toFixed(2))}</td>
             </tr>
           </tfoot>
         </table>
@@ -245,10 +173,10 @@ export function QuoteLineItems(props: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-[#E5E7EA]">
+      <div className="overflow-x-auto rounded-xl border border-navy-200">
         <table className="w-full table-fixed border-collapse">
           <thead>
-            <tr className="bg-[#F7F7F9] text-xs font-semibold text-[#3A3E4A]">
+            <tr className="bg-navy-50 text-xs font-medium text-navy-700">
               <th className="px-3 py-2 text-left">Product</th>
               <th className="w-20 px-3 py-2 text-right">Qty</th>
               <th className="w-28 px-3 py-2 text-right">Unit price</th>
@@ -257,7 +185,7 @@ export function QuoteLineItems(props: Props) {
               <th className="w-10 px-2 py-2" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0F0F4]">
+          <tbody className="divide-y divide-navy-100">
             {lines.map((line) => {
               const lineTotal = calcLineTotal(line);
               return (
@@ -317,19 +245,18 @@ export function QuoteLineItems(props: Props) {
                       onChange={(e) => patch(line._key, "discount", e.target.value)}
                     />
                   </td>
-                  <td className="px-3 py-2 text-right text-sm font-semibold text-[#1A1C21]">
+                  <td className="px-3 py-2 text-right text-sm font-medium text-navy-900">
                     {formatRupees(lineTotal.toFixed(2))}
                   </td>
                   <td className="px-3 py-2 text-center">
                     <button
                       type="button"
                       onClick={() => remove(line._key)}
-                      className="inline-flex size-7 items-center justify-center rounded-md text-[#6B7080] hover:bg-[#FDECEC] hover:text-[#B42323] transition-colors"
-                      aria-label="Remove row"
+                      className="inline-flex size-9 items-center justify-center rounded-control text-navy-400 transition-colors hover:bg-danger-50 hover:text-danger-600 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-danger-600/30 sm:size-8"
+                      aria-label="Remove item"
+                      title="Remove item"
                     >
-                      <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M18 6 6 18M6 6l12 12" />
-                      </svg>
+                      <UiIcon name="trash" className="size-[18px]" />
                     </button>
                   </td>
                 </tr>
@@ -337,26 +264,26 @@ export function QuoteLineItems(props: Props) {
             })}
             {lines.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-sm text-[#6B7080]">
+                <td colSpan={6} className="px-4 py-6 text-center text-sm text-navy-500">
                   No items yet. Add a row below.
                 </td>
               </tr>
             )}
           </tbody>
-          <tfoot className="border-t border-[#E5E7EA] bg-[#F7F7F9]">
+          <tfoot className="border-t border-navy-200 bg-navy-50">
             <tr>
-              <td colSpan={4} className="px-3 py-2 text-right text-xs font-medium text-[#3A3E4A]">Subtotal</td>
-              <td className="px-3 py-2 text-right text-sm font-semibold text-[#1A1C21]" colSpan={2}>{formatRupees(subtotal.toFixed(2))}</td>
+              <td colSpan={4} className="px-3 py-2 text-right text-xs font-medium text-navy-700">Subtotal</td>
+              <td className="px-3 py-2 text-right text-sm font-medium text-navy-900" colSpan={2}>{formatRupees(subtotal.toFixed(2))}</td>
             </tr>
             {discountTotal > 0 && (
               <tr>
-                <td colSpan={4} className="px-3 py-2 text-right text-xs font-medium text-[#B42323]">Discount</td>
-                <td className="px-3 py-2 text-right text-sm font-semibold text-[#B42323]" colSpan={2}>−{formatRupees(discountTotal.toFixed(2))}</td>
+                <td colSpan={4} className="px-3 py-2 text-right text-xs font-medium text-danger-600">Discount</td>
+                <td className="px-3 py-2 text-right text-sm font-medium text-danger-600" colSpan={2}>−{formatRupees(discountTotal.toFixed(2))}</td>
               </tr>
             )}
-            <tr className="border-t border-[#E5E7EA]">
-              <td colSpan={4} className="px-3 py-2 text-right text-xs font-bold text-[#0E4D3A]">Total</td>
-              <td className="px-3 py-2 text-right text-base font-bold text-[#0E4D3A]" colSpan={2}>{formatRupees(total.toFixed(2))}</td>
+            <tr className="border-t border-navy-200">
+              <td colSpan={4} className="px-3 py-2 text-right text-xs font-bold text-brand-700">Total</td>
+              <td className="px-3 py-2 text-right text-base font-bold text-brand-700" colSpan={2}>{formatRupees(total.toFixed(2))}</td>
             </tr>
           </tfoot>
         </table>
@@ -364,7 +291,7 @@ export function QuoteLineItems(props: Props) {
       <button
         type="button"
         onClick={() => setLines((prev) => [...prev, newLine()])}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-dashed border-[#9ED8B8] bg-white px-3 text-sm font-medium text-[#0E4D3A] hover:bg-[#F4FBF7] transition-colors"
+        className="inline-flex h-9 items-center gap-1.5 rounded-control border border-dashed border-brand-300 bg-white px-3 text-sm font-medium text-brand-700 hover:bg-brand-50 transition-colors"
       >
         <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />

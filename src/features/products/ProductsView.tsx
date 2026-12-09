@@ -6,7 +6,7 @@
  */
 
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useAuth } from "@/context/AuthContext";
 import { isHeadRole } from "@/lib/shared/roles";
 import { useCanDo } from "@/hooks/usePermission";
@@ -18,15 +18,15 @@ export default function ProductsView() {
   const canManage = isHeadRole(user?.role) && can("products", "create");
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
-      <header className={PAGE_TOP_BAR}>
+    <div className="flex flex-1 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Products</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Products</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-6">
         <ProductsTable token={token ?? ""} canManage={canManage} />
       </main>
     </div>

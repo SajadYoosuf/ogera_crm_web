@@ -37,6 +37,11 @@ const SIZES: Record<ButtonSize, string> = {
   lg: "min-h-11 px-5 text-sm",
 };
 
+/** The button look for a link or any element that is not a <button>, so a "New quote" link matches the real buttons. */
+export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string) {
+  return cn(BASE, VARIANTS[variant], SIZES[size], className);
+}
+
 export function Spinner({ className }: { className?: string }) {
   return (
     <svg className={cn("size-4 motion-safe:animate-spin", className)} viewBox="0 0 24 24" fill="none" aria-hidden="true">

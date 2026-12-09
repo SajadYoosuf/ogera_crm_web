@@ -15,7 +15,7 @@ type Props = {
 };
 
 const FIELD =
-  "h-10 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15";
+  "min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500 sm:min-h-9";
 
 export function ContactPicker({ onPick }: Props) {
   const { token } = useAuth();
@@ -50,31 +50,31 @@ export function ContactPicker({ onPick }: Props) {
         aria-label="Search contacts"
       />
 
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
       {loading && <SpinnerRow label="Searching…" />}
 
       {!loading && !error && results.length === 0 && (
-        <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-8 text-center text-sm text-[#6B7080]">
+        <p className="rounded-card border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">
           No contacts match. Try another name or phone number.
         </p>
       )}
 
       {results.length > 0 && (
-        <ul className="divide-y divide-[#F0F0F4] overflow-hidden rounded-xl border border-[#E5E7EA] bg-white">
+        <ul className="divide-y divide-navy-100 overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card">
           {results.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
                 onClick={() => onPick(c)}
-                className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-[#F4FBF7]"
+                className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-brand-50"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-[#1A1C21]">{c.name || c.phone}</span>
-                  <span className="block text-xs text-[#6B7080]">
+                  <span className="block truncate text-sm font-medium text-navy-900">{c.name || c.phone}</span>
+                  <span className="block text-xs text-navy-500">
                     {[c.phone, c.branch?.name, c.district].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-[#0E4D3A]">Select</span>
+                <span className="text-xs font-medium text-brand-700">Select</span>
               </button>
             </li>
           ))}

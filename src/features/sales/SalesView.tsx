@@ -10,20 +10,19 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import DateRangePicker from "@/components/DateRangePicker";
+import { Button, Card, EmptyState, ErrorState, Input, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tr, UiIcon, buttonClass } from "@/components/ui";
 import { formatDate, formatRupees } from "@/lib/shared/format";
 import { SALE_PAGE_SIZES, SALE_SOURCES, ORDER_STATUSES, PAYMENT_STATUSES, type SaleListItem, type SaleSortField } from "./types";
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL, OrderStatusBadge, PaymentStatusBadge, SaleSourceBadge } from "./components/SaleBadges";
 import { hasSalesFilters } from "./query";
 import { useSalesRegister } from "./hooks/useSalesRegister";
 
-// Phones: 16px input text (stops iOS zoom) and 44px targets. Desktop: 38-40px and 14px text.
-const FIELD =
-  "h-11 rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:h-10 sm:text-sm";
-const BUTTON =
-  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10";
-const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
-const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`;
+const ALL = "__all__";
+const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
+/** A dropdown filter where "All" clears it and the label is the placeholder. */
+const withAll = (label: string, options: { value: string; label: string }[]) => [{ value: ALL, label: `All ${label}` }, ...options];
 
 export default function SalesView() {
   const router = useRouter();
@@ -47,186 +46,128 @@ export default function SalesView() {
     state.sort_by === field ? (state.sort_dir === "asc" ? "ascending" : "descending") : "none";
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
-      <header className={PAGE_TOP_BAR}>
+    <div className="flex flex-1 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Sales</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Sales</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}>
-          <Link href="/dashboard/sales/new" className={PRIMARY}>New sale</Link>
-          <NavbarUserSection />
-        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <main className="min-w-0 flex-1 space-y-4 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {filtered ? "matching sales" : "sales"}</> : "Loading sales…"}</p>
+          <Link href="/dashboard/sales/new" className={buttonClass("primary")}>New sale</Link>
+        </div>
+
         {savedSaleNo && (
-          <p role="status" className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          <p role="status" className="flex items-center justify-between gap-3 rounded-control border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">
             Sale {savedSaleNo} saved.
-            <button type="button" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold underline sm:min-h-0 sm:px-0" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
+            <button type="button" className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium underline sm:min-h-0 sm:px-0" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
           </p>
         )}
-        <section aria-label="Filters" className="grid grid-cols-2 gap-3 rounded-xl border border-[#E5E7EA] bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="col-span-2 flex flex-col gap-1 text-xs font-medium text-[#3A3E4A] sm:col-span-2 xl:col-span-2">
-            Search
-            <input
+
+        <Card padded={false} accent className="overflow-visible">
+          <section aria-label="Filters" className="flex flex-col gap-2 border-b border-navy-100 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
+            <Input
+              aria-label="Search sales"
               type="search"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               placeholder="Sale no., customer name or phone"
-              className={FIELD}
+              leading={<UiIcon name="search" className="size-4" />}
+              wrapperClassName="w-full sm:w-72"
             />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            Order status
-            <select className={FIELD} value={state.order_status ?? ""} onChange={(e) => update({ order_status: (e.target.value || undefined) as typeof state.order_status })}>
-              <option value="">All</option>
-              {ORDER_STATUSES.map((status) => <option key={status} value={status}>{ORDER_STATUS_LABEL[status]}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            Payment status
-            <select className={FIELD} value={state.payment_status ?? ""} onChange={(e) => update({ payment_status: (e.target.value || undefined) as typeof state.payment_status })}>
-              <option value="">All</option>
-              {PAYMENT_STATUSES.map((status) => <option key={status} value={status}>{PAYMENT_STATUS_LABEL[status]}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            Source
-            <select className={FIELD} value={state.source ?? ""} onChange={(e) => update({ source: (e.target.value || undefined) as typeof state.source })}>
-              <option value="">All</option>
-              {SALE_SOURCES.map((source) => <option key={source} value={source}>{SALE_SOURCE_LABEL[source]}</option>)}
-            </select>
-          </label>
-          {forHeads ? (
-            <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-              Branch
-              <select className={FIELD} value={state.branch_id ?? ""} onChange={(e) => update({ branch_id: Number(e.target.value) || undefined })}>
-                <option value="">All branches</option>
-                {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-              </select>
-            </label>
+            <DateRangePicker label="Sold between" bare from={state.from ?? ""} to={state.to ?? ""} onChange={(from, to) => update({ from: from || undefined, to: to || undefined })} emptyLabel="Any date" className="w-full sm:w-auto" />
+            <div className="grid grid-cols-2 gap-2 sm:contents">
+              <SelectMenu aria-label="Order status" placeholder="Order status" value={state.order_status ?? undefined} onValueChange={(v) => update({ order_status: (v === ALL ? undefined : v) as typeof state.order_status })} options={withAll("orders", ORDER_STATUSES.map((status) => ({ value: status, label: ORDER_STATUS_LABEL[status] })))} wrapperClassName="min-w-0 sm:w-40" />
+              <SelectMenu aria-label="Payment status" placeholder="Payment" value={state.payment_status ?? undefined} onValueChange={(v) => update({ payment_status: (v === ALL ? undefined : v) as typeof state.payment_status })} options={withAll("payments", PAYMENT_STATUSES.map((status) => ({ value: status, label: PAYMENT_STATUS_LABEL[status] })))} wrapperClassName="min-w-0 sm:w-40" />
+              <SelectMenu aria-label="Source" placeholder="Source" value={state.source ?? undefined} onValueChange={(v) => update({ source: (v === ALL ? undefined : v) as typeof state.source })} options={withAll("sources", SALE_SOURCES.map((source) => ({ value: source, label: SALE_SOURCE_LABEL[source] })))} wrapperClassName="min-w-0 sm:w-36" />
+              {forHeads ? <SelectMenu aria-label="Branch" placeholder="Branch" value={state.branch_id ? String(state.branch_id) : undefined} onValueChange={(v) => update({ branch_id: v === ALL ? undefined : Number(v) })} options={withAll("branches", branches.map((branch) => ({ value: String(branch.id), label: branch.name })))} wrapperClassName="min-w-0 sm:w-40" /> : null}
+            </div>
+            {filtered ? <Button variant="ghost" onClick={clearFilters}>Clear filters</Button> : null}
+          </section>
+
+          {error ? <div className="p-4"><ErrorState title="Couldn't load sales" description={error} onRetry={reload} /></div> : null}
+
+          {!error && loading && !data ? <SalesSkeleton /> : null}
+
+          {!error && data && total === 0 ? (
+            <EmptyState
+              title={filtered ? "No results for these filters" : "No sales yet"}
+              description={filtered ? "Try different filters or clear them." : "Create the first sale to see it here."}
+              action={filtered ? <Button onClick={clearFilters}>Clear filters</Button> : <Link href="/dashboard/sales/new" className={buttonClass("primary")}>New sale</Link>}
+            />
           ) : null}
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            From
-            <input type="date" className={FIELD} value={state.from ?? ""} onChange={(e) => update({ from: e.target.value || undefined })} />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            To
-            <input type="date" className={FIELD} value={state.to ?? ""} onChange={(e) => update({ to: e.target.value || undefined })} />
-          </label>
-          {filtered ? (
-            <div className="col-span-2 flex items-end xl:col-span-4">
-              <button type="button" className={GHOST} onClick={clearFilters}>Clear filters</button>
+
+          {data && total > 0 ? (
+            <div className={`transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+              {/* Cards below md; the table from md up. */}
+              <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:hidden">
+                {rows.map((row) => (
+                  <li key={row.id}>
+                    <button type="button" onClick={() => router.push(`/dashboard/sales/${row.id}`)} className="block w-full rounded-card border border-navy-200/70 bg-white p-4 text-left shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-medium text-navy-900">{row.sale_no}</span>
+                        <OrderStatusBadge status={row.order_status} />
+                      </div>
+                      <p className="mt-1 text-sm text-navy-700">{row.customer.name ?? "No name"} · {row.customer.phone}</p>
+                      <p className="mt-1 truncate text-xs text-navy-500">{row.items_summary}</p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <PaymentStatusBadge status={row.payment_status} />
+                        <SaleSourceBadge source={row.source} />
+                        <span className="ml-auto text-sm font-semibold tabular-nums text-navy-900">{formatRupees(row.total_amount)}</span>
+                      </div>
+                      <p className="mt-2 text-xs text-navy-500">{formatDate(row.sold_at.slice(0, 10))} · Balance {formatRupees(row.balance_due)} · {row.branch.name}</p>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <TableWrap className="hidden md:block">
+                <Table>
+                  <THead>
+                    <tr>
+                      <Th>Sale no.</Th>
+                      <Th aria-sort={ariaSort("sold_at")}><SortButton label="Date" active={state.sort_by === "sold_at"} dir={state.sort_dir} onClick={() => sortBy("sold_at")} /></Th>
+                      <Th>Customer</Th>
+                      {forHeads ? <Th>Branch</Th> : null}
+                      <Th>Items</Th>
+                      <Th align="right" aria-sort={ariaSort("total_amount")}><SortButton label="Total" align="right" active={state.sort_by === "total_amount"} dir={state.sort_dir} onClick={() => sortBy("total_amount")} /></Th>
+                      <Th align="right">Paid</Th>
+                      <Th align="right">Balance</Th>
+                      <Th>Payment</Th>
+                      <Th>Order</Th>
+                      <Th>Source</Th>
+                      <Th>Created by</Th>
+                    </tr>
+                  </THead>
+                  <tbody>
+                    {rows.map((row) => <SaleRow key={row.id} row={row} showBranch={forHeads} onOpen={() => router.push(`/dashboard/sales/${row.id}`)} />)}
+                  </tbody>
+                </Table>
+              </TableWrap>
+
+              <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5">
+                <div className="flex items-center gap-3 text-sm text-navy-500">
+                  <SelectMenu aria-label="Rows per page" value={String(state.limit)} onValueChange={(v) => update({ limit: Number(v) })} options={SALE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="w-36" />
+                  <span>Showing <span className="font-medium text-navy-800">{from}–{to}</span> of <span className="font-medium text-navy-800">{total}</span></span>
+                </div>
+                {pageCount > 1 && (
+                  <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
+                    <button type="button" aria-label="Previous page" className={PAGER_BUTTON} disabled={state.page <= 1} onClick={() => update({ page: state.page - 1 }, { resetPage: false })}>
+                      <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                    </button>
+                    <span className="px-2 text-[13px] tabular-nums text-navy-700"><span className="font-semibold text-navy-900">{state.page}</span> / {pageCount}</span>
+                    <button type="button" aria-label="Next page" className={PAGER_BUTTON} disabled={state.page >= pageCount} onClick={() => update({ page: state.page + 1 }, { resetPage: false })}>
+                      <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                    </button>
+                  </div>
+                )}
+              </nav>
             </div>
           ) : null}
-        </section>
-
-        {error ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F2C4C4] bg-[#FDECEC] p-4 text-sm text-[#B42323]">
-            <span>{error}</span>
-            <button type="button" className={GHOST} onClick={reload}>Try again</button>
-          </div>
-        ) : null}
-
-        {!error && loading && !data ? <SalesSkeleton /> : null}
-
-        {!error && data && total === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#C9D8CF] bg-white p-8 text-center text-sm text-[#3A3E4A]">
-            {filtered ? (
-              <>
-                <p>No results for these filters.</p>
-                <button type="button" className={`${GHOST} mt-3`} onClick={clearFilters}>Clear filters</button>
-              </>
-            ) : (
-              <>
-                <p>No sales yet. Create the first one.</p>
-                <Link href="/dashboard/sales/new" className={`${PRIMARY} mt-3`}>New sale</Link>
-              </>
-            )}
-          </div>
-        ) : null}
-
-        {data && total > 0 ? (
-          <div className={`space-y-4 transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-            {/* Cards below md; the table from md up. */}
-            <ul className="space-y-3 md:hidden">
-              {rows.map((row) => (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    onClick={() => router.push(`/dashboard/sales/${row.id}`)}
-                    className="block w-full rounded-xl border border-[#E5E7EA] bg-white p-4 text-left active:bg-[#F4FBF7]"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#1A1C21]">{row.sale_no}</span>
-                      <OrderStatusBadge status={row.order_status} />
-                    </div>
-                    <p className="mt-1 text-sm text-[#3A3E4A]">{row.customer.name ?? "No name"} · {row.customer.phone}</p>
-                    <p className="mt-1 truncate text-xs text-[#6B7280]">{row.items_summary}</p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <PaymentStatusBadge status={row.payment_status} />
-                      <SaleSourceBadge source={row.source} />
-                      <span className="ml-auto text-sm font-semibold text-[#1A1C21]">{formatRupees(row.total_amount)}</span>
-                    </div>
-                    <p className="mt-2 text-xs text-[#6B7280]">
-                      {formatDate(row.sold_at.slice(0, 10))} · Balance {formatRupees(row.balance_due)} · {row.branch.name}
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="hidden overflow-x-auto rounded-xl border border-[#E5E7EA] bg-white md:block">
-              <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-[#E5E7EA] bg-[#F8FAF9] text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
-                  <tr>
-                    <th className="whitespace-nowrap px-3 py-3">Sale no.</th>
-                    <th className="px-3 py-3" aria-sort={ariaSort("sold_at")}>
-                      <SortButton label="Date" active={state.sort_by === "sold_at"} dir={state.sort_dir} onClick={() => sortBy("sold_at")} />
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-3">Customer</th>
-                    {forHeads ? <th className="px-3 py-3">Branch</th> : null}
-                    <th className="px-3 py-3">Items</th>
-                    <th className="px-3 py-3 text-right" aria-sort={ariaSort("total_amount")}>
-                      <SortButton label="Total" align="right" active={state.sort_by === "total_amount"} dir={state.sort_dir} onClick={() => sortBy("total_amount")} />
-                    </th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Paid</th>
-                    <th className="whitespace-nowrap px-3 py-3 text-right">Balance</th>
-                    <th className="whitespace-nowrap px-3 py-3">Payment</th>
-                    <th className="whitespace-nowrap px-3 py-3">Order</th>
-                    <th className="whitespace-nowrap px-3 py-3">Source</th>
-                    <th className="whitespace-nowrap px-3 py-3">Created by</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#EEF2F0]">
-                  {rows.map((row) => (
-                    <SaleRow key={row.id} row={row} showBranch={forHeads} onOpen={() => router.push(`/dashboard/sales/${row.id}`)} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm text-[#3A3E4A]">
-              <div className="flex items-center gap-2">
-                <label htmlFor="sales-page-size" className="whitespace-nowrap text-xs">Rows per page</label>
-                <select
-                  id="sales-page-size"
-                  className={FIELD}
-                  value={state.limit}
-                  onChange={(e) => update({ limit: Number(e.target.value) })}
-                >
-                  {SALE_PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
-                </select>
-              </div>
-              <span>{from}–{to} of {total}</span>
-              <div className="flex items-center gap-2">
-                <button type="button" className={`${GHOST} px-3`} disabled={state.page <= 1} onClick={() => update({ page: state.page - 1 }, { resetPage: false })}>Previous</button>
-                <span className="text-xs">Page {state.page} of {pageCount}</span>
-                <button type="button" className={`${GHOST} px-3`} disabled={state.page >= pageCount} onClick={() => update({ page: state.page + 1 }, { resetPage: false })}>Next</button>
-              </div>
-            </nav>
-          </div>
-        ) : null}
+        </Card>
       </main>
     </div>
   );
@@ -234,44 +175,37 @@ export default function SalesView() {
 
 function SortButton({ label, active, dir, onClick, align = "left" }: { label: string; active: boolean; dir: "asc" | "desc"; onClick: () => void; align?: "left" | "right" }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 font-semibold uppercase tracking-wide ${align === "right" ? "justify-end" : ""} ${active ? "text-[#0E4D3A]" : ""}`}>
+    <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 font-medium ${align === "right" ? "justify-end" : ""} ${active ? "text-brand-700" : ""}`}>
       {label}
-      <span aria-hidden="true">{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
+      <span aria-hidden="true" className="text-[10px]">{active ? (dir === "asc" ? "▲" : "▼") : "↕"}</span>
     </button>
   );
 }
 
 function SaleRow({ row, showBranch, onOpen }: { row: SaleListItem; showBranch: boolean; onOpen: () => void }) {
   return (
-    <tr onClick={onOpen} className="cursor-pointer align-top hover:bg-[#F4FBF7]">
-      <td className="whitespace-nowrap px-3 py-3 font-semibold text-[#1A1C21]">
-        <Link href={`/dashboard/sales/${row.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{row.sale_no}</Link>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3 text-[#3A3E4A]">{formatDate(row.sold_at.slice(0, 10))}</td>
-      <td className="px-3 py-3">
-        <div className="font-medium text-[#1A1C21]">{row.customer.name ?? "No name"}</div>
-        <div className="text-xs text-[#6B7280]">{row.customer.phone}</div>
-      </td>
-      {showBranch ? <td className="whitespace-nowrap px-3 py-3 text-[#3A3E4A]">{row.branch.name}</td> : null}
-      <td className="max-w-[220px] px-3 py-3 text-[#3A3E4A]">
-        <span className="line-clamp-2">{row.items_summary || "—"}</span>
-      </td>
-      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-[#1A1C21]">{formatRupees(row.total_amount)}</td>
-      <td className="whitespace-nowrap px-3 py-3 text-right text-[#3A3E4A]">{formatRupees(row.paid_amount)}</td>
-      <td className="whitespace-nowrap px-3 py-3 text-right text-[#3A3E4A]">{formatRupees(row.balance_due)}</td>
-      <td className="px-3 py-3"><PaymentStatusBadge status={row.payment_status} /></td>
-      <td className="px-3 py-3"><OrderStatusBadge status={row.order_status} /></td>
-      <td className="px-3 py-3"><SaleSourceBadge source={row.source} /></td>
-      <td className="whitespace-nowrap px-3 py-3 text-[#3A3E4A]">{row.created_by.name ?? "—"}</td>
-    </tr>
+    <Tr interactive onClick={onOpen} className="align-top">
+      <Td className="whitespace-nowrap font-medium text-navy-900"><Link href={`/dashboard/sales/${row.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{row.sale_no}</Link></Td>
+      <Td className="whitespace-nowrap">{formatDate(row.sold_at.slice(0, 10))}</Td>
+      <Td><div className="font-medium text-navy-900">{row.customer.name ?? "No name"}</div><div className="text-xs text-navy-500">{row.customer.phone}</div></Td>
+      {showBranch ? <Td className="whitespace-nowrap">{row.branch.name}</Td> : null}
+      <Td className="max-w-[220px]"><span className="line-clamp-2">{row.items_summary || "—"}</span></Td>
+      <Td align="right" className="whitespace-nowrap font-medium text-navy-900">{formatRupees(row.total_amount)}</Td>
+      <Td align="right" className="whitespace-nowrap">{formatRupees(row.paid_amount)}</Td>
+      <Td align="right" className="whitespace-nowrap">{formatRupees(row.balance_due)}</Td>
+      <Td><PaymentStatusBadge status={row.payment_status} /></Td>
+      <Td><OrderStatusBadge status={row.order_status} /></Td>
+      <Td><SaleSourceBadge source={row.source} /></Td>
+      <Td className="whitespace-nowrap">{row.created_by.name ?? "—"}</Td>
+    </Tr>
   );
 }
 
 function SalesSkeleton() {
   return (
-    <div className="space-y-3 rounded-xl border border-[#E5E7EA] bg-white p-4" aria-label="Loading sales" role="status">
-      {Array.from({ length: 5 }).map((_, index) => (
-        <div key={index} className="h-10 animate-pulse rounded-lg bg-[#EEF2F0]" />
+    <div className="divide-y divide-navy-100" aria-label="Loading sales" role="status">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <div key={index} className="flex items-center gap-4 px-5 py-3.5"><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-40" /><Skeleton className="ml-auto h-4 w-20" /></div>
       ))}
     </div>
   );

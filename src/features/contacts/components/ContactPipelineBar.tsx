@@ -14,7 +14,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { useEnumOptions } from "@/hooks/useEnumOptions";
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, Modal, Textarea } from "@/components/ui";
+import SelectField from "@/components/SelectField";
 import {
   getContactStage,
   listPipelineStages,
@@ -174,7 +175,6 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
   onSubmit: (details: LossDetails) => void;
   onCancel: () => void;
 }) {
-  const dialogRef = useDialog<HTMLDivElement>(onCancel);
   const { options: reasons } = useEnumOptions("loss_reason");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
@@ -190,50 +190,17 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(17,18,20,0.45)] p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-    >
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="loss-reason-title"
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none">
-        <h3 id="loss-reason-title" className="text-base font-bold text-navy-900">Move to {stageLabel}</h3>
-        <p className="mt-1 text-sm text-navy-500">Tell us why, so the deals report can count it.</p>
-
-        {reasons.length === 0 ? (
-          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            No loss reasons are set up. Add them in Settings → Lists &amp; Options.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            <label className="block">
-              <span className="text-xs font-semibold text-navy-700">Reason</span>
-              <select aria-label="Loss reason" value={reason} onChange={(e) => setReason(e.target.value)}
-                className="mt-1 h-10 w-full rounded-[8px] border border-navy-200 bg-white px-3 text-sm text-navy-900">
-                <option value="">Select a reason</option>
-                {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-xs font-semibold text-navy-700">Notes (optional)</span>
-              <textarea aria-label="Loss notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full resize-none rounded-[8px] border border-navy-200 px-3 py-2 text-sm text-navy-900" />
-            </label>
-          </div>
-        )}
-
-        {(formError || error) && <p role="alert" className="mt-3 text-xs text-danger-600">{formError || error}</p>}
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} disabled={busy}
-            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" onClick={submit} disabled={busy || reasons.length === 0}
-            className="h-9 rounded-[8px] bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-            {busy ? "Saving…" : "Move contact"}
-          </button>
+    <Modal open onClose={onCancel} busy={busy} size="sm" title={`Move to ${stageLabel}`} description="Tell us why, so the deals report can count it."
+      footer={<><Button disabled={busy} onClick={onCancel}>Cancel</Button><Button variant="primary" loading={busy} disabled={reasons.length === 0} onClick={submit}>{busy ? "Saving…" : "Move contact"}</Button></>}>
+      {reasons.length === 0 ? (
+        <p className="rounded-control bg-warning-50 px-3 py-2.5 text-sm text-warning-600">No loss reasons are set up. Add them in Settings → Lists &amp; Options.</p>
+      ) : (
+        <div className="space-y-4">
+          <SelectField label="Reason" value={reason} onChange={setReason} placeholder="Select a reason" options={reasons.map((r) => ({ value: r.value, label: r.label }))} />
+          <Textarea label="Notes (optional)" aria-label="Loss notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-      </div>
-    </div>
+      )}
+      {(formError || error) && <p role="alert" className="mt-3 text-[13px] text-danger-600">{formError || error}</p>}
+    </Modal>
   );
 }

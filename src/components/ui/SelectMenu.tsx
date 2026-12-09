@@ -33,7 +33,7 @@ export type SelectMenuProps = {
 export function SelectMenu({ value, onValueChange, options, placeholder = "Select", label, hint, error, required, disabled, id, name, wrapperClassName, className, ...rest }: SelectMenuProps) {
   const ids = useFieldIds(id);
   const control = (
-    <R.Root value={value} onValueChange={onValueChange} disabled={disabled} name={name} required={required}>
+    <R.Root value={value ?? ""} onValueChange={onValueChange} disabled={disabled} name={name} required={required}>
       <R.Trigger
         id={ids.id}
         aria-label={rest["aria-label"]}
