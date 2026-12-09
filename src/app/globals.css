@@ -1,5 +1,66 @@
 @import "tailwindcss";
 
+/* ── Design tokens (Theme 1: navy neutrals + Ogera green action) ─────────────────────────────────
+   Navy is the structure colour: text, borders, sidebar, canvas. Green is only for actions, active
+   states and success. Contrast was checked for every text pair (see docs/ui-redesign-plan.md).
+   Use these utilities (bg-navy-50, text-navy-600, bg-brand-600 ...) in new code, not raw hex. */
+@theme static {
+  --color-navy-50: #f2f6fb;
+  --color-navy-100: #e1e8f0;
+  --color-navy-200: #c4d2e1;
+  --color-navy-300: #a1b2c4;
+  --color-navy-400: #7a8ca6; /* icons, disabled, dividers on navy. Not for text on white (3.4:1). */
+  --color-navy-500: #557392; /* muted text, placeholders: 4.9:1 on white, 4.5:1 on navy-50 */
+  --color-navy-600: #34506d; /* body text: 8.4:1 on white */
+  --color-navy-700: #1b3b5a;
+  --color-navy-800: #112a46; /* sidebar, headings */
+  --color-navy-900: #0a1b2e;
+
+  --color-brand-50: #eaf6f0;
+  --color-brand-100: #cde9db;
+  --color-brand-300: #34d399; /* active marker on the navy sidebar */
+  --color-brand-600: #0e7a4f; /* the action colour: white text 5.4:1 */
+  --color-brand-700: #0b6641; /* hover: 7.0:1 */
+  --color-brand-800: #094f33; /* pressed: 9.6:1 */
+
+  --color-danger-50: #fdecea;
+  --color-danger-200: #f6c6c1;
+  --color-danger-600: #b42318;
+  --color-danger-700: #912018;
+  --color-warning-50: #fdf3dc;
+  --color-warning-600: #8a5200;
+  --color-info-50: #e8f0fc;
+  --color-info-600: #1d5bbf;
+  --color-success-50: #e6f5ec;
+  --color-success-600: #17703f;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-dialog: 1rem;
+
+  /* Shadows are tinted with navy, never grey, and layered: one tight edge plus one soft spread. */
+  --shadow-xs: 0 1px 2px rgb(10 27 46 / 6%);
+  --shadow-sm: 0 1px 3px rgb(10 27 46 / 8%), 0 1px 2px rgb(10 27 46 / 4%);
+  --shadow-md: 0 6px 16px -4px rgb(10 27 46 / 10%), 0 2px 4px rgb(10 27 46 / 5%);
+  --shadow-lg: 0 24px 56px -12px rgb(10 27 46 / 28%), 0 8px 16px -8px rgb(10 27 46 / 14%);
+
+  --animate-dialog-in: dialog-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-in: drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+}
+
+/* Inter first, Noto Sans Malayalam for Malayalam text (Inter has no Malayalam glyphs). The two
+   variables are set on <html> in src/app/layout.tsx through next/font. */
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-malayalam), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
 /* Tailwind v4 preflight resets buttons to cursor: default — restore pointer on interactive elements */
 @layer base {
   button:not(:disabled),
@@ -72,64 +133,63 @@
   /* Light theme only. Pinned so native form controls stay light even when the OS is in dark mode. */
   color-scheme: light;
 
-  /* Two-colour system: blue + white. Everything else is neutral structure. */
-  --blue: #1d7ac4;
-  --blue-hover: #17669f;
-  --blue-dark: #09152b;
-  --blue-soft: #eff6fc;
-  --blue-ring: rgb(29 122 196 / 14%);
-
+  /* Older variable names, now pointing at the Theme 1 tokens. The names are kept so existing code
+     keeps working: --blue is the focus and action colour (now Ogera green). Do not use in new code;
+     use the navy-* and brand-* utilities instead. */
+  --blue: var(--color-brand-600);
+  --blue-hover: var(--color-brand-700);
+  --blue-dark: var(--color-navy-900);
+  --blue-soft: var(--color-brand-50);
+  --blue-ring: rgb(14 122 79 / 20%);
 
   --white: #ffffff;
-  --ink: #101828;
-  --text: #344054;
-  --muted: #667085;
-  --faint: #98a2b3;
-  --line: #e4e7ec;
-  --line-soft: #f0f2f5;
-  --subtle: #f9fafb;
+  --ink: var(--color-navy-800);
+  --text: var(--color-navy-600);
+  --muted: var(--color-navy-500);
+  --faint: var(--color-navy-300);
+  --line: var(--color-navy-200);
+  --line-soft: var(--color-navy-100);
+  --subtle: var(--color-navy-50);
 
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --danger-line: #fecdca;
+  --danger: var(--color-danger-600);
+  --danger-soft: var(--color-danger-50);
+  --danger-line: var(--color-danger-200);
 
   --radius-sm: 8px;
   --radius: 10px;
   --radius-lg: 12px;
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
-  --shadow-sm: 0 1px 3px rgb(16 24 40 / 8%);
-  --shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
-  --shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--white); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--white); color: var(--text); font-family: var(--font-sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 button, input, select, textarea { font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
+/* Legacy form classes, restyled to the Theme 1 tokens. New code should use the components in
+   src/components/ui (Input, Select, Textarea, Field), which add labels, hints and error wiring. */
 .crm-field-label {
-  @apply flex flex-col gap-1.5 text-xs font-semibold text-gray-700;
+  @apply flex flex-col gap-1.5 text-xs font-medium text-navy-700;
 }
 
 .crm-input {
-  @apply min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-select {
-  @apply min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-textarea {
-  @apply w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply w-full rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-section {
-  @apply rounded-xl border border-gray-200 bg-white p-4 shadow-xs;
+  @apply rounded-card border border-navy-200 bg-white p-4 shadow-xs;
 }
 
 .crm-section-title {
-  @apply text-sm font-bold text-[#0a192f];
+  @apply text-sm font-semibold text-navy-800;
 }
 
 /* ── Login (matches the Login — Desktop design) ───────────────────────── */

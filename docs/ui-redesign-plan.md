@@ -232,3 +232,12 @@ npx eslint src
 npx tsc --noEmit
 npx vitest run
 ```
+
+## Phase 2 result (design foundation)
+
+- **Tokens** in `src/app/globals.css`: navy scale, brand green, semantic pairs, radii (8/12/16), navy-tinted shadows, animations. Legacy `--blue`, `--ink`, `--muted` etc. are aliases of the new tokens, so every existing screen already picks up the new palette.
+- **Font**: Inter via `next/font` with Noto Sans Malayalam fallback; DM Sans removed.
+- **Shared components** in `src/components/ui/`: Button, IconButton, Input, Select, Textarea, Field, Modal, Drawer, StatusPill, EmptyState, ErrorState, Skeleton, Card. Overlays share `src/hooks/useOverlayBehavior.ts` (focus trap, Escape, scroll lock, focus restore, busy lock).
+- **Style guide**: `/design-system` (development only, 404 in production).
+- **Verified**: tsc clean, 281/281 tests, dev render of Dashboard, Leads and New sale with the new font, dialog focus/Escape/validation checked in Chrome. Not yet verified: mobile layout, production build, DataTable (planned with Leads in Phase 3).
+- **Lint**: 13 older errors remain; to be fixed as those files are redesigned.

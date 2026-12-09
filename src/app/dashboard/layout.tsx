@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
 import AuthGate from "@/components/AuthGate";
 import DashboardSidebar from "@/components/DashboardSidebar";
-
-const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Ogera CRM Dashboard",
@@ -12,11 +9,11 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${dmSans.className} flex h-dvh bg-[#F4F5F7]`}>
+    <div className="flex h-dvh bg-navy-50">
       <AuthGate>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[1100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#0E4D3A] focus:shadow-lg focus:outline-2 focus:outline-[#0E4D3A]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[1100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-navy-800 focus:shadow-lg focus:outline-2 focus:outline-brand-600"
         >
           Skip to content
         </a>
