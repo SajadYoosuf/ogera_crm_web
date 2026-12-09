@@ -241,3 +241,9 @@ npx vitest run
 - **Style guide**: `/design-system` (development only, 404 in production).
 - **Verified**: tsc clean, 281/281 tests, dev render of Dashboard, Leads and New sale with the new font, dialog focus/Escape/validation checked in Chrome. Not yet verified: mobile layout, production build, DataTable (planned with Leads in Phase 3).
 - **Lint**: 13 older errors remain; to be fixed as those files are redesigned.
+
+### Phase 2 addendum: libraries and charts
+
+- Installed: `radix-ui`, `recharts`, `@tanstack/react-table`, `sonner`, `cmdk`, `lucide-react`. Production audit unchanged (4 high, Firebase's grpc).
+- Charts live in `src/components/ui/charts/`: ColumnChart, TrendChart, DonutChart, BarList, Sparkline, StatTile, with one palette (green first, navy second), shared tooltip, legend and a screen-reader table. ColumnChart and BarList keep the props of the old dashboard versions, so Phase 3 swaps them in directly.
+- Rules: BarList for many categories or funnels, DonutChart for at most five slices, TrendChart for continuous values, ColumnChart for counts per day. Never colour alone.

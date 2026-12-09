@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Button, Card, CardHeader, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatusPill, Textarea, UiIcon, type StatusTone } from "@/components/ui";
+import { BarList, Button, Card, CardHeader, ColumnChart, DonutChart, Drawer, EmptyState, ErrorState, IconButton, Input, Modal, Select, Skeleton, StatTile, StatusPill, Textarea, TrendChart, UiIcon, formatNumber, type StatusTone } from "@/components/ui";
 
 const NAVY = [
   ["50", "bg-navy-50", "#F2F6FB", "Canvas"],
@@ -63,6 +63,19 @@ const LEADS = [
   { name: "Ajeesh Kannampallil", phone: "+91 98765 43210", tone: "info" as const, status: "New", value: "12,400" },
   { name: "Shaiju Master", phone: "+91 90471 22018", tone: "warning" as const, status: "Contacted", value: "8,900" },
   { name: "Nabeel Basheer", phone: "+91 81189 14209", tone: "success" as const, status: "Won", value: "1,11,111" },
+];
+
+const DAYS = Array.from({ length: 30 }, (_, i) => {
+  const wave = Math.round(8 + 6 * Math.sin(i / 3) + (i % 5));
+  return { label: `${i + 1} Nov`, values: { created: wave, converted: Math.max(0, Math.round(wave / 4 - (i % 3))) } };
+});
+const REVENUE = DAYS.map((d, i) => ({ label: d.label, values: { revenue: 40000 + i * 2500 + (i % 4) * 6000 } }));
+const STATUS = [
+  { key: "new", label: "New", count: 210 },
+  { key: "contacted", label: "Contacted", count: 64 },
+  { key: "attempt", label: "Attempt to contact", count: 31 },
+  { key: "quoted", label: "Quotation sent", count: 12 },
+  { key: "won", label: "Won", count: 5 },
 ];
 
 export function DesignSystemView() {
@@ -191,6 +204,35 @@ export function DesignSystemView() {
               </table>
             </div>
           </Card>
+        </Section>
+
+        <Section title="Charts" note="Recharts under one wrapper: green first, navy second, light gridlines, tabular numbers, a tooltip in the Card style, and a table of the numbers for screen readers.">
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile label="New leads" value="211" hint="Created in these dates" change={{ text: "12%", direction: "up" }} trend={DAYS.map((d) => d.values.created)} />
+              <StatTile label="Not contacted" value="212" hint="No activity logged" tone="warning" />
+              <StatTile label="Overdue follow-ups" value="1" hint="Past their due time" tone="danger" change={{ text: "1", direction: "up", good: false }} />
+              <StatTile label="Revenue" value="₹5,84,200" hint="This month" change={{ text: "8%", direction: "up" }} trend={REVENUE.map((d) => d.values.revenue)} />
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Card>
+                <CardHeader title="Leads created and converted" description="By day" />
+                <ColumnChart title="Leads created and converted by day" series={[{ key: "created", label: "Created" }, { key: "converted", label: "Converted" }]} points={DAYS} />
+              </Card>
+              <Card>
+                <CardHeader title="Revenue" description="Daily, in rupees" />
+                <TrendChart title="Daily revenue" series={[{ key: "revenue", label: "Revenue" }]} points={REVENUE} format={(v) => `₹${formatNumber(v)}`} />
+              </Card>
+              <Card>
+                <CardHeader title="Leads by status" description="All leads as they stand now" />
+                <BarList items={STATUS} />
+              </Card>
+              <Card>
+                <CardHeader title="Lead sources" />
+                <DonutChart title="Lead sources" centerLabel="leads" slices={[{ key: "wa", label: "WhatsApp", value: 148 }, { key: "field", label: "Field visit", value: 41 }, { key: "walk", label: "Walk-in", value: 17 }, { key: "ref", label: "Referral", value: 5 }]} />
+              </Card>
+            </div>
+          </div>
         </Section>
 
         <Section title="Empty, error and loading">

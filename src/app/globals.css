@@ -28,10 +28,12 @@
   --color-danger-600: #b42318;
   --color-danger-700: #912018;
   --color-warning-50: #fdf3dc;
+  --color-warning-200: #f3d9a0;
   --color-warning-600: #8a5200;
   --color-info-50: #e8f0fc;
   --color-info-600: #1d5bbf;
   --color-success-50: #e6f5ec;
+  --color-success-200: #b6dfc6;
   --color-success-600: #17703f;
 
   --radius-control: 0.5rem;
