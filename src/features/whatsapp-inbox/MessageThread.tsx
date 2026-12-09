@@ -283,8 +283,18 @@ export default function MessageThread({
         {sendError && <p role="alert" className="text-xs text-red-700">{sendError}</p>}
         <div className="flex items-center gap-1">
           <div className="flex shrink-0 items-center">
-            <IconButton label="Attach file (not available yet)" disabled><Icon d={["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"]} /></IconButton>
-            <IconButton label="More actions (not available yet)" disabled><Icon d={["M5 12h14", "M12 5v14"]} /></IconButton>
+            <ComposerMenu label="Attach" icon={["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"]}
+              items={[
+                { label: "Photo", icon: ["M3 3h18v18H3z", "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 15l-5-5L5 21"] },
+                { label: "Video", icon: ["M23 7l-7 5 7 5V7z", "M1 5h15v14H1z"] },
+                { label: "Document", icon: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6"] },
+                { label: "Voice note", icon: ["M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 19v4"] },
+              ]} />
+            <ComposerMenu label="More actions" icon={["M5 12h14", "M12 5v14"]}
+              items={[
+                { label: "Interactive message", icon: ["M4 4h16v12H5.2L4 17.2z", "M8 9h8", "M8 12h5"] },
+                { label: "Quick replies", icon: ["M13 2L3 14h9l-1 8 10-12h-9z"] },
+              ]} />
             <IconButton label="Use a template" onClick={() => setPickerOpen(true)}>
               <Icon d={["M3 3h18v7H3z", "M3 14h9v7H3z", "M16 14h5v7h-5z"]} />
             </IconButton>
@@ -321,6 +331,48 @@ function Icon({ d, className = "h-5 w-5" }: { d: string[]; className?: string })
     <svg className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
       {d.map((path) => <path key={path} d={path} />)}
     </svg>
+  );
+}
+
+type MenuItem = { label: string; icon: string[] };
+
+/** Icon button that opens a small menu above it. Items are disabled until the backend supports them. */
+function ComposerMenu({ label, icon, items }: { label: string; icon: string[]; items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onPointer); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <IconButton label={label} pressed={open} onClick={() => setOpen((v) => !v)}>
+        <Icon d={icon} />
+      </IconButton>
+      {open && (
+        <div role="menu" aria-label={label} className="absolute bottom-11 left-0 z-20 w-52 rounded-xl border border-[#EFEFF2] bg-white py-1 shadow-lg">
+          {items.map((item) => (
+            <button key={item.label} type="button" role="menuitem" disabled
+              title="Not available yet"
+              className="flex w-full cursor-not-allowed items-center gap-3 px-3 py-2 text-left text-sm text-[#8A8F99]">
+              <Icon d={item.icon} className="h-4 w-4" />
+              <span className="flex-1">{item.label}</span>
+              <span className="text-[10px] uppercase tracking-wide text-[#AEB3BD]">Soon</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

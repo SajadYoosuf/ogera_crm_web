@@ -117,6 +117,16 @@ describe("MessageThread", () => {
     await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
   });
 
+  it("opens the attach and plus menus with their items disabled until supported", async () => {
+    renderThread();
+    await screen.findByText("Hi, price?");
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
+    const photo = screen.getByRole("menuitem", { name: /Photo/ }) as HTMLButtonElement;
+    expect(photo.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect((screen.getByRole("menuitem", { name: /Quick replies/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("shows the server's error when sending fails", async () => {
     vi.mocked(sendWhatsAppReply).mockRejectedValueOnce(new ApiError("server", "WhatsApp is not configured on this server", 503));
     renderThread();
