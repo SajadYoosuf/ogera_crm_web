@@ -9,7 +9,7 @@
  * and PAGE_TOP_BAR_ACTIONS around the right-hand controls.
  */
 export const PAGE_TOP_BAR =
-  "sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-[#E7E7EA] bg-white pb-3 pl-16 pr-3 pt-[13px] sm:h-[72px] sm:flex-nowrap sm:gap-4 sm:py-0 sm:pr-7 lg:pl-7";
+  "sticky top-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-navy-200/80 bg-white/95 backdrop-blur pb-3 pl-16 pr-3 pt-[13px] sm:h-[72px] sm:flex-nowrap sm:gap-4 sm:py-0 sm:pr-7 lg:pl-7";
 
 export const PAGE_TOP_BAR_TITLE = "flex h-11 min-w-0 items-center";
 

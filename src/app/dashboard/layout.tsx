@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AuthGate from "@/components/AuthGate";
 import DashboardSidebar from "@/components/DashboardSidebar";
+import CommandPalette from "@/components/nav/CommandPalette";
 
 export const metadata: Metadata = {
   title: "Ogera CRM Dashboard",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-dvh bg-navy-50">
+    <div className="flex h-dvh bg-(--shell-canvas)">
       <AuthGate>
         <a
           href="#main-content"
@@ -18,6 +19,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           Skip to content
         </a>
         <DashboardSidebar />
+        <CommandPalette />
         <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">{children}</main>
       </AuthGate>
     </div>

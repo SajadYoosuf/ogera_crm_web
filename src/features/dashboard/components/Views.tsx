@@ -5,6 +5,7 @@
  * then who to act on, then the remaining numbers and charts.
  */
 
+import { AlertTriangle, CalendarClock, CheckCircle2, Contact, FolderOpen, PhoneCall, PhoneOff, Target, UserMinus, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import type { DashboardSummary, QueueItem } from "../api/dashboard";
 import { agoText, percent } from "../format";
@@ -28,8 +29,8 @@ const two = "grid gap-4 xl:grid-cols-2";
 
 function followupTiles(data: DashboardSummary): Tile[] {
   return [
-    { label: "Overdue follow-ups", value: data.followups.overdue, tone: "danger", href: "#queue", hint: "Past their due time" },
-    { label: "Due today", value: data.followups.today, tone: "warning", href: "#queue", hint: "Open, due before midnight" },
+    { label: "Overdue follow-ups", value: data.followups.overdue, tone: "danger", href: "#queue", hint: "Past their due time", icon: AlertTriangle },
+    { label: "Due today", value: data.followups.today, tone: "warning", href: "#queue", hint: "Open, due before midnight", icon: CalendarClock },
   ];
 }
 
@@ -79,20 +80,20 @@ function NeedsAction({ data, onLog }: ViewProps) {
       {items.length === 0 ? <Empty>Every contact has a stage and recent activity.</Empty> : (
         <ul aria-label="Contacts needing action">
           {items.map((contact) => (
-            <li key={contact.id} className="flex items-center justify-between gap-3 border-t border-[#EFEFF2] py-2 first:border-t-0">
+            <li key={contact.id} className="flex items-center justify-between gap-3 border-t border-navy-100 py-2.5 first:border-t-0">
               <div className="min-w-0 text-sm">
-                <p className="truncate font-semibold text-[#1A1C21]">{contact.name}</p>
-                <p className="truncate text-xs capitalize text-[#6B7080]">{contact.type} · {contact.stage ?? "No stage"}</p>
+                <p className="truncate font-medium text-navy-900">{contact.name}</p>
+                <p className="truncate text-[13px] capitalize text-navy-500">{contact.type} · {contact.stage ?? "No stage"}</p>
               </div>
               <button type="button" onClick={() => onLog({ entityType: "contact", entityId: contact.id, name: contact.name })}
-                className="h-11 shrink-0 rounded-lg border border-[#DEE1E5] px-3 !text-xs !font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] sm:h-9" aria-label={`Log activity for ${contact.name}`}>
+                className="h-11 shrink-0 rounded-control border border-navy-200 bg-white px-3 !text-[13px] !font-medium text-navy-700 shadow-xs transition-colors hover:border-navy-300 hover:bg-navy-50 sm:h-9" aria-label={`Log activity for ${contact.name}`}>
                 Log
               </button>
             </li>
           ))}
         </ul>
       )}
-      {total > items.length && <p className="mt-3 text-xs text-[#6B7080]">Showing the oldest {items.length} of {total}.</p>}
+      {total > items.length && <p className="mt-3 text-[13px] text-navy-500">Showing the oldest {items.length} of {total}.</p>}
     </Card>
   );
 }
@@ -103,15 +104,15 @@ export function HeadView(props: ViewProps) {
   return (
     <>
       <Tiles label="Key numbers" items={[
-        { label: "New leads", value: data.leads.new_in_period, href: "/dashboard/leads", hint: "Created in these dates" },
+        { label: "New leads", value: data.leads.new_in_period, href: "/dashboard/leads", hint: "Created in these dates", icon: UserPlus },
         unassigned
-          ? { label: "Unassigned leads", value: unassigned.count, tone: "warning", href: "#unassigned", hint: "Open, with nobody on them" }
-          : { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "As of now" },
-        { label: "Not contacted", value: data.leads.uncontacted, tone: "warning", href: "#uncontacted", hint: "Open, no activity logged" },
+          ? { label: "Unassigned leads", value: unassigned.count, tone: "warning", href: "#unassigned", hint: "Open, with nobody on them", icon: UserMinus }
+          : { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "As of now", icon: FolderOpen },
+        { label: "Not contacted", value: data.leads.uncontacted, tone: "warning", href: "#uncontacted", hint: "Open, no activity logged", icon: PhoneOff },
         ...followupTiles(data),
-        { label: "Converted", value: data.leads.converted_in_period, hint: conversionHint(data) },
+        { label: "Converted", value: data.leads.converted_in_period, hint: conversionHint(data), icon: CheckCircle2 },
       ]} />
-      <div className={two}>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Queue {...props} title="Follow-ups needing attention" showAssignee />
         <div className="flex min-w-0 flex-col gap-4">
           {unassigned && (
@@ -128,14 +129,17 @@ export function HeadView(props: ViewProps) {
           )}
         </div>
       </div>
-      <TicketStatsWidget />
-      <div className={two}><TrendCard data={data} /><StatusCard data={data} /></div>
-      <div className={two}><SourcesCard data={data} /><WhatsAppCard data={data} /></div>
-      <TeamSection team={data.team ?? []} onPick={props.onPickEmployee} />
-      <div className={two}><PipelineCard data={data} title="Contact pipelines" /><LossReasonsCard data={data} /></div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2"><TrendCard data={data} /></div>
+        <div className="min-w-0"><StatusCard data={data} /></div>
+      </div>
+      <div className={two}><PipelineCard data={data} title="Deals by stage" /><SourcesCard data={data} /></div>
       <div className={two}><Uncontacted {...props} /><NeedsAction {...props} /></div>
+      <TeamSection team={data.team ?? []} onPick={props.onPickEmployee} />
       <div className={two}><ActivityCard data={data} /><OutcomeCard data={data} /></div>
-      <div className={two}><RecentCard data={data} title="Recent activity" /><WhatsAppSetupCard data={data} /></div>
+      <div className={two}><LossReasonsCard data={data} /><TicketStatsWidget /></div>
+      <div className={two}><WhatsAppCard data={data} /><RecentCard data={data} title="Recent activity" /></div>
+      <WhatsAppSetupCard data={data} />
     </>
   );
 }
@@ -148,14 +152,14 @@ export function TelecallerView(props: ViewProps) {
     <>
       <Tiles label="To do" items={[
         ...followupTiles(data),
-        { label: "Not contacted", value: data.leads.uncontacted, tone: "warning", href: "#uncontacted", hint: "Call these next" },
+        { label: "Not contacted", value: data.leads.uncontacted, tone: "warning", href: "#uncontacted", hint: "Call these next", icon: PhoneOff },
       ]} />
       <div className={two}><Queue {...props} title="Call queue" showAssignee={false} /><Uncontacted {...props} /></div>
       <Tiles label="My results" items={[
-        { label: "Calls logged", value: calls, hint: "In these dates" },
-        { label: "Connect rate", value: percent(data.activity.connect_rate), hint: counted ? `${answered} answered of ${counted} calls with an outcome` : "No call has an outcome yet" },
-        { label: "Pre-qualified", value: qualified, hint: "My leads, as of now" },
-        { label: "Converted", value: data.leads.converted_in_period, hint: "Converted by me" },
+        { label: "Calls logged", value: calls, hint: "In these dates", icon: PhoneCall },
+        { label: "Connect rate", value: percent(data.activity.connect_rate), hint: counted ? `${answered} answered of ${counted} calls with an outcome` : "No call has an outcome yet", icon: PhoneCall },
+        { label: "Pre-qualified", value: qualified, hint: "My leads, as of now", icon: Target },
+        { label: "Converted", value: data.leads.converted_in_period, hint: "Converted by me", icon: CheckCircle2 },
       ]} />
       <div className={two}><OutcomeCard data={data} /><CallsByDayCard data={data} /></div>
       <div className={two}><StatusCard data={data} title="My leads by status" /><SourcesCard data={data} /></div>
@@ -171,16 +175,16 @@ export function SalesView(props: ViewProps) {
     <>
       <Tiles label="To do" items={[
         ...followupTiles(data),
-        { label: "Contacts needing action", value: data.contacts.needs_action, tone: "warning", href: "#needs-action", hint: "No stage or quiet for 7 days" },
+        { label: "Contacts needing action", value: data.contacts.needs_action, tone: "warning", href: "#needs-action", hint: "No stage or quiet for 7 days", icon: Contact },
       ]} />
       <div className={two}><Queue {...props} title="Today's agenda" showAssignee={false} /><NewlyAssigned {...props} /></div>
       <Tiles label="My results" items={[
-        { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "As of now" },
-        { label: "Converted", value: data.leads.converted_in_period, hint: "Converted by me" },
-        { label: "My contacts", value: data.contacts.total, href: "/dashboard/contacts", hint: "Assigned to me" },
-        { label: "Follow-ups done", value: data.followups.completed_in_period, href: "/dashboard/tasks?tab=completed", hint: "In these dates" },
+        { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "As of now", icon: FolderOpen },
+        { label: "Converted", value: data.leads.converted_in_period, hint: "Converted by me", icon: CheckCircle2 },
+        { label: "My contacts", value: data.contacts.total, href: "/dashboard/contacts", hint: "Assigned to me", icon: Users },
+        { label: "Follow-ups done", value: data.followups.completed_in_period, href: "/dashboard/tasks?tab=completed", hint: "In these dates", icon: CheckCircle2 },
       ]} />
-      <div className={two}><PipelineCard data={data} title="My pipeline" /><NeedsAction {...props} /></div>
+      <div className={two}><PipelineCard data={data} title="My deals" /><NeedsAction {...props} /></div>
       <div className={two}><Uncontacted {...props} /><StatusCard data={data} title="My leads by status" /></div>
       <div className={two}><TrendCard data={data} /><LossReasonsCard data={data} /></div>
       <div className={two}><ActivityCard data={data} /><OutcomeCard data={data} /></div>
@@ -196,13 +200,13 @@ export function StaffView(props: ViewProps) {
     <>
       <Tiles label="To do" items={[
         ...followupTiles(data),
-        { label: "Upcoming", value: data.followups.upcoming, href: "/dashboard/tasks?tab=upcoming", hint: "Due after today" },
-        { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "Assigned to me" },
+        { label: "Upcoming", value: data.followups.upcoming, href: "/dashboard/tasks?tab=upcoming", hint: "Due after today", icon: CalendarClock },
+        { label: "Open leads", value: data.leads.open, href: "/dashboard/leads", hint: "Assigned to me", icon: FolderOpen },
       ]} />
       <div className={two}><Queue {...props} title="My follow-ups" showAssignee={false} /><StatusCard data={data} title="My leads by status" /></div>
       <RecentCard data={data} />
-      <p className="text-center text-xs text-[#8A8F9C]">
-        <Link href="/dashboard/tasks" className="font-semibold text-[#0E7A4F] hover:underline">See all my tasks</Link>
+      <p className="text-center text-[13px] text-navy-500">
+        <Link href="/dashboard/tasks" className="font-medium text-brand-700 hover:underline">See all my tasks</Link>
       </p>
     </>
   );

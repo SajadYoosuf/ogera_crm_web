@@ -13,9 +13,9 @@ export type LogTarget = { entityType: "lead" | "contact"; entityId: number; name
  * At least 44px high so they can be tapped on a phone, and sharing the row's width there. The type size is
  * marked important because globals.css gives every button the surrounding font.
  */
-const shape = "inline-flex h-11 flex-1 items-center justify-center rounded-lg px-1 !text-xs !font-semibold sm:h-9 sm:flex-none sm:px-3";
-const action = `${shape} border border-[#DEE1E5] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]`;
-const primary = `${shape} bg-[#0E7A4F] text-white hover:bg-[#0E4D3A]`;
+const shape = "inline-flex h-11 flex-1 items-center justify-center rounded-control px-1 !text-[13px] !font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:h-9 sm:flex-none sm:px-3";
+const action = `${shape} border border-navy-200 bg-white text-navy-700 shadow-xs hover:border-navy-300 hover:bg-navy-50`;
+const primary = `${shape} border border-brand-700 bg-brand-600 text-white shadow-xs hover:bg-brand-700`;
 /** How many follow-ups show before "Show more". */
 const QUEUE_PREVIEW = 8;
 
@@ -33,10 +33,19 @@ function RowActions({ name, phone, onLog, onComplete }: { name: string; phone: s
   );
 }
 
-const row = "flex flex-col gap-2 border-t border-[#EFEFF2] py-3 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between";
+const row = "flex flex-col gap-2.5 border-t border-navy-100 py-3.5 first:border-t-0 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between";
+
+/** The first letter of the name in a soft circle, so a long list is easier to scan. Decorative: the name is next to it. */
+function Avatar({ name }: { name: string }) {
+  return (
+    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-[13px] font-semibold text-navy-600">
+      {(name.trim().charAt(0) || "?").toUpperCase()}
+    </span>
+  );
+}
 
 function Name({ href, children }: { href: string; children: string }) {
-  return <Link href={href} className="font-semibold text-[#1A1C21] hover:text-[#0E7A4F] hover:underline">{children}</Link>;
+  return <Link href={href} className="font-medium text-navy-900 hover:text-brand-700 hover:underline">{children}</Link>;
 }
 
 /** Overdue and today's follow-ups, oldest first. */
@@ -52,13 +61,16 @@ export function FollowupQueue({ items, total, showAssignee, canComplete, onLog, 
       <ul aria-label="Follow-ups to do">
         {shown.map((item) => (
           <li key={item.id} className={row}>
-            <div className="min-w-0 text-sm sm:flex-1">
-              <p className="truncate"><Name href={recordHref(item.entity_type, item.entity_id)}>{item.name}</Name></p>
-              <p className="truncate text-xs text-[#6B7080]">
-                {item.title ?? "Follow-up"} · {item.entity_type === "lead" ? "Lead" : "Contact"}
-                {showAssignee && ` · ${item.assigned_to_name ?? "Unassigned"}`}
-              </p>
-              <p className={`text-xs font-semibold ${item.overdue ? "text-[#B42323]" : "text-[#9A5B00]"}`}>{dueText(item.due_at)}</p>
+            <div className="flex min-w-0 items-start gap-3 text-sm sm:flex-1">
+              <Avatar name={item.name} />
+              <div className="min-w-0">
+                <p className="truncate"><Name href={recordHref(item.entity_type, item.entity_id)}>{item.name}</Name></p>
+                <p className="truncate text-[13px] text-navy-500">
+                  {item.title ?? "Follow-up"} · {item.entity_type === "lead" ? "Lead" : "Contact"}
+                  {showAssignee && ` · ${item.assigned_to_name ?? "Unassigned"}`}
+                </p>
+                <p className={`text-[13px] font-medium ${item.overdue ? "text-danger-600" : "text-warning-600"}`}>{dueText(item.due_at)}</p>
+              </div>
             </div>
             <RowActions
               name={item.name}
@@ -71,11 +83,11 @@ export function FollowupQueue({ items, total, showAssignee, canComplete, onLog, 
       </ul>
       {items.length > QUEUE_PREVIEW && (
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-          className="mt-3 h-11 w-full rounded-lg border border-[#DEE1E5] !text-xs !font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] sm:h-9">
+          className="mt-3 h-11 w-full rounded-control border border-navy-200 bg-white !text-[13px] !font-medium text-navy-700 shadow-xs transition-colors hover:bg-navy-50 sm:h-9">
           {expanded ? "Show fewer" : `Show ${items.length - QUEUE_PREVIEW} more`}
         </button>
       )}
-      {total > items.length && <p className="mt-3 text-xs text-[#6B7080]">The oldest {items.length} of {total} are listed here.</p>}
+      {total > items.length && <p className="mt-3 text-[13px] text-navy-500">The oldest {items.length} of {total} are listed here.</p>}
     </>
   );
 }
@@ -91,9 +103,12 @@ export function LeadList({ items, total, empty, label, detail, onLog }: {
       <ul aria-label={label}>
         {items.map((lead) => (
           <li key={lead.id} className={row}>
-            <div className="min-w-0 text-sm sm:flex-1">
-              <p className="truncate"><Name href={recordHref("lead", lead.id)}>{lead.name}</Name></p>
-              <p className="truncate text-xs text-[#6B7080]">{detail(lead)}</p>
+            <div className="flex min-w-0 items-center gap-3 text-sm sm:flex-1">
+              <Avatar name={lead.name} />
+              <div className="min-w-0">
+                <p className="truncate"><Name href={recordHref("lead", lead.id)}>{lead.name}</Name></p>
+                <p className="truncate text-[13px] text-navy-500">{detail(lead)}</p>
+              </div>
             </div>
             {onLog
               ? <RowActions name={lead.name} phone={lead.phone} onLog={() => onLog({ entityType: "lead", entityId: lead.id, name: lead.name })} />
@@ -102,7 +117,7 @@ export function LeadList({ items, total, empty, label, detail, onLog }: {
           </li>
         ))}
       </ul>
-      {total !== undefined && total > items.length && <p className="mt-3 text-xs text-[#6B7080]">Showing the oldest {items.length} of {total}.</p>}
+      {total !== undefined && total > items.length && <p className="mt-3 text-[13px] text-navy-500">Showing the oldest {items.length} of {total}.</p>}
     </>
   );
 }
@@ -112,14 +127,15 @@ export function RecentList({ items }: { items: RecentUpdate[] }) {
   return (
     <ul aria-label="Recent updates">
       {items.map((update) => (
-        <li key={update.id} className="flex items-start justify-between gap-3 border-t border-[#EFEFF2] py-2.5 text-sm first:border-t-0 first:pt-0 last:pb-0">
-          <div className="min-w-0">
+        <li key={update.id} className="flex items-start gap-3 border-t border-navy-100 py-3 text-sm first:border-t-0 first:pt-0 last:pb-0">
+          <Avatar name={update.name} />
+          <div className="min-w-0 flex-1">
             <p className="truncate"><Name href={recordHref(update.entity_type, update.entity_id)}>{update.name}</Name></p>
-            <p className="truncate text-xs text-[#6B7080]">
+            <p className="truncate text-[13px] text-navy-500">
               {update.label}{update.detail ? `: ${update.detail}` : ""} · {update.actor_name ?? "Automatic"}
             </p>
           </div>
-          <span className="shrink-0 text-[11.5px] text-[#8A8F9C]">{agoText(update.created_at)}</span>
+          <span className="shrink-0 pt-0.5 text-[13px] text-navy-500">{agoText(update.created_at)}</span>
         </li>
       ))}
     </ul>

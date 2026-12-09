@@ -62,7 +62,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
         setError("");
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : "Could not load the pipeline.");
+        if (!cancelled) setError(err instanceof ApiError ? err.message : "Could not load the deal stages.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -110,9 +110,9 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
   return (
     <div className="space-y-2">
       <label className="flex max-w-sm flex-col gap-1">
-        <span className="text-xs font-semibold text-[#3A3E4A]">Pipeline stage</span>
+        <span className="text-xs font-semibold text-[#3A3E4A]">Deal stage</span>
         <select
-          aria-label="Pipeline stage"
+          aria-label="Deal stage"
           value={current?.stage_id != null ? String(current.stage_id) : ""}
           disabled={!canMove || busy || loading || stages.length === 0}
           onChange={(e) => {
@@ -121,8 +121,8 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
           }}
           className="h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm font-medium text-[#1A1C21] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)] disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#8A8F9C]"
         >
-          {loading && <option value="">Loading pipeline…</option>}
-          {!loading && stages.length === 0 && <option value="">No pipeline stages for this contact type</option>}
+          {loading && <option value="">Loading deal stages…</option>}
+          {!loading && stages.length === 0 && <option value="">No deal stages for this contact type</option>}
           {!loading && stages.length > 0 && current?.stage_id == null && <option value="">Select a stage</option>}
           {stages.map((stage) => (
             <option key={stage.id} value={String(stage.id)}>{stage.label}</option>
@@ -197,7 +197,7 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="loss-reason-title"
         className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none">
         <h3 id="loss-reason-title" className="text-base font-bold text-[#1A1C21]">Move to {stageLabel}</h3>
-        <p className="mt-1 text-sm text-[#6B7080]">Tell us why, so the pipeline report can count it.</p>
+        <p className="mt-1 text-sm text-[#6B7080]">Tell us why, so the deals report can count it.</p>
 
         {reasons.length === 0 ? (
           <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">

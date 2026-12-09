@@ -182,7 +182,7 @@ function PipelineRow({ pipeline: p }: { pipeline: PipelineItem }) {
 
 export function PipelinePanel({ pipelines }: { pipelines: BusinessData["pipelines"] }) {
   if (pipelines.length === 0) {
-    return <p className="py-4 text-sm text-[#8A8F9C]">No pipeline data yet.</p>;
+    return <p className="py-4 text-sm text-[#8A8F9C]">No deal data yet.</p>;
   }
   return (
     <ul className="space-y-4">

@@ -253,7 +253,7 @@ export default function ContactsView() {
               </h2>
               <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#6B7080]">
                 {genuinelyEmpty
-                  ? (emptyTypeLabel ? `Add your first ${emptyTypeLabel.toLowerCase()} contact to get started.` : "Add your first contact to start building the pipeline.")
+                  ? (emptyTypeLabel ? `Add your first ${emptyTypeLabel.toLowerCase()} contact to get started.` : "Add your first contact to start building your deals.")
                   : "Try a different search term or adjust your filters."}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">

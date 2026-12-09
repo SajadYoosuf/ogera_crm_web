@@ -113,7 +113,7 @@ const SECTIONS: SectionItem[] = [
   {
     key: "lead_statuses",
     label: "Lead Statuses",
-    description: "Manage pipeline stages",
+    description: "Manage deal stages",
     adminOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -176,7 +176,7 @@ const SECTIONS: SectionItem[] = [
 
   {
     key: "pipeline_stages",
-    label: "Pipeline Stages",
+    label: "Deal Stages",
     description: "Kanban columns per contact type",
     headOnly: true,
     icon: (

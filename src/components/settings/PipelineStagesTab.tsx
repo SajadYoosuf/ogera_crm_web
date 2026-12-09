@@ -23,9 +23,9 @@ import {
 import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons } from "./ui";
 
 const PIPELINE_LABELS: Record<PipelineContactType, { title: string; subtitle: string }> = {
-  consumer: { title: "Consumer pipeline", subtitle: "Stages for individual buyer contacts (left → right on the board)" },
-  partner: { title: "Partner pipeline", subtitle: "Stages for trade / professional contacts (left → right on the board)" },
-  dealer: { title: "Dealer pipeline", subtitle: "Stages for dealer contacts (left → right on the board)" },
+  consumer: { title: "Consumer deals", subtitle: "Stages for individual buyer contacts (left → right on the board)" },
+  partner: { title: "Partner deals", subtitle: "Stages for trade / professional contacts (left → right on the board)" },
+  dealer: { title: "Dealer deals", subtitle: "Stages for dealer contacts (left → right on the board)" },
 };
 
 type StagePanelProps = {
@@ -222,10 +222,10 @@ export default function PipelineStagesTab() {
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   const load = useCallback(async () => {
-    if (!token) { setLoadError("Sign in again to view pipeline stages."); return; }
+    if (!token) { setLoadError("Sign in again to view deal stages."); return; }
     setLoadError("");
     try { setStages(await listAllPipelineStages(token)); }
-    catch (caught) { setLoadError(errorText(caught, "Pipeline stages could not be loaded.")); }
+    catch (caught) { setLoadError(errorText(caught, "Deal stages could not be loaded.")); }
   }, [token]);
 
   useEffect(() => {

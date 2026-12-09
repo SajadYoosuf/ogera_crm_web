@@ -387,7 +387,7 @@ export default function NewSaleView() {
                 Source
                 <select className={FIELD} value={source} onChange={(e) => setSource(e.target.value as SaleSource)}>
                   <option value="direct">Direct</option>
-                  <option value="pipeline">From pipeline</option>
+                  <option value="pipeline">From a deal</option>
                 </select>
               </label>
               <label className={LABEL}>

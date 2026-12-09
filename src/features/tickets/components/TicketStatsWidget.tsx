@@ -5,32 +5,12 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { getTicketStats, type TicketStatsResponse } from "../api/tickets";
 
-function StatTile({
-  label,
-  value,
-  accent,
-}: {
-  label: string;
-  value: number | undefined;
-  accent?: "red" | "amber" | "blue" | "green";
-}) {
-  const colorMap = {
-    red:   { bg: "#FEE2E2", text: "#B91C1C" },
-    amber: { bg: "#FFF7E6", text: "#B45309" },
-    blue:  { bg: "#EEF4FF", text: "#1D5BBF" },
-    green: { bg: "#ECFDF5", text: "#047857" },
-  };
-  const color = accent ? colorMap[accent] : { bg: "#F3F4F6", text: "#3A3E4A" };
-
+function StatTile({ label, value, accent }: { label: string; value: number | undefined; accent?: "red" | "amber" | "blue" }) {
+  const tone = accent === "red" ? "bg-danger-50 text-danger-600" : accent === "amber" ? "bg-warning-50 text-warning-600" : accent === "blue" ? "bg-info-50 text-info-600" : "bg-navy-50 text-navy-700";
   return (
-    <div
-      style={{ backgroundColor: color.bg }}
-      className="flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-3.5 text-center"
-    >
-      <span style={{ color: color.text }} className="text-[22px] font-bold tabular-nums leading-none">
-        {value ?? "—"}
-      </span>
-      <span className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-[#6B7080]">{label}</span>
+    <div className={`flex flex-1 flex-col items-center justify-center rounded-control px-3 py-3.5 text-center ${tone}`}>
+      <span className="text-2xl font-semibold tabular-nums leading-none tracking-[-0.02em]">{value ?? "—"}</span>
+      <span className="mt-1.5 text-[13px] font-medium text-navy-600">{label}</span>
     </div>
   );
 }
@@ -50,31 +30,31 @@ export default function TicketStatsWidget() {
   }, [token]);
 
   return (
-    <div className="rounded-2xl border border-[#E7E7EA] bg-white p-4">
+    <section className="rounded-card border border-navy-200/80 bg-white p-4 shadow-xs sm:p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-[14.5px] font-bold text-[#1A1C21]">Support Tickets</h2>
+        <h2 className="text-[15px] font-semibold tracking-[-0.006em] text-navy-900">Support tickets</h2>
         <Link
           href="/dashboard/tickets"
-          className="text-xs font-semibold text-[#0E4D3A] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+          className="rounded-md text-[13px] font-medium text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
         >
-          View all →
+          View all
         </Link>
       </div>
 
       {loading ? (
         <div className="flex gap-2.5">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-[72px] flex-1 animate-pulse rounded-xl bg-[#ECECF0]" />
+            <div key={i} className="h-[76px] flex-1 animate-pulse rounded-control bg-navy-100" />
           ))}
         </div>
       ) : (
         <div className="flex gap-2.5">
           <StatTile label="Open" value={stats?.open} accent="blue" />
-          <StatTile label="In Progress" value={stats?.in_progress} accent="amber" />
+          <StatTile label="In progress" value={stats?.in_progress} accent="amber" />
           <StatTile label="Pending" value={stats?.pending} />
           <StatTile label="Overdue" value={stats?.overdue} accent="red" />
         </div>
       )}
-    </div>
+    </section>
   );
 }

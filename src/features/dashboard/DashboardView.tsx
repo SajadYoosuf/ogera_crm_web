@@ -34,7 +34,7 @@ const TITLES: Record<ViewKey, string> = {
 const VIEWS: Record<ViewKey, (props: ViewProps) => ReactNode> = {
   head: HeadView, sales: SalesView, telecaller: TelecallerView, staff: StaffView,
 };
-const select = "!min-h-11 !w-auto min-w-0 flex-1 sm:!min-h-[38px] sm:flex-none";
+const select = "!w-auto min-w-0 flex-1 sm:flex-none";
 
 export default function DashboardView() {
   const { user, clearSession } = useAuth();
@@ -78,12 +78,12 @@ export default function DashboardView() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-[#F4FBF7]">
+    <div className="flex min-h-full flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Dashboard</h1>
-            <p className="truncate text-xs text-[#8A8F9C]">{data ? TITLES[data.view] : "Loading"}</p>
+            <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-navy-900 sm:text-2xl">Dashboard</h1>
+            <p className="truncate text-[13px] text-navy-500">{data ? TITLES[data.view] : "Loading"}</p>
           </div>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
@@ -114,26 +114,26 @@ export default function DashboardView() {
             </select>
           )}
           <button type="button" onClick={() => void reload()} disabled={isLoading}
-            className="h-11 rounded-lg border border-[#DEE1E5] bg-white px-3 !text-sm !font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-60 sm:h-[38px]">
+            className="inline-flex h-11 items-center gap-2 rounded-control border border-navy-200 bg-white px-3.5 !text-sm !font-medium text-navy-700 shadow-xs transition-colors hover:border-navy-300 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-60 sm:h-10">
             {isLoading ? "Loading…" : "Refresh"}
           </button>
         </div>
 
         {!online && (
-          <p role="status" className="rounded-[14px] border border-[#F4D9A6] bg-[#FFF7E6] px-4 py-3 text-sm text-[#9A5B00]">
+          <p role="status" className="rounded-card border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-600">
             You&apos;re offline. The dashboard will refresh when the connection returns.
           </p>
         )}
 
         {error && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-red-200 bg-[#FDECEC] px-4 py-3 text-sm text-[#B42323]">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">
             <span>{error.message}{data ? " The numbers below are from the last successful load." : ""}</span>
             {canRetry && <button type="button" onClick={() => void reload()} className="min-h-11 px-2 !font-semibold underline sm:min-h-0">Try again</button>}
           </div>
         )}
 
         {!data && !error && (
-          <div className="rounded-[14px] border border-[#E7E7EA] bg-white p-5"><SkeletonLines lines={8} /></div>
+          <div className="rounded-card border border-navy-200/80 bg-white p-5 shadow-xs"><SkeletonLines lines={8} /></div>
         )}
 
         {data && View && (

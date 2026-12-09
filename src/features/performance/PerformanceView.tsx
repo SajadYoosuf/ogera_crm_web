@@ -330,7 +330,7 @@ function BusinessTab({ data, isLoading }: BusinessTabProps) {
             daysPerPoint={data?.business.trend_days_per_point ?? 1}
           />
         </Panel>
-        <Panel title="Contact pipelines" hint="By contact type · current stage" loading={isLoading && !data}>
+        <Panel title="Deals by stage" hint="By contact type · current stage" loading={isLoading && !data}>
           <PipelinePanel pipelines={data?.business.pipelines ?? []} />
         </Panel>
       </div>

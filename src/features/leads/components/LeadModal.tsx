@@ -148,7 +148,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
               {isEdit ? "Edit lead" : "New lead"}
             </h2>
             <p className="mt-0.5 text-[13px] text-[#6B7080]">
-              {isEdit ? "Update this lead's details" : "Save a new lead to the pipeline"}
+              {isEdit ? "Update this lead's details" : "Save a new lead"}
             </p>
           </div>
           <button

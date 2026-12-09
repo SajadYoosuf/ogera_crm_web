@@ -93,7 +93,7 @@ describe("PipelineView", () => {
     vi.mocked(listPipelineStages).mockRejectedValue(new Error("down"));
     render(<PipelineView />);
 
-    expect((await screen.findByRole("alert")).textContent).toContain("Failed to load pipeline");
+    expect((await screen.findByRole("alert")).textContent).toContain("Failed to load deals");
     expect(screen.queryByText("consumer first stage")).toBeNull();
   });
 });

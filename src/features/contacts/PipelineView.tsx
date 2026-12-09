@@ -82,7 +82,7 @@ export default function PipelineView() {
       setStages(stagesResult.status === "fulfilled" ? stagesResult.value : []);
       setContacts(loadedContacts);
       setCounts((prev) => ({ ...prev, [contactType]: loadedContacts.length }));
-      if (stagesResult.status === "rejected") setError("Failed to load pipeline. Please try again.");
+      if (stagesResult.status === "rejected") setError("Failed to load deals. Please try again.");
       else if (contactsResult.status === "rejected") setError("Failed to load contacts. Please try again.");
       setIsLoading(false);
     },
@@ -160,8 +160,8 @@ export default function PipelineView() {
       {/* On small screens the page starts below the fixed menu button (pt-16) and the tabs take the full width. */}
       <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 bg-white/80 px-4 pb-3 pt-16 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#1A1C21]">Pipeline</h1>
-          <p className="mt-0.5 text-sm text-[#6B7080]">Track contacts through your sales pipeline</p>
+          <h1 className="text-xl font-bold text-[#1A1C21]">Deals</h1>
+          <p className="mt-0.5 text-sm text-[#6B7080]">Track each deal from first contact to a won sale</p>
         </div>
         <div className="w-full lg:w-[300px]">
           <PipelineTabBar active={tab} onChange={handleTabChange} />
@@ -208,7 +208,7 @@ export default function PipelineView() {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.4 0 0 5.4 0 12h4z" />
               </svg>
-              Loading pipeline…
+              Loading deals…
             </div>
           </div>
         )}
@@ -244,7 +244,7 @@ export default function PipelineView() {
 
         {!isLoading && !error && stages.length === 0 && (
           <p className="py-10 text-center text-sm text-[#6B7080]">
-            No stages are set up for this pipeline. An admin can add them in Settings.
+            No stages are set up for these deals. An admin can add them in Settings.
           </p>
         )}
       </div>

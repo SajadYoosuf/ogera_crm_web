@@ -34,7 +34,7 @@ export const PAYMENT_STATUS_CLASS: Record<PaymentStatus, string> = {
 };
 
 export const SALE_SOURCE_LABEL: Record<SaleSource, string> = {
-  pipeline: "From pipeline",
+  pipeline: "From a deal",
   direct: "Direct",
 };
 

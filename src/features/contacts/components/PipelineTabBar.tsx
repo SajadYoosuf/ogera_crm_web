@@ -15,7 +15,7 @@ const TABS: { value: PipelineTab; label: string }[] = [
 
 export default function PipelineTabBar({ active, onChange }: Props) {
   return (
-    <div role="group" aria-label="Pipeline type" className="flex gap-1 rounded-xl bg-gray-100 p-1">
+    <div role="group" aria-label="Deal type" className="flex gap-1 rounded-xl bg-gray-100 p-1">
       {TABS.map((tab) => {
         const isActive = tab.value === active;
         return (

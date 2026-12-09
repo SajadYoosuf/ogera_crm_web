@@ -131,6 +131,33 @@
     background-color: var(--white);
   }
 }
+/* ── App shell colours ───────────────────────────────────────────────────────────────────────────
+   EDIT HERE to restyle the sidebar and page frame. Everything in the sidebar, the active-item notch
+   and the page background reads these variables, so changing them changes the whole shell.
+
+   Preset A (default): deep navy sidebar, pale page.
+   Preset B (brand green): replace the values below with
+     --shell-bg: #0B3D2E;  --shell-hover: rgb(255 255 255 / 9%);  --shell-border: rgb(255 255 255 / 12%);
+     --shell-fg: #CFE7DA;  --shell-muted: #8DBBA5;  --shell-icon: #8DBBA5;
+   Preset C (light sidebar): replace with
+     --shell-bg: #FFFFFF;  --shell-hover: #F2F6FB;  --shell-border: #E1E8F0;  --shell-fg: #34506D;
+     --shell-fg-strong: #0A1B2E;  --shell-muted: #557392;  --shell-icon: #7A8CA6;  --shell-logo-bg: #112A46;
+   The notch takes --shell-canvas (the page colour), so it only reads well when the sidebar is clearly
+   darker or lighter than the page. */
+:root {
+  --shell-bg: var(--color-navy-800);          /* sidebar background */
+  --shell-canvas: var(--color-navy-50);       /* page background, and the colour of the active-item notch */
+  --shell-fg: var(--color-navy-200);          /* inactive item text */
+  --shell-fg-strong: #ffffff;                 /* hovered item text, brand name, user name */
+  --shell-muted: var(--color-navy-300);       /* group titles, role under the user name */
+  --shell-icon: var(--color-navy-300);        /* inactive item icons */
+  --shell-hover: rgb(255 255 255 / 8%);       /* hovered item background */
+  --shell-border: rgb(255 255 255 / 10%);     /* dividers inside the sidebar */
+  --shell-logo-bg: rgb(255 255 255 / 10%);    /* tile behind the logo */
+  --shell-active-fg: var(--color-navy-900);   /* active item text (sits on the canvas colour) */
+  --shell-active-icon: var(--color-brand-600);/* active item icon */
+}
+
 :root {
   /* Light theme only. Pinned so native form controls stay light even when the OS is in dark mode. */
   color-scheme: light;

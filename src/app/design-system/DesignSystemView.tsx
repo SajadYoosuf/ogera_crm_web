@@ -323,7 +323,7 @@ export function DesignSystemView() {
         busy={saving}
         initialFocus={nameRef}
         title="New lead"
-        description="Save a new lead to the pipeline."
+        description="Save a new lead."
         footer={
           <>
             <Button variant="ghost" onClick={() => setModal(false)} disabled={saving}>Cancel</Button>
