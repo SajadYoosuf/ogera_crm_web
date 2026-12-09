@@ -42,8 +42,8 @@ describe("Settings tab visibility", () => {
     const manager = { role: "manager", permissions: { leads: "crud", company: "", team: "", integrations: "ru", lead_statuses: "" } };
     const admin = { role: "admin", permissions: { leads: "crud", company: "crud", team: "crud", integrations: "crud", lead_statuses: "crud" } };
     expect(visibleSettingsTabs(staff).map((t) => t.key)).toEqual(["general", "account"]);
-    expect(visibleSettingsTabs(manager).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_sources", "branches", "districts", "contact_fields", "pipeline_stages", "followups"]);
-    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_statuses", "lead_sources", "branches", "districts", "contact_fields", "pipeline_stages", "followups"]);
+    expect(visibleSettingsTabs(manager).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_sources", "branches", "districts", "products_fields", "pipeline_stages", "followups"]);
+    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_statuses", "lead_sources", "branches", "districts", "products_fields", "pipeline_stages", "followups", "roles"]);
   });
 });
 
