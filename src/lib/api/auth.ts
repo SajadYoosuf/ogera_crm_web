@@ -1,5 +1,5 @@
 // Origin of the backend (set NEXT_PUBLIC_API_BASE_URL to the host only, without /api/v1).
-export const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://192.168.0.105:8000").replace(/\/+$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 // Every call goes through the versioned API. All modules build URLs as `${API_BASE_URL}${path}`,
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").

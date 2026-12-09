@@ -357,7 +357,7 @@ export default function LeadsView() {
   );
 
   return (
-    <div className="flex min-h-full flex-col bg-[#F4FBF7]">
+    <div className="flex min-h-full flex-col bg-[#F3F6F4]">
       {/* aria-live region — announces async feedback to screen readers */}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{updateError}</div>
 
@@ -408,14 +408,14 @@ export default function LeadsView() {
           {(canImport || canExport) && <LeadsMoreMenu onImport={canImport ? () => setIoDialog("import") : undefined} onExport={canExport ? () => setIoDialog("export") : undefined} />}
           {canAssign && <button
             type="button" onClick={() => setIsBulkAssignOpen(true)} aria-label="Bulk assign leads"
-            className="inline-flex h-11 items-center gap-1.5 rounded-[8px] border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] transition-colors hover:bg-[#0E4D3A]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4"
+            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#0E4D3A] px-3 text-sm font-medium text-[#0E4D3A] transition-colors hover:bg-[#0E4D3A]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
             <span className="hidden lg:inline">Bulk Assign</span>
           </button>}
-          {canCreate && <button type="button" aria-label="Add Lead" onClick={() => setIsCreateOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-[8px] bg-[#0E4D3A] px-3 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4">
+          {canCreate && <button type="button" aria-label="Add Lead" onClick={() => setIsCreateOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0E7A4F] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10 sm:px-4">
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
             <span className="hidden lg:inline">Add Lead</span>
           </button>}
@@ -424,9 +424,9 @@ export default function LeadsView() {
       </header>
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-        <section aria-label="Lead list" className="flex min-w-0 flex-col rounded-[14px] border border-[#E7E7EA] bg-white">
+        <section aria-label="Lead list" className="flex min-w-0 flex-col rounded-[20px] border border-[#E6EBE8] bg-white">
           {/* Toolbar: search + filters — same row structure as the Contacts screen */}
-          <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3 border-b border-[#EEF2EF] p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
               <form onSubmit={(e) => e.preventDefault()} role="search" className="relative flex w-full sm:w-auto">
                 <label className="sr-only" htmlFor="leads-search">Search leads</label>
@@ -434,7 +434,7 @@ export default function LeadsView() {
                 <input
                   id="leads-search" type="search" value={list.search} onChange={(e) => list.setSearch(e.target.value)}
                   placeholder="Search by name, phone…" autoComplete="off"
-                  className="h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 pr-3 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#0E4D3A] sm:h-[38px] sm:w-[260px] sm:text-sm"
+                  className="h-11 w-full rounded-full border border-transparent bg-[#F1F4F2] pl-10 pr-4 text-base text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#0E4D3A] sm:h-[38px] sm:w-[260px] sm:text-sm"
                 />
               </form>
             </div>
@@ -457,7 +457,7 @@ export default function LeadsView() {
             </div>
           </div>
 
-          <div className="min-w-0 overflow-hidden rounded-b-[14px]">
+          <div className="min-w-0 overflow-hidden rounded-b-[20px]">
             {list.error ? (
               <ErrorState message={list.error} onRetry={() => void list.loadLeads()} />
             ) : showEmpty ? (
@@ -487,12 +487,12 @@ export default function LeadsView() {
                 {/* Tablet and up: the table */}
                 <div className="hidden w-full min-w-0 overflow-x-auto md:block">
                   <table className="w-max min-w-full border-collapse text-base [&_td]:whitespace-nowrap" aria-busy={list.isLoading}>
-                    <thead className="bg-[#F7F7F9] text-left text-sm font-medium text-[#4B5060]">
+                    <thead className="border-b border-[#EEF2EF] bg-white text-left text-xs font-semibold uppercase tracking-wide text-[#8A8F9C]">
                       <tr>
                         {tableColumns.map((column) => (
-                          <th key={column} scope="col" className={`px-3 py-3 font-medium whitespace-nowrap ${WIDE_ONLY_COLUMNS.has(column) ? "hidden xl:table-cell" : ""}`}>{column}</th>
+                          <th key={column} scope="col" className={`px-3 py-3 font-semibold whitespace-nowrap ${WIDE_ONLY_COLUMNS.has(column) ? "hidden xl:table-cell" : ""}`}>{column}</th>
                         ))}
-                        <th scope="col" className="sticky right-0 z-10 bg-[#F7F7F9] px-4 py-3 text-center font-medium shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]">Action</th>
+                        <th scope="col" className="sticky right-0 z-10 bg-white px-4 py-3 text-center font-semibold shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]">Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -503,22 +503,25 @@ export default function LeadsView() {
                           <tr
                             key={lead.id}
                             onClick={() => void openLeadDetail(lead.id)}
-                            className="group cursor-pointer border-t border-[#EFEFF2] transition-colors hover:bg-[#FAFAFB] [&_td]:py-3.5"
+                            className="group cursor-pointer border-t border-[#F0F3F1] transition-colors hover:bg-[#F4FBF7] [&_td]:py-3"
                           >
                             {/* Name — a real button so the lead opens from the keyboard too; the row click is the mouse shortcut */}
                             <td className="px-3">
+                              <span className="flex items-center gap-3">
+                              <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E7F5EE] text-xs font-bold text-[#0E7A4F]">{leadDisplayName(lead).trim().charAt(0).toUpperCase() || "?"}</span>
                               <button
                                 type="button"
-                                className="block max-w-[240px] truncate rounded font-semibold text-[#1A1C21] underline decoration-transparent decoration-2 underline-offset-2 transition-colors hover:text-[#0E4D3A] hover:decoration-[#0E4D3A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
+                                className="block max-w-[220px] truncate rounded font-semibold text-[#1A1C21] underline decoration-transparent decoration-2 underline-offset-2 transition-colors hover:text-[#0E4D3A] hover:decoration-[#0E4D3A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
                               >
                                 {leadDisplayName(lead)}
                               </button>
+                              </span>
                             </td>
 
                             {/* Source */}
                             <td className="px-3">
                               {lead.source_name
-                                ? <span className="inline-flex items-center rounded-[6px] bg-[#EEF4FF] px-2.5 py-[3px] text-xs font-semibold text-[#1D5BBF]">{lead.source_name}</span>
+                                ? <span className="inline-flex items-center rounded-full bg-[#EEF4FF] px-3 py-1 text-xs font-semibold text-[#1D5BBF]">{lead.source_name}</span>
                                 : <span className="text-[#8A8F9C]">—</span>}
                             </td>
 
@@ -580,7 +583,7 @@ export default function LeadsView() {
                             </td>
 
                             {/* Action */}
-                            <td className="sticky right-0 z-10 bg-white px-3 text-center transition-colors group-hover:bg-[#FAFAFB] shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]" onClick={(e) => e.stopPropagation()}>
+                            <td className="sticky right-0 z-10 bg-white px-3 text-center transition-colors group-hover:bg-[#F4FBF7] shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]" onClick={(e) => e.stopPropagation()}>
                               {actionMenuFor(lead)}
                             </td>
                           </tr>
@@ -594,13 +597,13 @@ export default function LeadsView() {
           </div>
 
           {!list.isLoading && list.total > 0 && (
-            <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFF2] px-3 py-3 sm:px-4 sm:py-3.5" aria-label="Leads pagination">
+            <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2EF] px-3 py-3 sm:px-4 sm:py-3.5" aria-label="Leads pagination">
               <p className="text-sm text-[#3A3E4A]">Page {list.page} of {list.totalPages} · {list.total.toLocaleString()} leads</p>
               <div className="flex items-center gap-1.5">
-                <button onClick={() => list.setPage(list.page - 1)} disabled={list.page === 1} className="inline-flex h-11 items-center gap-1.5 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-[13px] font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9">
+                <button onClick={() => list.setPage(list.page - 1)} disabled={list.page === 1} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#E6EBE8] bg-white px-4 text-[13px] font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9">
                   Previous
                 </button>
-                <button onClick={() => list.setPage(list.page + 1)} disabled={list.page >= list.totalPages} className="inline-flex h-11 items-center gap-1.5 rounded-[8px] bg-[#0E4D3A] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9">
+                <button onClick={() => list.setPage(list.page + 1)} disabled={list.page >= list.totalPages} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#0E7A4F] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B3E2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9">
                   Next
                 </button>
               </div>

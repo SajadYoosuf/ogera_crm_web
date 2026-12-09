@@ -1,0 +1,11 @@
+# Operational Cartography
+
+Operational Cartography treats a business system as terrain: flows become paths, responsibility becomes territory, and risk appears as interrupted lines or areas of concentrated heat. Space is disciplined and generous, with evidence occupying the largest visual field and interpretation held in a precise adjacent rail. Every page should feel meticulously crafted, as though its hierarchy and alignment were refined through countless expert passes.
+
+The palette grows from deep Kerala green, pale mineral surfaces, charcoal ink, and restrained amber/red signals. Green communicates continuity and trusted operations; amber marks friction; red is reserved for control failure or immediate exposure. Color is an information system rather than decoration, calibrated with painstaking attention so that a reader can sense priority before reading a sentence.
+
+Scale follows evidence. Real interface captures are presented as primary artifacts, while scores, workflow nodes, and priority markers act as navigational instruments. Repeated grid lines, numbered references, compact maturity bars, and quiet geometric connectors create the rhythm of a field atlas. The result must show master-level execution: consistent margins, optical balance, crisp image treatment, and carefully controlled density.
+
+Typography is sober and bilingual in spirit, allowing Malayalam analysis and familiar English product labels to coexist without visual conflict. Text remains concise, clustered into findings and actions rather than long narrative blocks. Every line must earn its place; the composition communicates through proximity, contrast, and sequence. Painstaking craftsmanship is visible in the exact relationship between screenshot, workflow, risk, and recommendation.
+
+The overall object should feel like a boardroom diagnostic instrument rather than a decorated report. Each page reveals one operational territory, while the complete sequence maps the customer lifecycle from acquisition to revenue and service. The quiet conceptual thread is a pipeline viewed as a living watershed: data enters, branches, accumulates, leaks, and ultimately becomes measurable value. This metaphor remains subtle, expressed through structure and flow rather than illustration.

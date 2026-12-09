@@ -6,15 +6,16 @@ import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
 import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import PeriodSelector from "@/components/PeriodSelector";
+import { rangeLabel } from "@/features/reports/format";
 import { usePerformance } from "./hooks/usePerformance";
-import { KpiStrip } from "./components/KpiStrip";
+import PerfToolbar, { type PerfTab } from "./components/PerfToolbar";
+import KpiCards, { type Kpi } from "./components/KpiCards";
+import Gauge from "./components/Gauge";
+import Panel from "./components/Panel";
 import Leaderboard from "./components/Leaderboard";
-import { ActivityBars, CallMeter } from "./components/ActivityBreakdown";
-import { FunnelChart, SourceBars, TrendChart, PipelinePanel } from "./components/BusinessCharts";
-import type { PerformancePeriodKey } from "./api/types";
-
-type TabKey = "employee" | "business";
+import { ActivityBars } from "./components/ActivityBreakdown";
+import { FunnelChart, SourceBars, TrendChart, PipelinePanel, WeekdayBars, StatTiles } from "./components/BusinessCharts";
+import type { PerformanceData, PerformancePeriodKey } from "./api/types";
 
 const PERIOD_OPTIONS = [
   { key: "today" as PerformancePeriodKey, label: "Today" },
@@ -23,6 +24,19 @@ const PERIOD_OPTIONS = [
   { key: "this_quarter" as PerformancePeriodKey, label: "This quarter" },
   { key: "this_year" as PerformancePeriodKey, label: "This year" },
 ];
+
+const pct = (value: number | null | undefined, digits = 0) => (value == null ? "—" : `${digits ? value.toFixed(digits) : Math.round(value)}%`);
+
+const ICON = {
+  trophy: <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />,
+  phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />,
+  signal: <path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01" />,
+  clock: <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />,
+  users: <path d="M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-2a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8" />,
+  check: <path d="M20 6 9 17l-5-5" />,
+  percent: <path d="M19 5 5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />,
+  book: <path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5zM8 7h6" />,
+};
 
 export default function PerformanceView() {
   const { user } = useAuth();
@@ -35,10 +49,9 @@ export default function PerformanceView() {
     if (user && !head) router.replace("/dashboard");
   }, [user, head, router]);
 
-  const rawTab = searchParams.get("tab");
-  const activeTab: TabKey = rawTab === "business" ? "business" : "employee";
+  const activeTab: PerfTab = searchParams.get("tab") === "business" ? "business" : "employee";
 
-  function setTab(tab: TabKey) {
+  function setTab(tab: PerfTab) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
     router.replace(`?${params.toString()}`, { scroll: false });
@@ -46,222 +59,112 @@ export default function PerformanceView() {
 
   const [period, setPeriod] = useState<PerformancePeriodKey>("30d");
   const [employeeId, setEmployeeId] = useState<number | null>(null);
-
+  const [employeeName, setEmployeeName] = useState<string | null>(null);
   const { data, isLoading, error, reload } = usePerformance(period, employeeId);
 
-  const handlePeriodChange = useCallback((key: PerformancePeriodKey) => {
-    setPeriod(key);
+  const selectEmployee = useCallback((id: number | null, name?: string) => {
+    setEmployeeId(id);
+    setEmployeeName(id == null ? null : (name ?? null));
   }, []);
 
   if (!head) return null;
 
+  const loading = isLoading && !data;
+  const range = data ? rangeLabel(data.period.date_from, data.period.date_to) : "";
+
   return (
-    <div className="flex min-h-full flex-col bg-[#F4FBF7]">
-      {/* Top bar */}
+    <div className="relative flex flex-1 flex-col bg-[#F3F6F4]">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">
-            Performance
-          </h1>
+          <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Performance</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}>
           <NavbarUserSection />
         </div>
       </header>
 
-      {/* Tab bar + period selector */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#E7E7EA] bg-white px-4 sm:px-7">
-        <div className="flex" role="tablist" aria-label="Performance views">
-          {(["employee", "business"] as TabKey[]).map((tab) => (
-            <button
-              key={tab}
-              role="tab"
-              type="button"
-              onClick={() => setTab(tab)}
-              aria-selected={activeTab === tab}
-              aria-controls={`panel-${tab}`}
-              id={`tab-${tab}`}
-              className={`relative px-4 py-3.5 text-[13px] font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0E4D3A] ${
-                activeTab === tab
-                  ? "text-[#0E7A4F] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:rounded-t-[2px] after:bg-[#0E7A4F] after:content-['']"
-                  : "text-[#8A8F9C] hover:text-[#4B5060]"
-              }`}
-            >
-              {tab === "employee" ? "Employee Performance" : "Business Performance"}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 py-2">
-          <PeriodSelector
-            options={PERIOD_OPTIONS}
-            value={period}
-            onChange={handlePeriodChange}
-            disabled={isLoading}
-          />
-          <button
-            type="button"
-            onClick={() => void reload()}
-            disabled={isLoading}
-            className="rounded-lg border border-[#DEE1E5] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-60"
-          >
-            {isLoading ? "Loading…" : "Refresh"}
-          </button>
-        </div>
-      </div>
+      <div className="mx-auto flex w-full min-w-0 max-w-[1400px] shrink-0 flex-col gap-4 px-4 pb-8 pt-5 sm:px-7">
+        <PerfToolbar tab={activeTab} onTab={setTab} periods={PERIOD_OPTIONS} period={period} onPeriod={setPeriod} busy={isLoading} onRefresh={() => void reload()} range={range} />
 
-      {/* Content area */}
-      <div className="min-w-0 p-4 sm:px-7 sm:py-6">
-        {error && (
-          <div
-            role="alert"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-[#FDECEC] px-4 py-3 text-sm text-[#B42323]"
-          >
-            <span>{error.message}{data ? " Showing last successful data." : ""}</span>
-            <button
-              type="button"
-              onClick={() => void reload()}
-              className="font-semibold underline"
-            >
-              Retry
-            </button>
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FDECEC] px-4 py-3 text-sm text-[#B42323] ring-1 ring-[#F5C2C2]">
+            <span>{error.message}{data ? " Showing the last data that loaded." : ""}</span>
+            <button type="button" onClick={() => void reload()} className="min-h-10 rounded-full bg-white px-4 font-semibold ring-1 ring-[#F5C2C2] hover:bg-[#FFF5F5]">Try again</button>
           </div>
-        )}
+        ) : null}
 
-        {/* Employee Performance Tab */}
-        <div
-          role="tabpanel"
-          id="panel-employee"
-          aria-labelledby="tab-employee"
-          hidden={activeTab !== "employee"}
-        >
-          <EmployeeTab data={data} isLoading={isLoading} employeeId={employeeId} onSelectEmployee={setEmployeeId} />
+        {employeeId != null && activeTab === "employee" ? (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-[#3A3E4A]">
+            <span>Showing <b className="font-semibold text-[#0B3D2E]">{employeeName ?? "one employee"}</b> only.</span>
+            <button type="button" onClick={() => selectEmployee(null)} className="min-h-10 rounded-full border border-[#E6EBE8] bg-white px-4 text-[13px] font-semibold text-[#0E4D3A] hover:bg-[#F4FBF7]">Show whole team</button>
+          </p>
+        ) : null}
+
+        <div role="tabpanel" id="panel-employee" aria-labelledby="tab-employee" hidden={activeTab !== "employee"} className="flex min-w-0 flex-col gap-4">
+          <EmployeeTab data={data} loading={loading} employeeId={employeeId} onSelectEmployee={selectEmployee} />
         </div>
-
-        {/* Business Performance Tab */}
-        <div
-          role="tabpanel"
-          id="panel-business"
-          aria-labelledby="tab-business"
-          hidden={activeTab !== "business"}
-        >
-          <BusinessTab data={data} isLoading={isLoading} />
+        <div role="tabpanel" id="panel-business" aria-labelledby="tab-business" hidden={activeTab !== "business"} className="flex min-w-0 flex-col gap-4">
+          <BusinessTab data={data} loading={loading} />
         </div>
       </div>
     </div>
   );
 }
 
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
 // ── Employee tab ─────────────────────────────────────────────────────────────
 
-interface EmployeeTabProps {
-  data: ReturnType<typeof usePerformance>["data"];
-  isLoading: boolean;
-  employeeId: number | null;
-  onSelectEmployee: (id: number | null) => void;
-}
+function EmployeeTab({ data, loading, employeeId, onSelectEmployee }: { data: PerformanceData | null; loading: boolean; employeeId: number | null; onSelectEmployee: (id: number | null, name?: string) => void }) {
+  const k = data?.employee.kpis;
+  const trend = data?.business.trend ?? [];
+  const perDay = data?.business.trend_days_per_point ?? 1;
+  const breakdown = data?.employee.activity_breakdown ?? [];
+  const activities = sum(breakdown.map((item) => item.count));
+  const top = [...breakdown].sort((a, b) => b.count - a.count).slice(0, 3);
+  const TILE_COLORS = ["#0E7A4F", "#1565D8", "#B45309"];
+  const team = data?.employee.team ?? null;
+  const topPerson = team ? [...team].sort((a, b) => b.converted - a.converted)[0] : null;
 
-function EmployeeTab({ data, isLoading, employeeId, onSelectEmployee }: EmployeeTabProps) {
-  const kpis = data?.employee.kpis;
-  const rateText = kpis?.connect_rate !== null && kpis?.connect_rate !== undefined
-    ? `${Math.round(kpis.connect_rate)}%`
-    : "—";
+  const kpis: Kpi[] = [
+    { label: "Conversions", value: String(k?.conversions ?? 0), sub: topPerson && topPerson.converted > 0 ? `Top: ${topPerson.name}` : "Leads converted", icon: ICON.trophy, tint: "#E7F5EE", tone: "#0E7A4F" },
+    { label: "Calls logged", value: String(k?.calls ?? 0), sub: `${data?.employee.calls_connected ?? 0} connected`, icon: ICON.phone, tint: "#E6EEF9", tone: "#1565D8" },
+    { label: "Connect rate", value: pct(k?.connect_rate), sub: "answered / dialled", icon: ICON.signal, tint: "#FEF0CE", tone: "#B45309" },
+    { label: "Overdue follow-ups", value: String(k?.overdue_followups ?? 0), sub: "need action", icon: ICON.clock, tint: "#FDE2E6", tone: "#B4233F", pill: (k?.overdue_followups ?? 0) === 0 && !loading ? { text: "All clear", bg: "#DCF5E6", fg: "#157A44" } : undefined },
+  ];
 
   return (
     <>
-      <KpiStrip
-        loading={isLoading && !data}
-        cells={[
-          {
-            label: "Total conversions",
-            value: kpis?.conversions ?? 0,
-            delta: { text: "", direction: "neutral" },
-            sub: "this period",
-            accentColor: "#0E7A4F",
-          },
-          {
-            label: "Calls logged",
-            value: kpis?.calls ?? 0,
-            accentColor: "#1565D8",
-          },
-          {
-            label: "Avg connect rate",
-            value: rateText,
-            sub: "answered / dialled",
-            accentColor: "#B45309",
-          },
-          {
-            label: "Overdue follow-ups",
-            value: kpis?.overdue_followups ?? 0,
-            sub: "need action",
-            accentColor: "#B42323",
-          },
-        ]}
-      />
+      <KpiCards items={kpis} loading={loading} />
 
-      {data?.employee.team ? (
-        <Leaderboard
-          rows={data.employee.team}
-          selectedEmployee={employeeId}
-          onSelectEmployee={onSelectEmployee}
-        />
-      ) : (
-        !isLoading && (
-          <div className="mb-5 overflow-hidden rounded-xl border border-[#E5E7EA] bg-white px-5 py-8 text-center">
-            <p className="text-sm text-[#8A8F9C]">Team data is not available for your role.</p>
-          </div>
-        )
-      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel title="Activity trend" hint={perDay > 1 ? "Activities and calls by week" : "Activities and calls per day"} loading={loading} className="lg:col-span-2">
+          <p className="font-['Sora',system-ui,sans-serif] text-[32px] font-bold leading-none tabular-nums text-[#1A1C21]">{sum(trend.map((d) => d.total))}<span className="ml-2 text-[13px] font-medium text-[#8A8F9C]">activities</span></p>
+          <div className="mt-4"><TrendChart trend={trend} daysPerPoint={perDay} /></div>
+          {top.length > 0 ? (
+            <div className="mt-5"><StatTiles items={top.map((item, i) => ({ label: item.label, value: String(item.count), color: TILE_COLORS[i] }))} /></div>
+          ) : null}
+        </Panel>
+        <Panel title="Busiest weekday" hint="Activities by day of the week" loading={loading}>
+          <WeekdayBars trend={trend} daysPerPoint={perDay} />
+        </Panel>
+      </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Activity breakdown */}
-        <div className="overflow-hidden rounded-xl border border-[#E5E7EA] bg-white">
-          <div className="flex items-center justify-between border-b border-[#E5E7EA] px-5 py-3.5">
-            <h2 className="font-['Sora',system-ui,sans-serif] text-[13px] font-bold text-[#0E4D3A]">
-              Activity breakdown
-            </h2>
-            <span className="text-[11px] text-[#8A8F9C]">All employees · this period</span>
-          </div>
-          <div className="p-5">
-            {isLoading && !data ? (
-              <div className="animate-pulse space-y-3">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div className="h-3 w-20 rounded bg-[#F0F0F3]" />
-                    <div className="h-[7px] flex-1 rounded-full bg-[#F0F0F3]" />
-                    <div className="h-3 w-6 rounded bg-[#F0F0F3]" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <ActivityBars items={data?.employee.activity_breakdown ?? []} />
-            )}
-          </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          {data?.employee.team ? (
+            <Leaderboard rows={data.employee.team} selectedEmployee={employeeId} onSelectEmployee={onSelectEmployee} />
+          ) : (
+            !loading && <div className="rounded-[20px] border border-[#E6EBE8] bg-white px-5 py-8 text-center text-sm text-[#6B7080]">Team data is not available for your role.</div>
+          )}
         </div>
-
-        {/* Call performance meter */}
-        <div className="overflow-hidden rounded-xl border border-[#E5E7EA] bg-white">
-          <div className="flex items-center justify-between border-b border-[#E5E7EA] px-5 py-3.5">
-            <h2 className="font-['Sora',system-ui,sans-serif] text-[13px] font-bold text-[#0E4D3A]">
-              Call performance
-            </h2>
-            <span className="text-[11px] text-[#8A8F9C]">Team average</span>
-          </div>
-          <div className="p-5">
-            {isLoading && !data ? (
-              <div className="animate-pulse flex flex-col items-center gap-3">
-                <div className="h-16 w-28 rounded bg-[#F0F0F3]" />
-                <div className="h-6 w-16 rounded bg-[#F0F0F3]" />
-              </div>
-            ) : (
-              <CallMeter
-                connectRate={data?.employee.kpis.connect_rate ?? null}
-                dialled={data?.employee.calls_dialled ?? 0}
-                connected={data?.employee.calls_connected ?? 0}
-                conversions={data?.employee.kpis.conversions ?? 0}
-                overdue={data?.employee.kpis.overdue_followups ?? 0}
-              />
-            )}
-          </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel title="Call connect rate" hint="Calls answered out of calls dialled" loading={loading}>
+            <Gauge percent={k?.connect_rate ?? null} caption="answered / dialled" foot={`${data?.employee.calls_connected ?? 0} connected of ${data?.employee.calls_dialled ?? 0} dialled`} />
+          </Panel>
+          <Panel title="Activity mix" hint={`${activities} logged in this period`} loading={loading}>
+            <ActivityBars items={breakdown} />
+          </Panel>
         </div>
       </div>
     </>
@@ -270,105 +173,53 @@ function EmployeeTab({ data, isLoading, employeeId, onSelectEmployee }: Employee
 
 // ── Business tab ─────────────────────────────────────────────────────────────
 
-interface BusinessTabProps {
-  data: ReturnType<typeof usePerformance>["data"];
-  isLoading: boolean;
-}
+function BusinessTab({ data, loading }: { data: PerformanceData | null; loading: boolean }) {
+  const b = data?.business;
+  const trend = b?.trend ?? [];
+  const perDay = b?.trend_days_per_point ?? 1;
+  const topSource = b?.sources.length ? [...b.sources].sort((x, y) => y.count - x.count)[0] : null;
+  const leadsAndWon = b ? `${b.kpis.converted} of ${b.kpis.new_leads} leads converted` : "";
 
-function BusinessTab({ data, isLoading }: BusinessTabProps) {
-  const kpis = data?.business.kpis;
-  const convRateText =
-    kpis?.conversion_rate !== null && kpis?.conversion_rate !== undefined
-      ? `${kpis.conversion_rate.toFixed(1)}%`
-      : "—";
+  const kpis: Kpi[] = [
+    { label: "New leads", value: String(b?.kpis.new_leads ?? 0), sub: "created this period", icon: ICON.book, tint: "#E6EEF9", tone: "#1565D8" },
+    { label: "Converted", value: String(b?.kpis.converted ?? 0), sub: "became customers", icon: ICON.check, tint: "#E7F5EE", tone: "#0E7A4F" },
+    { label: "Conversion rate", value: pct(b?.kpis.conversion_rate, 1), sub: "counted by cohort", icon: ICON.percent, tint: "#FEF0CE", tone: "#B45309" },
+    { label: "Total contacts", value: String(b?.kpis.total_contacts ?? 0), sub: "active accounts", icon: ICON.users, tint: "#DFF4F8", tone: "#0891B2" },
+  ];
 
   return (
     <>
-      <KpiStrip
-        loading={isLoading && !data}
-        cells={[
-          {
-            label: "New leads",
-            value: kpis?.new_leads ?? 0,
-            accentColor: "#1565D8",
-          },
-          {
-            label: "Converted",
-            value: kpis?.converted ?? 0,
-            accentColor: "#0E7A4F",
-          },
-          {
-            label: "Conversion rate",
-            value: convRateText,
-            sub: "cohort-based",
-            accentColor: "#B45309",
-          },
-          {
-            label: "Total contacts",
-            value: kpis?.total_contacts ?? 0,
-            sub: "active accounts",
-            accentColor: "#0891B2",
-          },
-        ]}
-      />
+      <KpiCards items={kpis} loading={loading} />
 
-      {/* Funnel + Sources */}
-      <div className="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-[2fr_3fr]">
-        <Panel title="Lead funnel" hint="By current status" loading={isLoading && !data}>
-          <FunnelChart funnel={data?.business.funnel ?? []} />
-        </Panel>
-        <Panel title="Lead source breakdown" hint="Volume vs conversion rate" loading={isLoading && !data}>
-          <SourceBars sources={data?.business.sources ?? []} />
-        </Panel>
-      </div>
-
-      {/* Trend + Pipelines */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Panel title="Activity trend" hint="Last 30 days" loading={isLoading && !data}>
-          <TrendChart
-            trend={data?.business.trend ?? []}
-            daysPerPoint={data?.business.trend_days_per_point ?? 1}
-          />
-        </Panel>
-        <Panel title="Contact pipelines" hint="By contact type · current stage" loading={isLoading && !data}>
-          <PipelinePanel pipelines={data?.business.pipelines ?? []} />
-        </Panel>
-      </div>
-    </>
-  );
-}
-
-// ── Shared panel wrapper ──────────────────────────────────────────────────────
-
-function Panel({
-  title,
-  hint,
-  loading,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  loading: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="overflow-hidden rounded-xl border border-[#E5E7EA] bg-white">
-      <div className="flex items-center justify-between border-b border-[#E5E7EA] px-5 py-3.5">
-        <h2 className="font-['Sora',system-ui,sans-serif] text-[13px] font-bold text-[#0E4D3A]">{title}</h2>
-        {hint && <span className="text-[11px] text-[#8A8F9C]">{hint}</span>}
-      </div>
-      <div className="p-5">
-        {loading ? (
-          <div className="animate-pulse space-y-2">
-            <div className="h-3 w-3/4 rounded bg-[#F0F0F3]" />
-            <div className="h-3 w-1/2 rounded bg-[#F0F0F3]" />
-            <div className="h-3 w-2/3 rounded bg-[#F0F0F3]" />
-            <div className="h-3 w-5/6 rounded bg-[#F0F0F3]" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel title="Activity trend" hint={perDay > 1 ? "Activities and calls by week" : "Activities and calls per day"} loading={loading} className="lg:col-span-2">
+          <p className="font-['Sora',system-ui,sans-serif] text-[32px] font-bold leading-none tabular-nums text-[#1A1C21]">{sum(trend.map((d) => d.total))}<span className="ml-2 text-[13px] font-medium text-[#8A8F9C]">activities</span></p>
+          <div className="mt-4"><TrendChart trend={trend} daysPerPoint={perDay} /></div>
+          <div className="mt-5">
+            <StatTiles items={[
+              { label: "Activities", value: String(sum(trend.map((d) => d.total))), color: "#B45309" },
+              { label: "Calls", value: String(sum(trend.map((d) => d.calls))), color: "#1565D8" },
+              { label: topSource ? `Top source · ${topSource.name}` : "Top source", value: topSource ? String(topSource.count) : "—", color: "#0E7A4F" },
+            ]} />
           </div>
-        ) : (
-          children
-        )}
+        </Panel>
+        <Panel title="Conversion rate" hint="Share of new leads that converted" loading={loading}>
+          <Gauge percent={b?.kpis.conversion_rate ?? null} caption="of new leads" foot={leadsAndWon} />
+        </Panel>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <Panel title="Lead sources" hint="Where leads come from, and how many convert" loading={loading} className="lg:col-span-3">
+          <SourceBars sources={b?.sources ?? []} />
+        </Panel>
+        <Panel title="Lead funnel" hint="Leads by their current status" loading={loading} className="lg:col-span-2">
+          <FunnelChart funnel={b?.funnel ?? []} />
+        </Panel>
+      </div>
+
+      <Panel title="Contact pipelines" hint="Contacts by type and current stage" loading={loading}>
+        <PipelinePanel pipelines={b?.pipelines ?? []} />
+      </Panel>
+    </>
   );
 }
