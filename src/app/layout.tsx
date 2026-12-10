@@ -1,12 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Malayalam } from "next/font/google";
+import localFont from "next/font/local";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 // One family for the whole app. Inter covers Latin; Noto Sans Malayalam covers Malayalam text.
-// Both are self-hosted by next/font and exposed as CSS variables that globals.css reads.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const malayalam = Noto_Sans_Malayalam({ subsets: ["malayalam"], weight: ["400", "500", "600"], variable: "--font-malayalam", display: "swap" });
+// Both come from files in src/fonts (SIL Open Font License) instead of a Google Fonts download at build
+// time, which failed on Vercel. Each is exposed as a CSS variable that globals.css reads.
+// Inter is the variable font, so one file serves every weight from 100 to 900.
+const inter = localFont({
+  src: [{ path: "../fonts/inter-variable-latin.woff2", weight: "100 900", style: "normal" }],
+  variable: "--font-inter",
+  display: "swap",
+});
+// Same files as the sign-in fonts in src/lib/auth-fonts.ts. Declared here so the app does not pull in
+// (and preload) the sign-in-only Sora and DM Sans faces on every page.
+const malayalam = localFont({
+  src: [
+    { path: "../fonts/noto-sans-malayalam-500-malayalam.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/noto-sans-malayalam-600-malayalam.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/noto-sans-malayalam-700-malayalam.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-malayalam",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "Ogera CRM",
