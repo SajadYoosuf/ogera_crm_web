@@ -47,7 +47,7 @@ function MobileCard({ row }: { row: PerformanceRow }) {
     ["Assigned leads", String(row.assigned_leads)],
     ["Contacted leads", `${row.contacted_leads}${row.contact_rate == null ? "" : ` (${row.contact_rate}%)`}`],
     ["Completed follow-ups", String(row.completed_followups)],
-    ["Converted leads", String(row.converted_leads)],
+    ["Conversions", String(row.converted_leads)],
   ];
   return (
     <li className="rounded-3xl bg-white p-4 ring-1 ring-[#DCE6E0]">
@@ -58,7 +58,7 @@ function MobileCard({ row }: { row: PerformanceRow }) {
           <p className="truncate font-['Sora',system-ui,sans-serif] text-[22px] font-bold tabular-nums text-[#0B3D2E]">{rupees(row.sales_value)}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-xs text-[#8A8F9C]">Conversion rate</p>
+          <p className="text-xs text-[#8A8F9C]">New-lead conversion rate</p>
           <p className="text-[18px] font-bold tabular-nums text-[#1A1C21]">{rate(row.conversion_rate)}</p>
         </div>
       </div>
@@ -102,8 +102,8 @@ export default function PerformanceTable({ rows, loading }: { rows: PerformanceR
               <th scope="col" className={TH}>Contacted leads</th>
               <th scope="col" className={TH}>Completed follow-ups</th>
               <th scope="col" className={TH}>Pending follow-ups</th>
-              <th scope="col" className={TH}>Converted leads</th>
-              <th scope="col" className={TH}>Conversion rate</th>
+              <th scope="col" className={TH}>Conversions</th>
+              <th scope="col" className={TH}>New-lead conversion rate</th>
               <th scope="col" className={TH}>Total sales value</th>
             </tr>
           </thead>

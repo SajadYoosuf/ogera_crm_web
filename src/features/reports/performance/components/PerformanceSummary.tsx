@@ -23,12 +23,12 @@ export function PerformanceHero({ summary, loading }: { summary: PerformanceSumm
       sub={`${n(s?.sales_count)} sales by ${n(s?.employees)} employees`}
       loading={loading && !s}
       facts={[
-        { label: "Conversion rate", value: rate(s?.conversion_rate) },
+        { label: "New-lead conversion rate", value: rate(s?.conversion_rate) },
         { label: "Contact rate", value: rate(s?.contact_rate) },
       ]}
       stats={[
         { label: "Assigned leads", value: n(s?.assigned_leads), sub: `${n(s?.contacted_leads)} contacted`, dot: "#EAB308" },
-        { label: "Converted leads", value: n(s?.converted_leads), sub: `${rate(s?.conversion_rate)} conversion`, dot: "#2DD4BF" },
+        { label: "Conversions", value: n(s?.converted_leads), sub: `${rate(s?.conversion_rate)} conversion`, dot: "#2DD4BF" },
         { label: "Completed follow-ups", value: n(s?.completed_followups), sub: "done in this period", dot: "#4ADE80" },
         { label: "Pending follow-ups", value: n(s?.pending_followups), sub: `${n(s?.overdue_followups)} overdue right now`, dot: "#FBBF24" },
       ]}
@@ -68,7 +68,7 @@ export default function PerformanceInsights({ summary, rows, loading }: { summar
             </div>
             <p className="mt-4 break-words font-['Sora',system-ui,sans-serif] text-[30px] font-bold leading-none tracking-[-0.02em] tabular-nums text-[#0B3D2E]">{rupees(top.sales_value)}</p>
             <p className="mt-1.5 text-xs text-[#6B7080]">
-              {n(topRow?.sales_count)} sales · {n(top.converted_leads)} leads converted{topRow ? ` · ${rate(topRow.conversion_rate)} conversion` : ""}
+              {n(topRow?.sales_count)} sales · {n(top.converted_leads)} conversions{topRow ? ` · ${rate(topRow.conversion_rate)} conversion` : ""}
             </p>
           </div>
         )}

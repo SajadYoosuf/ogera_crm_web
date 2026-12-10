@@ -1,4 +1,4 @@
-export type PerformancePeriodKey = "today" | "7d" | "30d" | "this_quarter" | "this_year";
+export type PerformancePeriodKey = "today" | "7d" | "30d" | "this_quarter" | "this_year" | "custom";
 
 export type EmployeeRow = {
   employee_id: number;
@@ -9,6 +9,8 @@ export type EmployeeRow = {
   calls: number;
   activities: number;
   overdue: number;
+  open_leads: number;
+  followups_completed: number;
 };
 
 export type PerformanceData = {

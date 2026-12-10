@@ -18,9 +18,9 @@ export type PerformanceRow = {
   /** Follow-ups still open right now (ignores the range). */
   pending_followups: number;
   overdue_followups: number;
-  /** Of the assigned leads, the ones now converted. */
+  /** Leads this person converted in the period, however old the lead. */
   converted_leads: number;
-  /** Converted as a percent of assigned; null when none were assigned. */
+  /** Of the leads assigned in the period, the percent now converted; null when none were assigned. */
   conversion_rate: number | null;
   sales_count: number;
   sales_value: string;

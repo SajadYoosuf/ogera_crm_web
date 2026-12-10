@@ -18,7 +18,7 @@ const overdueTone = (n: number) => (n > 3 ? { bg: "#FDE2E6", fg: "#B4233F" } : n
 
 interface Props {
   rows: EmployeeRow[];
-  onSelectEmployee?: (id: number | null, name?: string) => void;
+  onSelectEmployee?: (id: number | null) => void;
   selectedEmployee?: number | null;
 }
 
@@ -47,7 +47,7 @@ export default function Leaderboard({ rows, onSelectEmployee, selectedEmployee }
   const [sort, setSort] = useState<SortKey>("converted");
   const sorted = [...rows].sort((a, b) => b[sort] - a[sort] || a.name.localeCompare(b.name));
   const max = sorted[0]?.[sort] ?? 0;
-  const pick = (row: EmployeeRow) => onSelectEmployee?.(selectedEmployee === row.employee_id ? null : row.employee_id, row.name);
+  const pick = (row: EmployeeRow) => onSelectEmployee?.(selectedEmployee === row.employee_id ? null : row.employee_id);
   const label = (row: EmployeeRow, i: number) => `${row.name}, rank ${i + 1}, ${row[sort]} ${SORT_LABEL[sort].toLowerCase()}`;
 
   return (

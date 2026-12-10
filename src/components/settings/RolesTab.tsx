@@ -54,7 +54,7 @@ function displayLevel(level: Level): string {
 // Level pill radio button
 // ---------------------------------------------------------------------------
 
-type LevelOption = { value: Level; label: string; color: string; activeBg: string; activeText: string };
+type LevelOption = { value: Exclude<Level, "custom">; label: string; color: string; activeBg: string; activeText: string };
 
 const LEVEL_OPTIONS: LevelOption[] = [
   { value: "none", label: "None", color: "border-[#E5E7EA] text-[#8A8F9C]", activeBg: "bg-[#E5E7EA]", activeText: "text-[#3A3E4A]" },

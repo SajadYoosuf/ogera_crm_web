@@ -1,6 +1,6 @@
 "use client";
 
-/** Business tab charts: lead funnel, source ranking, activity trend and contact pipelines. */
+/** Charts: source ranking, activity trend and contact pipelines. The lead funnel is in LeadFunnel.tsx. */
 
 import { useState, type PointerEvent } from "react";
 import { shortDay } from "@/features/dashboard/format";
@@ -9,37 +9,6 @@ import type { PerformanceData } from "../api/types";
 type BusinessData = PerformanceData["business"];
 
 const EMPTY = "py-4 text-sm text-[#6B7080]";
-
-// ── Funnel ──────────────────────────────────────────────────────────────────
-
-const FUNNEL_COLORS = ["#5BB894", "#2DA87A", "#1A8D64", "#117250", "#0E4D3A"];
-
-export function FunnelChart({ funnel }: { funnel: BusinessData["funnel"] }) {
-  if (funnel.length === 0) return <p className={EMPTY}>No lead data for this period.</p>;
-  const max = Math.max(1, ...funnel.map((s) => s.count));
-  return (
-    <ul className="space-y-2" aria-label="Lead funnel">
-      {funnel.map((stage, i) => {
-        const pct = (stage.count / max) * 100;
-        return (
-          <li key={stage.slug} className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_2.5rem]">
-            <span className="truncate text-right text-[12.5px] font-medium text-[#3A3E4A]" title={stage.name}>{stage.name}</span>
-            {/* Centred bars narrow step by step, which is what makes it read as a funnel. */}
-            <div className="flex h-10 items-center justify-center rounded-xl bg-[#F4F8F6]" aria-hidden="true">
-              <div
-                className="perf-grow flex h-full min-w-[2.75rem] items-center justify-center rounded-xl"
-                style={{ width: `${Math.max(pct, 8)}%`, background: FUNNEL_COLORS[Math.min(i, FUNNEL_COLORS.length - 1)] }}
-              >
-                <span className="font-['Sora',system-ui,sans-serif] text-[14px] font-bold tabular-nums text-white">{stage.count}</span>
-              </div>
-            </div>
-            <span className="text-xs tabular-nums text-[#8A8F9C]">{Math.round(pct)}%</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 // ── Sources ─────────────────────────────────────────────────────────────────
 
@@ -191,14 +160,16 @@ export function TrendChart({ trend, daysPerPoint }: { trend: BusinessData["trend
           <div className="relative h-[200px] touch-pan-y" onPointerMove={onMove} onPointerLeave={() => setHover(null)} onPointerDown={onMove}>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={`Activity trend: ${trend.reduce((s, d) => s + d.total, 0)} activities, ${trend.reduce((s, d) => s + d.calls, 0)} calls`}>
               {gridValues.map((v) => <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="#E8EEEA" strokeWidth="1" strokeDasharray={v === 0 ? undefined : "3 4"} vectorEffect="non-scaling-stroke" />)}
-              {trend.length > 1 ? (
-                <>
-                  <path d={`${totalLine} L ${W} ${H} L 0 ${H} Z`} fill="#B45309" opacity="0.1" />
-                  <path d={totalLine} fill="none" stroke="#B45309" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                  <path d={smooth(calls)} fill="none" stroke="#1565D8" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                </>
-              ) : null}
+
             </svg>
+            {trend.length > 1 ? (
+              // The key restarts the drawing whenever the figures change.
+              <svg key={trend.map((d) => `${d.date}:${d.total}:${d.calls}`).join()} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" className="perf-draw absolute inset-0 h-full w-full">
+                <path d={`${totalLine} L ${W} ${H} L 0 ${H} Z`} fill="#B45309" opacity="0.1" />
+                <path d={totalLine} fill="none" stroke="#B45309" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                <path d={smooth(calls)} fill="none" stroke="#1565D8" strokeWidth="2.25" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              </svg>
+            ) : null}
             {trend.length === 1 ? (
               <>
                 <span className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B45309]" style={{ left: "50%", top: `${(total[0][1] / H) * 100}%` }} />

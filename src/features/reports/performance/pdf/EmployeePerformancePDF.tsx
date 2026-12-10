@@ -36,8 +36,8 @@ const COLS = [
   { key: "contacted", label: "Contacted leads", w: 11 },
   { key: "completed", label: "Completed follow-ups", w: 11 },
   { key: "pending", label: "Pending follow-ups", w: 11 },
-  { key: "converted", label: "Converted leads", w: 10 },
-  { key: "rate", label: "Conversion rate", w: 10 },
+  { key: "converted", label: "Conversions", w: 10 },
+  { key: "rate", label: "New-lead conversion rate", w: 10 },
   { key: "value", label: "Total sales value", w: 16 },
 ] as const;
 
@@ -115,7 +115,7 @@ export function EmployeePerformancePDF({ companyName, filters, employeeLabel, su
 
         <View style={s.kpis}>
           <Kpi label="Assigned leads" value={String(summary.assigned_leads)} sub={`${summary.contacted_leads} contacted`} />
-          <Kpi label="Converted leads" value={String(summary.converted_leads)} sub={`${rate(summary.conversion_rate)} conversion`} />
+          <Kpi label="Conversions" value={String(summary.converted_leads)} sub={`${rate(summary.conversion_rate)} conversion`} />
           <Kpi label="Completed follow-ups" value={String(summary.completed_followups)} sub="done in this period" />
           <Kpi label="Pending follow-ups" value={String(summary.pending_followups)} sub={`${summary.overdue_followups} overdue now`} />
           <Kpi label="Contact rate" value={rate(summary.contact_rate)} sub="assigned leads contacted" />

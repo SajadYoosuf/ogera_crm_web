@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
@@ -13,8 +13,10 @@ import KpiCards, { type Kpi } from "./components/KpiCards";
 import Gauge from "./components/Gauge";
 import Panel from "./components/Panel";
 import Leaderboard from "./components/Leaderboard";
+import PersonFocus from "./components/PersonFocus";
 import { ActivityBars } from "./components/ActivityBreakdown";
-import { FunnelChart, SourceBars, TrendChart, PipelinePanel, WeekdayBars, StatTiles } from "./components/BusinessCharts";
+import LeadFunnel from "./components/LeadFunnel";
+import { SourceBars, TrendChart, PipelinePanel, WeekdayBars, StatTiles } from "./components/BusinessCharts";
 import type { PerformanceData, PerformancePeriodKey } from "./api/types";
 
 const PERIOD_OPTIONS = [
@@ -38,6 +40,10 @@ const ICON = {
   book: <path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5zM8 7h6" />,
 };
 
+/** The Employee 360 page, opened on the same dates. */
+const profileHref = (id: number, period: PerformancePeriodKey, custom: { from: string; to: string } | null) =>
+  `/dashboard/employee-analytics/employee/${id}?${new URLSearchParams({ period, ...custom })}`;
+
 export default function PerformanceView() {
   const { user } = useAuth();
   const router = useRouter();
@@ -59,17 +65,19 @@ export default function PerformanceView() {
 
   const [period, setPeriod] = useState<PerformancePeriodKey>("30d");
   const [employeeId, setEmployeeId] = useState<number | null>(null);
-  const [employeeName, setEmployeeName] = useState<string | null>(null);
-  const { data, isLoading, error, reload } = usePerformance(period, employeeId);
+  const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
+  const { data, loadedFor, isLoading, error, reload } = usePerformance(period, employeeId, custom);
 
-  const selectEmployee = useCallback((id: number | null, name?: string) => {
-    setEmployeeId(id);
-    setEmployeeName(id == null ? null : (name ?? null));
-  }, []);
+  const pickPreset = (key: PerformancePeriodKey) => { setCustom(null); setPeriod(key); };
+  // Clearing the dates goes back to the default view.
+  const pickDates = (range: { from: string; to: string } | null) => { setCustom(range); setPeriod(range ? "custom" : "30d"); };
+
 
   if (!head) return null;
 
-  const loading = isLoading && !data;
+  // Until the picked person's figures arrive, the ones on screen are someone else's: show skeletons instead.
+  const switching = loadedFor !== employeeId && !error;
+  const loading = (isLoading && !data) || switching;
   const range = data ? rangeLabel(data.period.date_from, data.period.date_to) : "";
 
   return (
@@ -84,7 +92,7 @@ export default function PerformanceView() {
       </header>
 
       <div className="mx-auto flex w-full min-w-0 max-w-[1400px] shrink-0 flex-col gap-4 px-4 pb-8 pt-5 sm:px-7">
-        <PerfToolbar tab={activeTab} onTab={setTab} periods={PERIOD_OPTIONS} period={period} onPeriod={setPeriod} busy={isLoading} onRefresh={() => void reload()} range={range} />
+        <PerfToolbar tab={activeTab} onTab={setTab} periods={PERIOD_OPTIONS} period={period} onPeriod={pickPreset} busy={isLoading} onRefresh={() => void reload()} range={range} custom={custom} onCustom={pickDates} />
 
         {error ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FDECEC] px-4 py-3 text-sm text-[#B42323] ring-1 ring-[#F5C2C2]">
@@ -93,15 +101,12 @@ export default function PerformanceView() {
           </div>
         ) : null}
 
-        {employeeId != null && activeTab === "employee" ? (
-          <p className="flex flex-wrap items-center gap-2 text-sm text-[#3A3E4A]">
-            <span>Showing <b className="font-semibold text-[#0B3D2E]">{employeeName ?? "one employee"}</b> only.</span>
-            <button type="button" onClick={() => selectEmployee(null)} className="min-h-10 rounded-full border border-[#E6EBE8] bg-white px-4 text-[13px] font-semibold text-[#0E4D3A] hover:bg-[#F4FBF7]">Show whole team</button>
-          </p>
+        {employeeId != null && activeTab === "employee" && !(data && !data.employee.team) ? (
+          <PersonFocus employeeId={employeeId} rows={data?.employee.team ?? []} loading={switching || !data} periodLabel={range} profileHref={profileHref(employeeId, period, custom)} onClear={() => setEmployeeId(null)} />
         ) : null}
 
         <div role="tabpanel" id="panel-employee" aria-labelledby="tab-employee" hidden={activeTab !== "employee"} className="flex min-w-0 flex-col gap-4">
-          <EmployeeTab data={data} loading={loading} employeeId={employeeId} onSelectEmployee={selectEmployee} />
+          <EmployeeTab data={data} loading={loading} employeeId={employeeId} onSelectEmployee={setEmployeeId} />
         </div>
         <div role="tabpanel" id="panel-business" aria-labelledby="tab-business" hidden={activeTab !== "business"} className="flex min-w-0 flex-col gap-4">
           <BusinessTab data={data} loading={loading} />
@@ -115,7 +120,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
 // ── Employee tab ─────────────────────────────────────────────────────────────
 
-function EmployeeTab({ data, loading, employeeId, onSelectEmployee }: { data: PerformanceData | null; loading: boolean; employeeId: number | null; onSelectEmployee: (id: number | null, name?: string) => void }) {
+function EmployeeTab({ data, loading, employeeId, onSelectEmployee }: { data: PerformanceData | null; loading: boolean; employeeId: number | null; onSelectEmployee: (id: number | null) => void }) {
   const k = data?.employee.kpis;
   const trend = data?.business.trend ?? [];
   const perDay = data?.business.trend_days_per_point ?? 1;
@@ -124,7 +129,7 @@ function EmployeeTab({ data, loading, employeeId, onSelectEmployee }: { data: Pe
   const top = [...breakdown].sort((a, b) => b.count - a.count).slice(0, 3);
   const TILE_COLORS = ["#0E7A4F", "#1565D8", "#B45309"];
   const team = data?.employee.team ?? null;
-  const topPerson = team ? [...team].sort((a, b) => b.converted - a.converted)[0] : null;
+  const topPerson = team && employeeId == null ? [...team].sort((a, b) => b.converted - a.converted)[0] : null;
 
   const kpis: Kpi[] = [
     { label: "Conversions", value: String(k?.conversions ?? 0), sub: topPerson && topPerson.converted > 0 ? `Top: ${topPerson.name}` : "Leads converted", icon: ICON.trophy, tint: "#E7F5EE", tone: "#0E7A4F" },
@@ -208,14 +213,13 @@ function BusinessTab({ data, loading }: { data: PerformanceData | null; loading:
         </Panel>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <Panel title="Lead sources" hint="Where leads come from, and how many convert" loading={loading} className="lg:col-span-3">
-          <SourceBars sources={b?.sources ?? []} />
-        </Panel>
-        <Panel title="Lead funnel" hint="Leads by their current status" loading={loading} className="lg:col-span-2">
-          <FunnelChart funnel={b?.funnel ?? []} />
-        </Panel>
-      </div>
+      <Panel title="Lead funnel" hint="Leads by their current status, as a share of all leads shown" loading={loading}>
+        <LeadFunnel funnel={b?.funnel ?? []} />
+      </Panel>
+
+      <Panel title="Lead sources" hint="Where leads come from, and how many convert" loading={loading}>
+        <SourceBars sources={b?.sources ?? []} />
+      </Panel>
 
       <Panel title="Contact pipelines" hint="Contacts by type and current stage" loading={loading}>
         <PipelinePanel pipelines={b?.pipelines ?? []} />

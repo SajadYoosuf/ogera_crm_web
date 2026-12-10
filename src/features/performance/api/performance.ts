@@ -6,8 +6,13 @@ export async function getPerformanceData(
   period: PerformancePeriodKey,
   assignedTo?: number | null,
   signal?: AbortSignal,
+  range?: { from: string; to: string } | null,
 ): Promise<PerformanceData> {
   const params = new URLSearchParams({ period });
+  if (period === "custom" && range) {
+    params.set("date_from", range.from);
+    params.set("date_to", range.to);
+  }
   if (assignedTo) params.set("assigned_to", String(assignedTo));
 
   const data = await apiCall<PerformanceData>(

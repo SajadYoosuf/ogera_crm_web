@@ -50,7 +50,7 @@ test.describe("Employee Performance Report", () => {
     await expect(page.getByText("₹3,40,000").first()).toBeVisible();
     await expect(page.getByText("Top performer")).toBeVisible();
     if (info.project.name === "desktop") {
-      for (const heading of ["Employee", "Assigned leads", "Contacted leads", "Completed follow-ups", "Pending follow-ups", "Converted leads", "Conversion rate", "Total sales value"]) {
+      for (const heading of ["Employee", "Assigned leads", "Contacted leads", "Completed follow-ups", "Pending follow-ups", "Conversions", "New-lead conversion rate", "Total sales value"]) {
         await expect(page.getByRole("columnheader", { name: heading, exact: true })).toBeVisible();
       }
     }

@@ -23,10 +23,10 @@ interface MenuItem {
 }
 
 /** Menu entries only admin and manager see. Everything else is open to every signed-in person; the server checks each action. */
-const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expenses", "performance", "reports"]);
+const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expenses", "performance", "employee-analytics", "reports"]);
 
 /** Menu entries only non-head (staff) roles see. */
-const STAFF_ONLY_MENU = new Set(["my-expenses"]);
+const STAFF_ONLY_MENU = new Set(["my-expenses", "my-analytics"]);
 
 const menuItems: MenuItem[] = [
   {
@@ -188,6 +188,18 @@ const menuItems: MenuItem[] = [
     ),
   },
   {
+    id: "employee-analytics",
+    label: "Employee Analytics",
+    href: "/dashboard/employee-analytics",
+    category: "ADMIN",
+    icon: (
+      <>
+        <path d="M3 3v18h18" />
+        <path d="M7 15l4-4 3 3 5-6" />
+      </>
+    ),
+  },
+  {
     id: "reports",
     label: "Reports",
     href: "/dashboard/reports",
@@ -196,6 +208,18 @@ const menuItems: MenuItem[] = [
       <>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
         <path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4" />
+      </>
+    ),
+  },
+  {
+    id: "my-analytics",
+    label: "My Analytics",
+    href: "/dashboard/employee-analytics/me",
+    category: "MAIN",
+    icon: (
+      <>
+        <path d="M3 3v18h18" />
+        <path d="M7 15l4-4 3 3 5-6" />
       </>
     ),
   },
@@ -318,7 +342,7 @@ export default function DashboardSidebar() {
     router.push("/");
   }
 
-  const isActiveItem = (href: string) => href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
+  const isActiveItem = (href: string) => href === "/dashboard" ? pathname === "/dashboard" : pathname === href || pathname.startsWith(`${href}/`);
 
   // Design: the active item is a bordered white card on the white rail; the rest are plain rows.
   const renderLink = (item: MenuItem) => {

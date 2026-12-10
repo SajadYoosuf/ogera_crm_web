@@ -10,10 +10,10 @@ const DATA = {
   employee: {
     kpis: { conversions: 12, calls: 148, connect_rate: 64.2, overdue_followups: 7 },
     team: [
-      { employee_id: 4, name: "Muhammad Abdul Rahman Kunhimohammed", role: "sales_executive", role_name: "Sales Executive", converted: 6, calls: 70, activities: 120, overdue: 4 },
-      { employee_id: 5, name: "Priya Nair", role: "tele_caller", role_name: "Tele Caller", converted: 4, calls: 55, activities: 80, overdue: 0 },
-      { employee_id: 6, name: "Irshad", role: "sales_executive", role_name: "Sales Executive", converted: 2, calls: 23, activities: 41, overdue: 3 },
-      { employee_id: 7, name: "Ajmal", role: "sales_executive", role_name: "Sales Executive", converted: 0, calls: 0, activities: 0, overdue: 0 },
+      { employee_id: 4, name: "Muhammad Abdul Rahman Kunhimohammed", role: "sales_executive", role_name: "Sales Executive", converted: 6, calls: 70, activities: 120, overdue: 4, open_leads: 12, followups_completed: 6 },
+      { employee_id: 5, name: "Priya Nair", role: "tele_caller", role_name: "Tele Caller", converted: 4, calls: 55, activities: 80, overdue: 0, open_leads: 8, followups_completed: 2 },
+      { employee_id: 6, name: "Irshad", role: "sales_executive", role_name: "Sales Executive", converted: 2, calls: 23, activities: 41, overdue: 3, open_leads: 11, followups_completed: 5 },
+      { employee_id: 7, name: "Ajmal", role: "sales_executive", role_name: "Sales Executive", converted: 0, calls: 0, activities: 0, overdue: 0, open_leads: 8, followups_completed: 2 },
     ],
     activity_breakdown: [
       { type: "call", label: "Call", count: 148 }, { type: "whatsapp", label: "WhatsApp", count: 90 }, { type: "field_visit", label: "Field visit", count: 31 },
@@ -75,7 +75,16 @@ test.describe("Performance", () => {
     await expect.poll(() => requests.some((r) => r.includes("period=7d"))).toBe(true);
     await page.getByRole("button", { name: /^Priya Nair, rank 2/ }).last().click();
     await expect.poll(() => requests.some((r) => r.includes("assigned_to=5"))).toBe(true);
-    await expect(page.getByText("Showing")).toContainText("Priya Nair");
+    const person = page.getByRole("region", { name: "Selected person" });
+    await expect(person.getByRole("heading", { name: "Priya Nair" })).toBeVisible();
+    await expect(person.getByRole("heading", { name: "Priya Nair" })).toBeInViewport();
+    await expect(person.getByRole("list", { name: "What needs attention" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "overflow").toBeLessThanOrEqual(1);
+    await person.screenshot({ path: `test-results/performance-person-${test.info().project.name}.png` });
+    const profile = person.getByRole("link", { name: "See full profile" });
+    await expect(profile).toHaveAttribute("href", "/dashboard/employee-analytics/employee/5?period=7d");
+    await person.getByRole("button", { name: "Show whole team" }).click();
+    await expect(person).toBeHidden();
   });
 
   test("shows an error banner with a retry", async ({ page }) => {
@@ -119,4 +128,42 @@ test.describe("Performance", () => {
       });
     }
   }
+
+  test("custom dates ask the server for that range, and a preset takes over again", async ({ page }) => {
+    await signInAs(page, ADMIN);
+    const requests: string[] = [];
+    await stub(page);
+    await page.route("**/api/v1/analytics/performance**", (route) => { requests.push(new URL(route.request().url()).search); return route.fallback(); });
+    await page.goto("/dashboard/performance");
+    await page.getByRole("button", { name: /^Custom date/ }).click();
+    await page.getByRole("button", { name: "Last 90 days" }).click();
+    await expect.poll(() => requests.some((r) => r.includes("period=custom") && r.includes("date_from=") && r.includes("date_to="))).toBe(true);
+    await expect(page.getByRole("button", { name: "This year" })).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "7 days" }).click();
+    await expect.poll(() => requests.at(-1)).toBe("?period=7d");
+    await expect(page.getByRole("button", { name: "Custom date: Custom date" })).toBeVisible();
+  });
+
+  test("funnel draws columns and fits every width", async ({ page }, info) => {
+    const funnel = [["new", "New", 641], ["attempt_to_contact", "Attempt to contact", 1017], ["contacted", "Contacted", 2203], ["qualified", "Qualified", 1695], ["converted", "Converted", 2712],
+      ["lost", "Lost", 1692], ["not_interested", "Not Interested", 960], ["junk_lead", "Junk Lead", 50], ["not_qualified", "Not Qualified", 30]].map(([slug, name, count]) => ({ slug, name, count }));
+    await signInAs(page, ADMIN);
+    await stub(page, { ...DATA, business: { ...DATA.business, funnel } });
+    await page.goto("/dashboard/performance?tab=business");
+    await expect(page.getByRole("list", { name: "In the pipeline and won" }).getByRole("listitem")).toHaveCount(5);
+    await expect(page.getByRole("list", { name: "Closed without a sale" }).getByRole("listitem")).toHaveCount(4);
+    await expect(page.locator("#panel-business .perf-draw")).toHaveCount(1);
+    await page.getByRole("group", { name: "Lead funnel" }).screenshot({ path: `test-results/performance-funnel-${info.project.name}.png`, animations: "disabled" });
+    for (const width of [280, 390, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${width}px`).toBeLessThanOrEqual(1);
+    }
+    // The toolbar at a phone and a laptop width.
+    for (const width of [390, 1210]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.reload();
+      await expect(page.getByRole("button", { name: /^Custom date/ })).toBeInViewport();
+      await page.screenshot({ path: `test-results/performance-toolbar-${width}-${info.project.name}.png`, animations: "disabled" });
+    }
+  });
 });
