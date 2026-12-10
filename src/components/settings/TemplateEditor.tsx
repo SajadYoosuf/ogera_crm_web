@@ -50,13 +50,17 @@ type Form = {
 };
 
 function formFrom(t: WhatsAppTemplate | null): Form {
+  // header_media_url holds our local /uploads/... path. After a sync Meta may only return
+  // a handle (or a CDN URL that parse_meta_components now routes to header_media_url).
+  // Fall back to header_handle so the editor always shows something in the URL field.
+  const mediaUrl = t?.header_media_url || t?.header_handle || "";
   return {
     name: t?.name ?? "",
     language: t?.language ?? "en_US",
     category: t?.category ?? "MARKETING",
     headerType: t?.header_type ?? "",
     headerContent: t?.header_content ?? "",
-    headerMediaUrl: t?.header_media_url ?? "",
+    headerMediaUrl: mediaUrl,
     body: t?.body_text ?? "",
     footer: t?.footer_text ?? "",
     buttons: t?.buttons ?? [],
