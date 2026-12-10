@@ -11,6 +11,10 @@ export const API_ORIGIN = (CONFIGURED_ORIGIN ?? "http://localhost:8000").replace
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").
 export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
+// Where uploaded files (/uploads/...) are read from. Set NEXT_PUBLIC_MEDIA_BASE_URL to the
+// production backend to read VPS files while the API points at localhost.
+export const MEDIA_ORIGIN = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "");
+
 // Shown once in the browser console (development only) so you can see which backend this build is calling.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
   console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${CONFIGURED_ORIGIN ? "" : " (NEXT_PUBLIC_API_BASE_URL not set, using local backend)"}`);

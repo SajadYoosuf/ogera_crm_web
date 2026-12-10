@@ -518,61 +518,58 @@ button, input, select, textarea { font: inherit; }
   display: flex;
   align-items: center;
 }
+/* Boxed field with a leading icon, matching the Ogera HR sign-in inputs:
+   rounded border, soft shadow, darker border on hover, ink border + soft ring on focus. */
+.login-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  color: #5a6478;
+  pointer-events: none;
+  transition: color 150ms ease;
+}
+.login-input-row:focus-within .login-input-icon {
+  color: #0e7a4f;
+}
 .login-input {
   width: 100%;
-  height: clamp(42px, 6vh, 48px);
+  height: 52px;
   min-width: 0;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1.5px solid #d5d8dc;
-  border-radius: 0;
-  background: transparent;
-  color: #111418;
+  padding: 0 16px 0 52px;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
 }
 .login-input.has-toggle {
-  padding-right: 48px;
-}
-.login-input::placeholder {
-  color: #8a9099;
-}
-.login-input:focus {
-  outline: none; /* removed by :focus-visible below */
-}
-/* Show a visible ring for keyboard navigation; mouse clicks don't trigger :focus-visible */
-.login-input:focus-visible {
-  outline: 2px solid #111418;
-  outline-offset: 3px;
-  border-bottom-color: #111418;
-}
-.login-input:-webkit-autofill {
-  -webkit-text-fill-color: #111418;
-  box-shadow: inset 0 0 0 100px #ffffff;
+  padding-right: 52px;
 }
 .login-eye {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: 6px;
   z-index: 1;
   transform: translateY(-50%);
   touch-action: manipulation;
-  display: flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
   border: none;
+  border-radius: 8px;
   background: transparent;
   color: #5b616a;
   cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
 .login-eye:hover {
+  background: #f2f3f5;
   color: #111418;
 }
 .login-eye:focus-visible {
   outline: 2px solid #111418;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .login-message {
   margin: 0;
@@ -960,4 +957,72 @@ button, input, select, textarea { font: inherit; }
   .login-card {
     gap: 32px;
   }
+}
+
+
+/* ── Sign-in text fields: soft filled look ──────────────────────────────
+   Kept to the sign-in screen. The rest of the app uses the bordered fields from src/components/ui and .crm-input.
+   A pale rounded fill with no outline; focus lays a green line along the bottom edge. */
+:root {
+  --field-bg: #eef1f5;
+  --field-bg-hover: #e8ecf1;
+  --field-bg-focus: #f4f6f9;
+  --field-text: #111418;
+  --field-placeholder: #7b8494;
+  --field-accent: #0e7a4f;
+}
+.login-input {
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background-color: var(--field-bg);
+  color: var(--field-text);
+  box-shadow: inset 0 -2px 0 0 transparent;
+  outline: none;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.login-input::placeholder {
+  color: var(--field-placeholder);
+}
+.login-input:hover:not(:disabled) {
+  background-color: var(--field-bg-hover);
+}
+.login-input:focus,
+.login-input:focus-visible {
+  outline: none;
+  background-color: var(--field-bg-focus);
+  box-shadow: inset 0 -2px 0 0 var(--field-accent);
+}
+.login-input[aria-invalid="true"] {
+  box-shadow: inset 0 -2px 0 0 var(--danger);
+}
+.login-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+/* Saved-password fill must not repaint the field white or yellow. */
+.login-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--field-text);
+  box-shadow: inset 0 0 0 100px var(--field-bg);
+}
+.login-input:-webkit-autofill:focus {
+  box-shadow: inset 0 0 0 100px var(--field-bg-focus), inset 0 -2px 0 0 var(--field-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-input {
+    transition: none;
+  }
+}
+
+/* Performance page: bars grow in once when the data first lands. Motion answers a load, not a hover. */
+@keyframes perf-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.perf-grow {
+  transform-origin: left center;
+  animation: perf-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf-grow { animation: none; }
 }

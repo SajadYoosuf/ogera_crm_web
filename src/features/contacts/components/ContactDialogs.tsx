@@ -209,8 +209,9 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
               )}
             </FormSection>
 
-            <FormSection title="Note">
+            <FormSection title="Note and tags">
               <Textarea aria-label="Note" rows={3} value={editor.values.note} onChange={(e) => updateForm("note", e.target.value)} placeholder="Any important detail about this contact (optional)" />
+              <Input label="Tags" value={editor.values.tags} onChange={(e) => updateForm("tags", e.target.value)} placeholder="e.g. vip, follow-up, bulk" hint="Optional. Separate tags with commas." />
             </FormSection>
 
             {formError && (

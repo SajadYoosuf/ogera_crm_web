@@ -1,4 +1,4 @@
-import { CalendarCheck, FileText, Handshake, LayoutDashboard, LifeBuoy, MapPin, MessageCircle, Package, Settings, ShoppingBag, SquareCheckBig, TrendingUp, UserCheck, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ChartColumn, FileText, Handshake, LayoutDashboard, LifeBuoy, MapPin, MessageCircle, Package, Settings, ShoppingBag, SquareCheckBig, TrendingUp, UserCheck, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react";
 import { isLeadHead } from "@/lib/shared/roles";
 
 export type NavGroupKey = "overview" | "sales" | "work" | "team" | "footer";
@@ -20,7 +20,7 @@ export const NAV_GROUPS: Array<{ key: NavGroupKey; title?: string }> = [
 ];
 
 /** Entries only admin and manager see. Everything else is open to every signed-in person; the server checks each action. */
-const HEAD_ONLY = new Set(["employees", "field-map", "attendance", "expenses", "performance"]);
+const HEAD_ONLY = new Set(["employees", "field-map", "attendance", "expenses", "performance", "reports"]);
 /** Entries only staff roles see. */
 const STAFF_ONLY = new Set(["my-expenses"]);
 
@@ -41,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "tickets", label: "Support", href: "/dashboard/tickets", icon: LifeBuoy, group: "work" },
   { id: "my-expenses", label: "My Expenses", href: "/dashboard/my-expenses", icon: Wallet, group: "work" },
   { id: "performance", label: "Performance", href: "/dashboard/performance", icon: TrendingUp, group: "team" },
+  { id: "reports", label: "Reports", href: "/dashboard/reports", icon: ChartColumn, group: "team" },
   { id: "employees", label: "Employees", href: "/dashboard/employees", icon: Users, group: "team" },
   { id: "attendance", label: "Attendance", href: "/dashboard/attendance", icon: CalendarCheck, group: "team" },
   { id: "field-map", label: "Field map", href: "/dashboard/field-map", icon: MapPin, group: "team" },

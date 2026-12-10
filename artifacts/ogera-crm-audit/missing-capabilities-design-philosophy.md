@@ -1,0 +1,11 @@
+# Signal Anatomy
+
+Signal Anatomy treats absence as a visible system: missing links become interruptions, unmeasured work becomes empty coordinates, and operational risk appears as pressure building behind a closed gate. Space is used diagnostically, with large quiet fields broken by precise streams, nodes, and gaps. Every composition must feel meticulously crafted, the product of deep expertise and countless adjustments to alignment, rhythm, and visual weight.
+
+Color behaves like a clinical signal language. Deep green represents healthy continuity; pale mint marks capability already present; amber identifies friction and avoidable loss; vermilion is reserved for exposure, leakage, or control failure. The palette must be calibrated with painstaking attention so the reader understands severity before reading. Texture is restrained and structural—fine grids, contour lines, and repeated measurement ticks suggest a system being examined at microscopic depth.
+
+Scale communicates consequence. A small missing control may cast a large downstream shadow; a single break in identity, data, or automation can fragment many later outcomes. Graphs, process maps, risk matrices, and annotated interface evidence carry the narrative. Typography remains sparse and exact, used as labels on the anatomy rather than prose laid over it. Master-level execution is visible in every connector, margin, number, and legend.
+
+The pages progress like a diagnostic atlas: symptom, mechanism, consequence, intervention, proof. Each spread isolates one capability and shows why it exists, how it changes the flow of work, and what measurable signal should improve. The work should appear labored over with care by someone at the absolute top of their field, with complex systems distilled into calm, immediately legible structures.
+
+The subtle conceptual reference is a pressure-and-flow map: information enters as a weak signal, moves through valves of ownership and control, and either becomes trusted revenue or leaks into uncertainty. This thread is never illustrated literally; it is felt through interrupted lines, measured gradients, and restored continuity. The final artifact is an analytical object whose painstaking craftsmanship makes invisible operational loss visible.

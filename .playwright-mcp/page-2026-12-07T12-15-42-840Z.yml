@@ -1,0 +1,44 @@
+- generic [active] [ref=e1]:
+  - main "Welcome Back!" [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - img "Ogera logo" [ref=e6]
+        - generic [ref=e7]:
+          - heading "Namaskaram! Welcome to Ogera." [level=1] [ref=e8]: Namaskaram!Welcome to Ogera.
+          - paragraph [ref=e9]: ഒരു ലീഡും ഇനി മിസ്സാകില്ല.
+          - paragraph [ref=e10]: Every lead — from WhatsApp, calls, Instagram or walk-ins — saved in one clean list. Get a reminder for every follow-up, at every stage. Never forget a customer again.
+      - generic [ref=e11]:
+        - generic [ref=e12]:
+          - generic [ref=e13]: Every lead source
+          - generic [ref=e16]: Every follow-up
+          - generic [ref=e19]: Every stage
+        - paragraph [ref=e22]: © 2026 Ogera Ventures Pvt. Ltd. · Made in Kerala
+    - generic [ref=e24]:
+      - generic [ref=e25]:
+        - generic [ref=e26]: Ogera CRM
+        - group "Language" [ref=e27]:
+          - button "English" [pressed] [ref=e28] [cursor=pointer]
+          - button "മലയാളം" [ref=e29] [cursor=pointer]
+      - generic [ref=e30]:
+        - heading "Welcome Back!" [level=2] [ref=e31]
+        - generic [ref=e32]:
+          - generic [ref=e33] [cursor=pointer]: Email address
+          - textbox "Email address" [ref=e35]:
+            - /placeholder: you@example.com…
+        - generic [ref=e36]:
+          - generic [ref=e37] [cursor=pointer]: Password
+          - generic [ref=e38]:
+            - textbox "Password" [ref=e39]:
+              - /placeholder: Enter your password
+            - button "Show password" [ref=e40] [cursor=pointer]
+        - button "Login" [ref=e45] [cursor=pointer]
+        - generic [ref=e46]:
+          - paragraph [ref=e47]:
+            - text: Forgot password?
+            - link "Reset here" [ref=e48] [cursor=pointer]:
+              - /url: /forgot-password
+          - paragraph [ref=e49]:
+            - text: Need help?
+            - link "Chat with us on WhatsApp" [ref=e50] [cursor=pointer]:
+              - /url: https://wa.me/917994436444
+  - button "Open Next.js Dev Tools" [ref=e56] [cursor=pointer]

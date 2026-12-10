@@ -99,7 +99,7 @@ const SECTIONS: SectionItem[] = [
   {
     key: "templates",
     label: "WhatsApp Templates",
-    description: "Message templates for Meta",
+    description: "Create templates and submit them to Meta for approval. Use \"Sync from Meta\" to pull templates approved elsewhere.",
     headOnly: true,
     icon: (
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
