@@ -109,7 +109,7 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
   const ACCEPT: Record<string, string> = {
     image: "image/jpeg,image/png",
     video: "video/mp4,video/3gpp",
-    document: "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain",
+    document: "application/pdf",
   };
 
   async function handleMediaFile(file: File) {
@@ -283,7 +283,7 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
                   <p className={hintClass}>
                     {f.headerType === "image" && "JPEG or PNG, up to 5 MB."}
                     {f.headerType === "video" && "MP4 or 3GPP, up to 16 MB."}
-                    {f.headerType === "document" && "PDF, Word, PowerPoint, Excel or plain text, up to 16 MB."}
+                    {f.headerType === "document" && "PDF only, up to 16 MB. (Meta does not accept other document formats for template headers.)"}
                     {" "}The file is stored on your server per tenant and Meta fetches it on approval.
                   </p>
                 </div>

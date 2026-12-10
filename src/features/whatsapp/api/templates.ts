@@ -116,11 +116,11 @@ export const createTemplate = (token: string, input: WhatsAppTemplateInput): Pro
 
 /** PUT /whatsapp/templates/{id} — a submitted template goes back to Meta for review. */
 export const updateTemplate = (token: string, id: number, input: WhatsAppTemplateInput): Promise<WhatsAppTemplate> =>
-  apiCall<WhatsAppTemplate>(token, "PUT", `/whatsapp/templates/${id}`, input, 30_000);
+  apiCall<WhatsAppTemplate>(token, "PUT", `/whatsapp/templates/${id}`, input, 120_000);
 
 /** POST /whatsapp/templates/{id}/submit — sends a draft to Meta for approval. */
 export const submitTemplate = (token: string, id: number): Promise<WhatsAppTemplate> =>
-  apiCall<WhatsAppTemplate>(token, "POST", `/whatsapp/templates/${id}/submit`, undefined, 30_000);
+  apiCall<WhatsAppTemplate>(token, "POST", `/whatsapp/templates/${id}/submit`, undefined, 120_000);
 
 /** POST /whatsapp/templates/sync — pulls every template and status from Meta. */
 export const syncTemplates = (token: string): Promise<TemplateSyncResult> =>
