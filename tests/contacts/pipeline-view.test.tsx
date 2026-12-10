@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PipelineView from "@/features/contacts/PipelineView";
+import { clearPipelineBoardCache } from "@/features/contacts/pipelineBoardCache";
 import { listPipelineContacts, listPipelineStages, setContactStage } from "@/features/contacts/api/contacts";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ token: "test-token" }) }));
@@ -37,6 +38,7 @@ describe("PipelineView", () => {
   afterEach(cleanup);
 
   beforeEach(() => {
+    clearPipelineBoardCache();
     vi.mocked(listPipelineStages).mockImplementation(async (_token, type) => stagesFor(type));
     vi.mocked(listPipelineContacts).mockResolvedValue([]);
     vi.mocked(setContactStage).mockClear();

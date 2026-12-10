@@ -12,7 +12,8 @@ interface Props {
   contact: PipelineContact;
   /** Undefined while loading or when the products could not be loaded. */
   summary?: ProductSummary;
-  onClick?: () => void;
+  /** Opens the contact. Takes the contact, so one stable function serves every card and memo can skip them. */
+  onOpen?: (contact: PipelineContact) => void;
 }
 
 /** The card as plain markup. The board draws it twice: in the column, and floating under the pointer while it is dragged. */
@@ -61,7 +62,8 @@ export function PipelineCardView({ contact, summary }: { contact: PipelineContac
   );
 }
 
-function PipelineCard({ contact, summary, onClick }: Props) {
+function PipelineCard({ contact, summary, onOpen }: Props) {
+  const onClick = () => onOpen?.(contact);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: contact.id });
   return (
     <div

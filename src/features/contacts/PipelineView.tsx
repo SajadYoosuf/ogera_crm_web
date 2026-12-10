@@ -26,10 +26,12 @@ import {
   type PipelineContact,
 } from "./api/contacts";
 import { fromApi } from "./utils";
+import { boardCache } from "./pipelineBoardCache";
 import { centsToRupees, sumProductCents, usePipelineProductTotals } from "./hooks/usePipelineProductTotals";
 import { formatRupees } from "@/lib/shared/format";
 
 const SEARCH_DELAY_MS = 300;
+
 
 export default function PipelineView() {
   const { token } = useAuth();
@@ -46,7 +48,12 @@ export default function PipelineView() {
   const [boardTab, setBoardTab] = useState<PipelineTab | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<PipelineTab, number>>({ consumer: 0, partner: 0, dealer: 0 });
+  // While a big board downloads: how many contacts are in so far, of how many.
+  const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const requestSeq = useRef(0);
+  const loadAbort = useRef<AbortController | null>(null);
+  // The cache entry the board on screen came from, so a moved card is moved there too.
+  const boardKey = useRef<string | null>(null);
 
   const hasFilters = Object.values(filters).some(Boolean);
   const showSkeleton = (isLoading && (boardTab !== tab || stages.length === 0)) || (boardTab === null && !error);
@@ -72,17 +79,45 @@ export default function PipelineView() {
       if (!token) return;
       // Only the newest request may update the board, so a slow earlier response cannot overwrite newer filters.
       const seq = ++requestSeq.current;
-      // A silent reload (after a change in the detail modal) keeps the current board on screen instead of showing the spinner.
-      if (!options.silent) {
+      loadAbort.current?.abort();
+      const controller = new AbortController();
+      loadAbort.current = controller;
+      const cacheKey = `${token}|${contactType}|${JSON.stringify(apiFilters)}`;
+      const cached = boardCache.get(cacheKey);
+      // A board seen before shows at once and is refreshed quietly; so is a reload after a change in the detail modal.
+      const silent = options.silent || Boolean(cached);
+      boardKey.current = cacheKey;
+      if (cached) {
+        setStages(cached.stages);
+        setContacts(cached.contacts);
+        setBoardTab(contactType);
+        setCounts((prev) => ({ ...prev, [contactType]: cached.contacts.length }));
+      }
+      if (!silent) {
         setIsLoading(true);
         setError(null);
       }
+      const stagesRequest = listPipelineStages(token, contactType);
+      // A first load fills the board in as pages arrive: the columns appear as soon as the stages are in.
+      if (!silent) {
+        stagesRequest.then((loaded) => { if (seq === requestSeq.current) setStages(loaded); }, () => undefined);
+      }
+      const onProgress = silent ? undefined : (loaded: PipelineContact[], total: number) => {
+        if (seq !== requestSeq.current) return;
+        setContacts(loaded);
+        setBoardTab(contactType);
+        setProgress(loaded.length < total ? { loaded: loaded.length, total } : null);
+      };
       // Settled separately: the stage columns must still show when only the contacts request fails.
       const [stagesResult, contactsResult] = await Promise.allSettled([
-        listPipelineStages(token, contactType),
-        listPipelineContacts(token, contactType, apiFilters),
+        stagesRequest,
+        listPipelineContacts(token, contactType, apiFilters, { onProgress, signal: controller.signal }),
       ]);
-      if (seq !== requestSeq.current) return;
+      if (seq !== requestSeq.current || controller.signal.aborted) return;
+      setProgress(null);
+      if (stagesResult.status === "fulfilled" && contactsResult.status === "fulfilled") {
+        boardCache.set(cacheKey, { stages: stagesResult.value, contacts: contactsResult.value });
+      }
       const loadedContacts = contactsResult.status === "fulfilled" ? contactsResult.value : [];
       // Cleared on failure, so another tab's columns are never left on screen.
       setStages(stagesResult.status === "fulfilled" ? stagesResult.value : []);
@@ -98,7 +133,11 @@ export default function PipelineView() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(tab); }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // Hidden or unmounted: stop downloading. Showing the page again starts a fresh (quiet) load.
+      loadAbort.current?.abort();
+    };
   }, [load, tab]);
 
   // Edit, delete and the detail modal are the same as on the Contacts page. Any change reloads the board quietly.
@@ -126,10 +165,13 @@ export default function PipelineView() {
   // The card moves at once and the server is told afterwards. If the server refuses, the card goes back.
   async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
     if (!token) return;
-    const before = contacts;
-    setContacts((current) => current.map((item) => (item.id === contact.id
-      ? { ...item, lead_stage: { stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label, changed_at: new Date().toISOString() } }
-      : item)));
+    const patch = (changes: Partial<PipelineContact>) => {
+      const update = (list: PipelineContact[]) => list.map((item) => (item.id === contact.id ? { ...item, ...changes } : item));
+      setContacts(update);
+      const entry = boardKey.current ? boardCache.get(boardKey.current) : undefined;
+      if (entry) boardCache.set(boardKey.current!, { ...entry, contacts: update(entry.contacts) });
+    };
+    patch({ lead_stage: { stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label, changed_at: new Date().toISOString() } });
     setPendingMove(null);
     setMoveBusy(true);
     setMoveError("");
@@ -137,10 +179,11 @@ export default function PipelineView() {
       const result = await setContactStage(token, contact.id, stage.id, details);
       if (result.sale_prompt) setSalePrompt({ id: contact.id, name: contact.name });
       if (result.quotation_prompt) setQuotationPrompt({ id: contact.id, name: contact.name });
-      // Quiet refresh in the background, so the board matches the server without a spinner.
-      void load(tab, { silent: true });
+      // The card already shows the new stage. The one other field a move changes is "Sale pending": on at Won
+      // (no sale is made after this move yet), off anywhere else. So no reload of thousands of contacts per drop.
+      patch({ sale_pending: stage.slug === "won" });
     } catch (err) {
-      setContacts(before);
+      patch({ lead_stage: contact.lead_stage, sale_pending: contact.sale_pending });
       setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
     } finally {
       setMoveBusy(false);
@@ -192,7 +235,11 @@ export default function PipelineView() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <PipelineTabBar active={tab} onChange={handleTabChange} />
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-navy-500">
-              <span><span className="font-medium tabular-nums text-navy-900">{counts[tab]}</span> contacts</span>
+              {progress ? (
+                <span role="status">Loading <span className="font-medium tabular-nums text-navy-900">{progress.loaded.toLocaleString("en-IN")}</span> of {progress.total.toLocaleString("en-IN")} contacts…</span>
+              ) : (
+                <span><span className="font-medium tabular-nums text-navy-900">{counts[tab]}</span> contacts</span>
+              )}
               {stages.length > 0 && <span><span className="font-medium tabular-nums text-navy-900">{stages.length}</span> stages</span>}
               {contacts.length > 0 && <span>Needed <span className="font-medium tabular-nums text-brand-700">{formatRupees(centsToRupees(boardTotalCents))}</span></span>}
             </p>

@@ -320,31 +320,51 @@ export type PipelineFilters = {
 
 /**
  * Fetch all contacts of one type for the pipeline board, after the given filters.
- * The backend caps `limit` at 100 per request, so pages are fetched until every row is loaded.
+ * The backend caps `limit` at 100 per request. The first page says how many there are; the rest are then
+ * fetched a few at a time in parallel (not one after another), and `onProgress` hears each page as it lands,
+ * so the board can fill in while the rest arrive. Aborting `signal` stops it before the next page.
  */
 export async function listPipelineContacts(
   accessToken: string,
   contactType: string,
   filters: PipelineFilters = {},
+  options: { onProgress?: (loaded: PipelineContact[], total: number) => void; signal?: AbortSignal } = {},
 ): Promise<PipelineContact[]> {
+  const { onProgress, signal } = options;
   const PAGE_SIZE = 100;
-  const all: ApiContact[] = [];
-  let skip = 0;
-  let total = Number.POSITIVE_INFINITY;
-  while (skip < total) {
+  const PARALLEL = 6;
+  const fetchPage = (skip: number) => {
     const query = new URLSearchParams({ contact_type: contactType, limit: String(PAGE_SIZE), skip: String(skip) });
     for (const [key, value] of Object.entries(filters)) {
       if (value !== undefined && value !== "") query.set(key, String(value));
     }
-    const data = await request<ContactList>(`/contacts?${query}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    all.push(...data.items);
-    total = data.total;
-    if (data.items.length === 0) break;
-    skip += data.items.length;
-  }
-  return all as unknown as PipelineContact[];
+    // Leaving the page or starting a newer load stops the rest, so they do not hold up other pages' requests.
+    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+    return request<ContactList>(`/contacts?${query}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  };
+
+  const first = await fetchPage(0);
+  const total = first.total;
+  // Pages are kept in their slot, so the board's order is the server's order however they arrive.
+  const pages: ApiContact[][] = [first.items];
+  const flat = () => pages.flatMap((page) => page ?? []) as unknown as PipelineContact[];
+  onProgress?.(flat(), total);
+
+  const offsets: number[] = [];
+  for (let skip = first.items.length; first.items.length > 0 && skip < total; skip += PAGE_SIZE) offsets.push(skip);
+  let next = 0;
+  const worker = async () => {
+    while (next < offsets.length) {
+      const index = next++;
+      const data = await fetchPage(offsets[index]);
+      pages[index + 1] = data.items;
+      onProgress?.(flat(), total);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, offsets.length) }, worker));
+  // Rows added or removed while paging can shift a row across a page edge; keep one of each.
+  const seen = new Set<number>();
+  return flat().filter((contact) => (seen.has(contact.id) ? false : (seen.add(contact.id), true)));
 }
 
 /** Calls a protected /contacts route with request/response logging and session-aware errors. */

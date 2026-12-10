@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import PipelineCard from "./PipelineCard";
 import type { PipelineContact, PipelineStageItem } from "@/features/contacts/api/contacts";
@@ -16,6 +16,10 @@ interface Props {
   onDropContact?: (contactId: number, stage: PipelineStageItem) => void; // marks the column as a drop target
 }
 
+/** Cards drawn at first, and added each time the list is scrolled near its end. */
+const FIRST_CARDS = 30;
+const MORE_CARDS = 60;
+
 const TERMINAL_SLUGS = new Set(["won", "lost", "inactive", "inactive_dealer"]);
 // Won reads green, lost and inactive read grey, so the end of the board is clear at a glance.
 const ACCENT = (slug: string) => (slug === "won" ? "bg-brand-gradient" : TERMINAL_SLUGS.has(slug) ? "bg-navy-300" : "bg-navy-200");
@@ -24,6 +28,22 @@ function PipelineColumn({ stage, contacts, productTotals, onCardClick, onDropCon
   const neededCents = sumProductCents(contacts, productTotals);
   const { setNodeRef, isOver } = useDroppable({ id: stage.id, disabled: !onDropContact });
   const isDropTarget = isOver;
+  // A column can hold thousands of contacts. Drawing them all makes the page slow and every drag stutter, so
+  // the column draws the first few and adds more as its list is scrolled; the count and amount still cover all.
+  const [shown, setShown] = useState(FIRST_CARDS);
+  const listRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const hasMore = contacts.length > shown;
+  useEffect(() => {
+    const target = moreRef.current;
+    if (!hasMore || !target) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setShown((n) => n + MORE_CARDS); },
+      { root: listRef.current, rootMargin: "0px 0px 400px 0px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, shown]);
 
   return (
     <section
@@ -46,11 +66,22 @@ function PipelineColumn({ stage, contacts, productTotals, onCardClick, onDropCon
       </div>
 
       {/* Cards */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-3">
+      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-2 pb-3">
         {contacts.length === 0 ? (
           <div className="rounded-control border border-dashed border-navy-200 p-4 text-center text-xs text-navy-400">No contacts</div>
         ) : (
-          contacts.map((c) => <PipelineCard key={c.id} contact={c} summary={productTotals.get(c.id)} onClick={() => onCardClick?.(c)} />)
+          contacts.slice(0, shown).map((c) => <PipelineCard key={c.id} contact={c} summary={productTotals.get(c.id)} onOpen={onCardClick} />)
+        )}
+        {hasMore && (
+          <div ref={moreRef}>
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + MORE_CARDS)}
+              className="tap w-full rounded-control border border-dashed border-navy-200 bg-white/60 px-3 py-2 text-xs font-medium text-navy-600 hover:border-navy-300 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
+            >
+              Show more ({(contacts.length - shown).toLocaleString("en-IN")} left)
+            </button>
+          </div>
         )}
       </div>
     </section>
