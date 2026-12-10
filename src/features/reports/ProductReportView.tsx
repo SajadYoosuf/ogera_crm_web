@@ -1,7 +1,7 @@
 "use client";
 
+import BackLink from "@/components/BackLink";
 import { useEffect, useMemo } from "react";
-import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
@@ -47,23 +47,21 @@ export default function ProductReportView() {
   const reset = () => update({ ...defaults, employee: undefined });
 
   return (
-    <div className="relative flex flex-1 flex-col bg-[#F2F7F4]">
+    <div className="relative flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2">
-            <Link href="/dashboard/reports" className="hidden text-[13px] font-semibold text-[#8A8F9C] hover:text-[#0E4D3A] sm:inline">Reports</Link>
-            <span className="hidden text-[#C2C6CE] sm:inline" aria-hidden="true">/</span>
-            <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Product Report</h1>
-          </nav>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Product Report</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS}>
           <NavbarUserSection />
         </div>
       </header>
 
+      <BackLink href="/dashboard/reports" label="Back to reports" />
+
       <ProductHero summary={data?.summary ?? null} loading={loading} />
 
-      <div className="mx-auto flex w-full min-w-0 max-w-[1400px] shrink-0 flex-col gap-5 px-4 pb-8 sm:px-7">
+      <div className="mx-auto flex w-full min-w-0 max-w-[1400px] shrink-0 flex-col gap-5 px-4 pb-8 pt-4 sm:px-7">
         <ReportFilterBar
           filtered={filtered}
           onReset={reset}

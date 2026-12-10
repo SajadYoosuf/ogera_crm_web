@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonClass } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -89,14 +90,14 @@ export default function PerformanceView() {
         {error ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FDECEC] px-4 py-3 text-sm text-[#B42323] ring-1 ring-[#F5C2C2]">
             <span>{error.message}{data ? " Showing the last data that loaded." : ""}</span>
-            <button type="button" onClick={() => void reload()} className="min-h-10 rounded-full bg-white px-4 font-semibold ring-1 ring-[#F5C2C2] hover:bg-[#FFF5F5]">Try again</button>
+            <button type="button" onClick={() => void reload()} className={buttonClass("danger", "md")}>Try again</button>
           </div>
         ) : null}
 
         {employeeId != null && activeTab === "employee" ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-[#3A3E4A]">
             <span>Showing <b className="font-semibold text-[#0B3D2E]">{employeeName ?? "one employee"}</b> only.</span>
-            <button type="button" onClick={() => selectEmployee(null)} className="min-h-10 rounded-full border border-[#E6EBE8] bg-white px-4 text-[13px] font-semibold text-[#0E4D3A] hover:bg-[#F4FBF7]">Show whole team</button>
+            <button type="button" onClick={() => selectEmployee(null)} className={buttonClass("secondary", "sm")}>Show whole team</button>
           </p>
         ) : null}
 
