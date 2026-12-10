@@ -82,12 +82,12 @@ export function QuotationList({ contactId, newHref }: Props) {
                 </tr>
               </THead>
               <tbody>
-                {loading && Array.from({ length: 5 }, (_, row) => (
+                {loading && !data && Array.from({ length: 5 }, (_, row) => (
                   <tr key={row} className="border-b border-navy-100 last:border-0">
                     <td colSpan={columns} className="px-5 py-3.5"><Skeleton className="h-4 w-full" /></td>
                   </tr>
                 ))}
-                {!loading && rows.map((q) => {
+                {(!loading || data) && rows.map((q) => {
                   const detailHref = `/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`;
                   return (
                     <Tr key={q.id} interactive>
@@ -105,7 +105,7 @@ export function QuotationList({ contactId, newHref }: Props) {
             </Table>
           </TableWrap>
 
-          {!loading && rows.length === 0 && (
+          {!loading && data && rows.length === 0 && (
             <EmptyState title={status ? "No quotations with this status" : "No quotations yet"} description={status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status ? <Link href={newHref} className={buttonClass("primary")}>New quote</Link> : undefined} />
           )}
 

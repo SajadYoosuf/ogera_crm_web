@@ -41,11 +41,15 @@ export default function PipelineView() {
   const [stages, setStages] = useState<PipelineStageItem[]>([]);
   const [contacts, setContacts] = useState<PipelineContact[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  // Which tab the board on screen belongs to. Coming back to the page refetches in the background and keeps the
+  // board; only a different tab (whose cards would be wrong) or an empty board shows the skeleton.
+  const [boardTab, setBoardTab] = useState<PipelineTab | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [counts, setCounts] = useState<Record<PipelineTab, number>>({ consumer: 0, partner: 0, dealer: 0 });
   const requestSeq = useRef(0);
 
   const hasFilters = Object.values(filters).some(Boolean);
+  const showSkeleton = (isLoading && (boardTab !== tab || stages.length === 0)) || (boardTab === null && !error);
 
   // Search waits for a short pause after typing, so the board is not reloaded on every key.
   useEffect(() => {
@@ -83,6 +87,7 @@ export default function PipelineView() {
       // Cleared on failure, so another tab's columns are never left on screen.
       setStages(stagesResult.status === "fulfilled" ? stagesResult.value : []);
       setContacts(loadedContacts);
+      setBoardTab(contactType);
       setCounts((prev) => ({ ...prev, [contactType]: loadedContacts.length }));
       if (stagesResult.status === "rejected") setError("Failed to load deals. Please try again.");
       else if (contactsResult.status === "rejected") setError("Failed to load contacts. Please try again.");
@@ -204,7 +209,7 @@ export default function PipelineView() {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {isLoading && (
+          {showSkeleton && (
             <div aria-busy="true" aria-label="Loading deals" className="flex h-full gap-3 overflow-hidden">
               {Array.from({ length: 5 }, (_, column) => (
                 <div key={column} className="flex w-[260px] shrink-0 flex-col gap-2 rounded-card border border-navy-200/70 bg-navy-50/80 p-3">
@@ -215,11 +220,11 @@ export default function PipelineView() {
             </div>
           )}
 
-          {!isLoading && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
+          {!showSkeleton && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
 
           {moveError && !pendingMove && <p role="alert" className="mb-2 text-center text-sm text-danger-600">{moveError}</p>}
 
-          {!isLoading && stages.length > 0 && (
+          {!showSkeleton && stages.length > 0 && (
             <PipelineBoard
               stages={stages}
               contacts={contacts}
@@ -229,10 +234,10 @@ export default function PipelineView() {
             />
           )}
 
-          {!isLoading && !error && stages.length === 0 && (
+          {!showSkeleton && !error && stages.length === 0 && (
             <EmptyState title="No stages yet" description="An admin can add the deal stages in Settings." />
           )}
-          {!isLoading && !error && hasFilters && contacts.length === 0 && stages.length > 0 && (
+          {!showSkeleton && !error && hasFilters && contacts.length === 0 && stages.length > 0 && (
             <p className="pt-2 text-center text-sm text-navy-500">No contacts match these filters.</p>
           )}
         </div>

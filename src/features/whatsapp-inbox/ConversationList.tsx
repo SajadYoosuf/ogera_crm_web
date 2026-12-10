@@ -97,7 +97,7 @@ export default function ConversationList({
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {loading && (
+        {loading && conversations.length === 0 && (
           <div className="flex items-center justify-center gap-2 p-4">
             <Spinner size="sm" /><span className="text-sm text-gray-500">Loading conversations…</span>
           </div>

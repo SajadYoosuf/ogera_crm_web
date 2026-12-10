@@ -241,7 +241,7 @@ export default function MessageThread({
       </div>
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#F7F8FA] bg-[url('/inbox-doodle.svg')] bg-repeat px-4 py-4">
-        {loading && (
+        {loading && messages.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-4">
             <Spinner size="sm" /><span className="text-sm text-gray-500">Loading messages…</span>
           </div>
