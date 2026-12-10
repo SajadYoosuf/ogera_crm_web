@@ -30,10 +30,10 @@ type Props = {
   branchRequired?: boolean;
 };
 
-const inputClass =
-  "block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20";
+/** The shared field styles from globals.css, so this form matches every other form. */
+const inputClass = "crm-input";
 
-const labelClass = "mb-1 block text-xs font-medium text-gray-600";
+const labelClass = "mb-1.5 block text-[13px] font-medium leading-5 text-navy-700";
 
 export default function LeadForm({ form, isEdit, statuses, branches, leadSources, setField, canManage = false, assignees = [], branchRequired = false }: Props) {
   return (
@@ -110,8 +110,8 @@ export default function LeadForm({ form, isEdit, statuses, branches, leadSources
           // A converted lead's status is locked (the backend returns 409 for changes).
           // Show it as text so the user is not offered a change that will fail.
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-gray-700">Status</span>
-            <p className="text-sm text-gray-600">Converted — status is locked. Change the contact instead.</p>
+            <span className="text-[13px] font-medium leading-5 text-navy-700">Status</span>
+            <p className="text-sm text-navy-600">Converted — status is locked. Change the contact instead.</p>
           </div>
         ) : (
           <SelectField
@@ -127,7 +127,7 @@ export default function LeadForm({ form, isEdit, statuses, branches, leadSources
         <label htmlFor="lead-notes" className={labelClass}>Notes</label>
         <textarea
           id="lead-notes"
-          className={`${inputClass} resize-none`}
+          className="crm-textarea resize-none"
           rows={3}
           value={form.notes}
           onChange={(e) => setField("notes", e.target.value)}
@@ -147,7 +147,7 @@ export default function LeadForm({ form, isEdit, statuses, branches, leadSources
       )}
 
       <div>
-        <label htmlFor="lead-tags" className={labelClass}>Tags <span className="text-gray-400">(comma-separated)</span></label>
+        <label htmlFor="lead-tags" className={labelClass}>Tags <span className="font-normal text-navy-400">(comma-separated)</span></label>
         <input
           id="lead-tags"
           className={inputClass}

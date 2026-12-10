@@ -54,15 +54,15 @@ export default function LeadStatusSelect({ status, statuses, onChange, isUpdatin
 
   if (isUpdating) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-500">
-        <span className="h-3 w-3 animate-spin rounded-full border-2 border-gray-400 border-t-transparent" aria-hidden="true" />
+      <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-navy-100 px-2 text-xs font-medium text-navy-600">
+        <span className="h-3 w-3 animate-spin rounded-full border-2 border-navy-400 border-t-transparent" aria-hidden="true" />
         Saving…
       </span>
     );
   }
   if (justUpdated) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+      <span className="inline-flex h-6 items-center gap-1.5 rounded-md bg-success-50 px-2 text-xs font-medium text-success-600">
         <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
         Saved
       </span>
@@ -74,7 +74,7 @@ export default function LeadStatusSelect({ status, statuses, onChange, isUpdatin
     return (
       <span
         title="Converted leads can't change status"
-        className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${statusBadgeClass(status)}`}
+        className={`inline-flex h-6 items-center rounded-md px-2 text-xs font-medium ${statusBadgeClass(status)}`}
       >
         {options.find((s) => s.value === status)?.label ?? status}
       </span>
@@ -89,14 +89,14 @@ export default function LeadStatusSelect({ status, statuses, onChange, isUpdatin
         aria-expanded={open}
         aria-label={`Change status for ${label}`}
         onClick={() => setOpen((previous) => !previous)}
-        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors hover:brightness-95 ${statusBadgeClass(status)}`}
+        className={`inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${statusBadgeClass(status)}`}
       >
         {options.find((s) => s.value === status)?.label ?? status}
         <svg className={`h-3 w-3 shrink-0 opacity-70 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
 
       {open && createPortal(
-        <ul ref={listRef} style={listStyle} role="listbox" aria-label="Status" className="fixed z-[1100] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1.5 shadow-xl shadow-slate-900/10">
+        <ul ref={listRef} style={listStyle} role="listbox" aria-label="Status" className="fixed z-[1100] overflow-y-auto rounded-card border border-navy-200 bg-white p-1.5 shadow-lg">
           {options.map((option) => {
             const selected = option.value === status;
             return (
@@ -104,11 +104,11 @@ export default function LeadStatusSelect({ status, statuses, onChange, isUpdatin
                 <button
                   type="button"
                   onClick={() => { setOpen(false); if (!selected) onChange(option.value); }}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${selected ? "bg-gray-50 font-bold text-gray-900" : "font-medium text-gray-700 hover:bg-gray-50"}`}
+                  className={`flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-left text-sm transition-colors ${selected ? "bg-brand-50 font-medium text-navy-900" : "text-navy-700 hover:bg-navy-50"}`}
                 >
                   <span className={`h-2 w-2 shrink-0 rounded-full ${statusDotClass(option.value)}`} />
                   <span className="truncate">{option.label}</span>
-                  {selected && <svg className="ml-auto h-4 w-4 shrink-0 text-[#0E4D3A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
+                  {selected && <svg className="ml-auto h-4 w-4 shrink-0 text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>}
                 </button>
               </li>
             );

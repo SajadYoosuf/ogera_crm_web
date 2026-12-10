@@ -12,36 +12,37 @@
 
 import type { LeadStatus } from "@/features/leads/api/leads";
 
-/** badge background + text classes, keyed by status slug */
+/** Badge background + text classes, keyed by status slug. Uses the shared status tones (see StatusPill):
+ *  new and future contact = info, work in progress = warning, qualified = success, junk = danger, converted = brand. */
 export const STATUS_BADGE_COLOR: Record<string, string> = {
-  new:                "bg-blue-100 text-blue-700",
-  attempt_to_contact: "bg-amber-100 text-amber-700",
-  contact_in_future:  "bg-indigo-100 text-indigo-700",
-  contacted:          "bg-yellow-100 text-yellow-700",
-  pre_qualified:      "bg-green-100 text-green-700",
-  not_qualified:      "bg-gray-100 text-gray-500",
-  not_contacted:      "bg-orange-100 text-orange-700",
-  junk_lead:          "bg-rose-100 text-rose-600",
-  lost_lead:          "bg-gray-100 text-gray-500",
-  converted:          "bg-teal-100 text-teal-700",
+  new:                "bg-info-50 text-info-600",
+  attempt_to_contact: "bg-warning-50 text-warning-600",
+  contact_in_future:  "bg-info-50 text-info-600",
+  contacted:          "bg-warning-50 text-warning-600",
+  pre_qualified:      "bg-success-50 text-success-600",
+  not_qualified:      "bg-navy-100 text-navy-600",
+  not_contacted:      "bg-warning-50 text-warning-600",
+  junk_lead:          "bg-danger-50 text-danger-600",
+  lost_lead:          "bg-navy-100 text-navy-600",
+  converted:          "bg-brand-50 text-brand-700",
 };
 
 /** small solid dot colour, keyed by status slug — used in the status dropdown list */
 export const STATUS_DOT_COLOR: Record<string, string> = {
-  new:                "bg-blue-500",
-  attempt_to_contact: "bg-amber-500",
-  contact_in_future:  "bg-indigo-500",
-  contacted:          "bg-yellow-400",
-  pre_qualified:      "bg-green-500",
-  not_qualified:      "bg-gray-400",
-  not_contacted:      "bg-orange-500",
-  junk_lead:          "bg-rose-500",
-  lost_lead:          "bg-gray-400",
-  converted:          "bg-teal-500",
+  new:                "bg-info-600",
+  attempt_to_contact: "bg-warning-600",
+  contact_in_future:  "bg-info-600",
+  contacted:          "bg-warning-600",
+  pre_qualified:      "bg-success-600",
+  not_qualified:      "bg-navy-400",
+  not_contacted:      "bg-warning-600",
+  junk_lead:          "bg-danger-600",
+  lost_lead:          "bg-navy-400",
+  converted:          "bg-brand-600",
 };
 
-export const STATUS_FALLBACK_BADGE = "bg-slate-100 text-slate-600";
-export const STATUS_FALLBACK_DOT = "bg-slate-400";
+export const STATUS_FALLBACK_BADGE = "bg-navy-100 text-navy-600";
+export const STATUS_FALLBACK_DOT = "bg-navy-400";
 
 export function statusBadgeClass(status: LeadStatus): string {
   return STATUS_BADGE_COLOR[status] ?? STATUS_FALLBACK_BADGE;
@@ -53,7 +54,7 @@ export function statusDotClass(status: LeadStatus): string {
 
 export default function LeadStatusPill({ status, label }: { status: LeadStatus; label: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(status)}`}>
+    <span className={`inline-flex items-center h-6 rounded-md px-2 text-xs font-medium ${statusBadgeClass(status)}`}>
       {label}
     </span>
   );
