@@ -196,7 +196,7 @@ export default function ContactsView() {
           <div className="overflow-hidden rounded-b-card">
             {error ? (
               <div className="p-4"><ErrorState title="Unable to load contacts" description={error} onRetry={() => void loadContacts()} /></div>
-            ) : isLoading ? (
+            ) : isLoading && contacts.length === 0 ? (
               <div aria-busy="true" aria-label="Loading contacts" className="divide-y divide-navy-100">
                 {Array.from({ length: PAGE_SIZE }, (_, row) => (
                   <div key={row} className="flex items-center gap-4 px-5 py-3.5">

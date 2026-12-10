@@ -13,8 +13,6 @@ import { EmployeePerformancePDF } from "@/features/reports/performance/pdf/Emplo
 import { API_BASE_URL } from "@/lib/api/auth";
 import type { PerformanceReportResponse } from "@/features/reports/performance/types";
 
-export const runtime = "nodejs";
-
 const FORWARDED = ["date_from", "date_to", "assigned_to"] as const;
 
 export async function GET(request: NextRequest) {

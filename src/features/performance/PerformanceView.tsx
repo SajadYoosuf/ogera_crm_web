@@ -102,10 +102,10 @@ export default function PerformanceView() {
         ) : null}
 
         <div role="tabpanel" id="panel-employee" aria-labelledby="tab-employee" hidden={activeTab !== "employee"} className="flex min-w-0 flex-col gap-4">
-          <EmployeeTab data={data} loading={loading} employeeId={employeeId} onSelectEmployee={selectEmployee} />
+          <EmployeeTab data={data} loading={loading && !data} employeeId={employeeId} onSelectEmployee={selectEmployee} />
         </div>
         <div role="tabpanel" id="panel-business" aria-labelledby="tab-business" hidden={activeTab !== "business"} className="flex min-w-0 flex-col gap-4">
-          <BusinessTab data={data} loading={loading} />
+          <BusinessTab data={data} loading={loading && !data} />
         </div>
       </div>
     </div>

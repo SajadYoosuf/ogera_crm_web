@@ -431,7 +431,7 @@ export default function LeadsView() {
               <>
                 {/* Phones: one card per lead */}
                 <ul className="divide-y divide-navy-100 md:hidden" aria-label="Leads" aria-busy={list.isLoading}>
-                  {list.isLoading ? <SkeletonCards /> : list.leads.map((lead) => (
+                  {list.isLoading && list.leads.length === 0 ? <SkeletonCards /> : list.leads.map((lead) => (
                     <LeadCard
                       key={lead.id}
                       lead={lead}
@@ -461,7 +461,7 @@ export default function LeadsView() {
                       </tr>
                     </THead>
                     <tbody>
-                      {list.isLoading ? (
+                      {list.isLoading && list.leads.length === 0 ? (
                         <SkeletonRows columns={tableColumns.length} />
                       ) : (
                         list.leads.map((lead) => (

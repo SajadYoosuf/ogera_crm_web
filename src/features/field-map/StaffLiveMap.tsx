@@ -321,6 +321,14 @@ type Props = { initialUserId?: number | null; initialDate?: string | null };
 
 export default function StaffLiveMap({ initialUserId = null, initialDate = null }: Props) {
   const { token } = useAuth();
+  // Next keeps visited pages alive but hidden, and Leaflet cannot reattach to its container after being hidden.
+  // So the map exists only while the page is shown: hiding unmounts it, showing builds a fresh one. The data is kept.
+  const [mapShown, setMapShown] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount the map only while the page is shown
+    setMapShown(true);
+    return () => setMapShown(false);
+  }, []);
   const [staff, setStaff] = useState<LiveStaff[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(initialUserId);
   const [date, setDate] = useState(initialDate ?? todayIst());
@@ -639,7 +647,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
         {/* ── Map ── */}
         <div className="relative order-1 min-h-[430px] lg:order-2">
-          <MapContainer
+          {mapShown && <MapContainer
             center={[11.2588, 75.7804]}
             zoom={9}
             className="h-full min-h-[430px] w-full"
@@ -730,7 +738,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
                 </Popup>
               </CircleMarker>
             ))}
-          </MapContainer>
+          </MapContainer>}
         </div>
       </section>
     </div>

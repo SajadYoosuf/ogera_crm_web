@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
   // Dev only: lets a phone on the same Wi-Fi load the dev JS bundle. Without this, Next blocks it and buttons do nothing.
   allowedDevOrigins: ["192.168.0.105"],
   turbopack: {},
+  // Cache Components: Next keeps the last few visited pages mounted but hidden (React <Activity>), so going
+  // back to one shows it at once with its data, filters and scroll position, instead of loading from scratch.
+  cacheComponents: true,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
