@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import FilterSelect from "@/components/FilterSelect";
+import { Button, UiIcon } from "@/components/ui";
 import type { FilterGroup } from "@/components/FilterPanel";
 
 /** One "Filters" button that opens a panel with every secondary filter, so the toolbar stays calm. */
@@ -30,24 +31,17 @@ export default function ContactsFilterMenu({ groups, onChange, onClear }: {
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
-        className="inline-flex h-[38px] items-center gap-1.5 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]"
-      >
-        <svg className="h-[15px] w-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" /></svg>
+      <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((previous) => !previous)} leadingIcon={<UiIcon name="filter" />} className="w-full sm:w-auto">
         Filter
-        {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0E4D3A] px-1.5 text-[11px] font-bold text-white">{activeCount}</span>}
-      </button>
+        {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 text-[11px] font-semibold text-white">{activeCount}</span>}
+      </Button>
 
       {open && (
         // Phones: a full-screen sheet that scrolls, so the nested option lists are never clipped.
         // Wider screens: a panel under the button.
-        <div role="dialog" aria-label="Filter contacts" className="fixed inset-0 z-[1100] overflow-y-auto bg-white p-5 sm:absolute sm:inset-auto sm:right-0 sm:z-30 sm:mt-2 sm:top-full sm:w-[min(640px,calc(100vw-2rem))] sm:overflow-visible sm:rounded-2xl sm:shadow-xl sm:ring-1 sm:ring-slate-900/5">
+        <div role="dialog" aria-label="Filter contacts" className="fixed inset-0 z-[1100] overflow-y-auto bg-white p-5 sm:absolute sm:inset-auto sm:right-0 sm:z-30 sm:mt-2 sm:top-full sm:w-[min(640px,calc(100vw-2rem))] sm:overflow-visible sm:rounded-card sm:border sm:border-navy-200 sm:shadow-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Filter contacts</h2>
+            <h2 className="text-[15px] font-semibold text-navy-900">Filter contacts</h2>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -77,9 +71,7 @@ export default function ContactsFilterMenu({ groups, onChange, onClear }: {
             <button type="button" onClick={onClear} disabled={activeCount === 0} className="text-sm font-semibold text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-40">
               Reset all
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-slate-800">
-              Done
-            </button>
+            <Button variant="primary" onClick={() => setOpen(false)}>Done</Button>
           </div>
         </div>
       )}

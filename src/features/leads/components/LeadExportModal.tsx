@@ -114,7 +114,7 @@ export default function LeadExportModal({ initial, extraFilterCount, statuses, s
           <div className="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
             <button type="button" onClick={onClose} disabled={isDownloading} className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 transition-colors">Cancel</button>
             <button type="button" onClick={() => void download()} disabled={isDownloading || tooMany || count === 0}
-              className="inline-flex items-center justify-center min-h-11 px-5 rounded-xl bg-gradient-to-br from-[#0E4D3A] to-[#0B3E2F] text-white text-sm font-bold shadow-md shadow-[#0E4D3A]/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+              className="inline-flex items-center justify-center min-h-11 px-5 rounded-xl bg-linear-to-br from-[#0E4D3A] to-[#0B3E2F] text-white text-sm font-bold shadow-md shadow-[#0E4D3A]/25 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
               {isDownloading ? "Preparing file…" : `Download ${FORMATS.find((item) => item.value === format)?.label}`}
             </button>
           </div>

@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import { cn } from "./cn";
+
+/** Outline icons for the shared components. 24px grid, 1.75px stroke, decorative by default. */
+const PATHS = {
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.2h.01" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.8h.01" /></>,
+  inbox: <><path d="M4 13.5 6.2 6.6A2 2 0 0 1 8.1 5.2h7.8a2 2 0 0 1 1.9 1.4L20 13.5" /><path d="M4 13.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5h-4.2a1.5 1.5 0 0 0-1.3.8l-.3.5a1.5 1.5 0 0 1-1.3.7h-1.8a1.5 1.5 0 0 1-1.3-.7l-.3-.5a1.5 1.5 0 0 0-1.3-.8Z" /></>,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4-4" /></>,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  dots: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+  trash: <><path d="M4.5 7h15" /><path d="M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7" /><path d="M6.5 7l.8 11.2c.1.9.8 1.6 1.7 1.6h6c.9 0 1.6-.7 1.7-1.6L17.5 7" /><path d="M10 11v5M14 11v5" /></>,
+  refresh: <><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v4.5h-4.5" /></>,
+} satisfies Record<string, ReactNode>;
+
+export type UiIconName = keyof typeof PATHS;
+
+export function UiIcon({ name, className }: { name: UiIconName; className?: string }) {
+  return (
+    <svg className={cn("size-4 shrink-0", className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
+  );
+}

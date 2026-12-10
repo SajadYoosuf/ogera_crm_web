@@ -15,6 +15,7 @@ export function useDashboard({ period, dateFrom, dateTo, assignedTo }: Dashboard
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const requestId = useRef(0);
   // A custom range is only asked for once both ends are chosen.
   const ready = period !== "custom" || Boolean(dateFrom && dateTo);
@@ -26,7 +27,7 @@ export function useDashboard({ period, dateFrom, dateTo, assignedTo }: Dashboard
     setError(null);
     try {
       const summary = await getDashboardSummary(token, { period, dateFrom, dateTo, assignedTo });
-      if (id === requestId.current) setData(summary);
+      if (id === requestId.current) { setData(summary); setUpdatedAt(new Date()); }
     } catch (caught) {
       if (id === requestId.current) setError(caught instanceof Error ? caught : new Error("Could not load the dashboard."));
     } finally {
@@ -39,5 +40,5 @@ export function useDashboard({ period, dateFrom, dateTo, assignedTo }: Dashboard
     return () => window.clearTimeout(timer);
   }, [reload]);
 
-  return { data, isLoading, error, reload };
+  return { data, isLoading, error, reload, updatedAt };
 }

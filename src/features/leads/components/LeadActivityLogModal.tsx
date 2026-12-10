@@ -1,6 +1,6 @@
 "use client";
 
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, Modal } from "@/components/ui";
 
 /**
  * LeadActivityLogModal — log a past activity on a lead or a contact.
@@ -35,7 +35,6 @@ type Props = RecordTarget & {
 
 export default function LeadActivityLogModal(props: Props) {
   const { onSaved, onCancel } = props;
-  const dialogRef = useDialog<HTMLDivElement>(onCancel);
   const recordName = props.contactId !== undefined ? props.contactName : props.leadName;
   const { token } = useAuth();
   // The fallback list shows immediately and stays if the settings endpoint is unavailable.
@@ -78,30 +77,24 @@ export default function LeadActivityLogModal(props: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-end justify-center bg-black/40 backdrop-blur-sm sm:items-center"
-      role="presentation">
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="log-title"
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl outline-none sm:rounded-2xl sm:pb-6">
-        <h2 id="log-title" className="text-base font-semibold text-gray-900">Log Activity</h2>
-        <p className="mt-0.5 text-sm text-gray-500">
-          Record an interaction with <span className="font-medium">{recordName}</span>
-        </p>
-
-        <div className="mt-4 space-y-4">
+    <Modal open onClose={onCancel} busy={isSaving} size="md" title="Log Activity"
+      description={<>Record an interaction with <span className="font-medium text-navy-700">{recordName}</span></>}
+      footer={<><Button disabled={isSaving} onClick={onCancel}>Cancel</Button><Button variant="primary" loading={isSaving} onClick={() => void save()}>{isSaving ? "Saving…" : "Save Activity"}</Button></>}>
+        <div className="space-y-4">
           {/* Activity type tiles */}
           <div>
-            <span className="mb-2 block text-xs font-medium text-gray-600">Activity type</span>
+            <span className="mb-2 block text-[13px] font-medium text-navy-700">Activity type</span>
             {!typesLoaded ? (
-              <div className="flex items-center gap-1.5 py-1"><Spinner size="xs" /><span className="text-xs text-gray-400">Loading types…</span></div>
+              <div className="flex items-center gap-1.5 py-1"><Spinner size="xs" /><span className="text-xs text-navy-400">Loading types…</span></div>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {activityTypes.map((opt) => (
                   <button key={opt.value} type="button"
                     onClick={() => setActivityType(opt.value)}
-                    className={`rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
+                    className={`rounded-control border px-2 py-2 text-xs font-medium transition-colors ${
                       activityType === opt.value
-                        ? "border-teal-600 bg-teal-50 text-teal-700"
-                        : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-navy-200 text-navy-600 hover:bg-navy-50"
                     }`}>
                     {opt.label}
                   </button>
@@ -113,7 +106,7 @@ export default function LeadActivityLogModal(props: Props) {
           {/* Custom label for "other" */}
           {activityType === "other" && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-600">
+              <label className="mb-1 block text-[13px] font-medium text-navy-700">
                 What type? <span className="text-red-500">*</span>
               </label>
               <input
@@ -128,7 +121,7 @@ export default function LeadActivityLogModal(props: Props) {
 
           {/* Title (optional) */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Title</label>
+            <label className="mb-1 block text-[13px] font-medium text-navy-700">Title</label>
             <input
               type="text"
               placeholder="Short summary (optional)"
@@ -140,13 +133,13 @@ export default function LeadActivityLogModal(props: Props) {
 
           {/* Outcome (optional) */}
           <div>
-            <span className="mb-1 block text-xs font-medium text-gray-600">Outcome</span>
+            <span className="mb-1 block text-[13px] font-medium text-navy-700">Outcome</span>
             <div className="flex gap-2">
               {OUTCOMES.map((o) => (
                 <button key={o.value} type="button" aria-pressed={outcome === o.value}
                   onClick={() => setOutcome(outcome === o.value ? "" : o.value)}
-                  className={`flex-1 rounded-lg border px-2 py-2 text-xs font-medium transition-colors ${
-                    outcome === o.value ? "border-teal-600 bg-teal-50 text-teal-700" : "border-gray-200 text-gray-600 hover:bg-gray-50"
+                  className={`flex-1 rounded-control border px-2 py-2 text-xs font-medium transition-colors ${
+                    outcome === o.value ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 text-navy-600 hover:bg-navy-50"
                   }`}>
                   {o.label}
                 </button>
@@ -156,7 +149,7 @@ export default function LeadActivityLogModal(props: Props) {
 
           {/* Notes (required) */}
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">
+            <label className="mb-1 block text-[13px] font-medium text-navy-700">
               Notes <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -169,24 +162,15 @@ export default function LeadActivityLogModal(props: Props) {
           </div>
         </div>
 
+
         {error && (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>
+          <p className="mt-4 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>
         )}
 
-        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
-          <button onClick={() => void save()} disabled={isSaving}
-            className="h-11 flex-1 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 transition-colors sm:h-auto sm:py-2.5">
-            {isSaving ? "Saving…" : "Save Activity"}
-          </button>
-          <button onClick={onCancel} disabled={isSaving}
-            className="h-11 flex-1 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors sm:h-auto sm:py-2.5">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+
+    </Modal>
   );
 }
 
 const inputCls =
-  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100";
+  "w-full rounded-control border border-navy-200 px-3 py-2 text-sm text-navy-800 shadow-xs placeholder:text-navy-400 focus:border-brand-600 focus:outline-none focus:ring-[3px] focus:ring-brand-600/20";

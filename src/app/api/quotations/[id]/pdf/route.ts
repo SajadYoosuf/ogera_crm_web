@@ -18,11 +18,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { QuotePDFDocument, type CompanyInfo } from "@/features/quotations/pdf/QuotePDFDocument";
 import type { QuotationResponse } from "@/features/quotations/types";
+import { API_ORIGIN } from "@/lib/api/auth";
 
 // react-pdf uses Node APIs, so this route must not run on the Edge runtime.
 export const runtime = "nodejs";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://192.168.0.105:8000").replace(/\/+$/, "");
 
 /** Resolve a relative /uploads/… path or absolute http(s) URL to a full URL. */
 function resolveUrl(path: string): string {

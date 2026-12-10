@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import type { FilterOption } from "@/components/FilterSelect";
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
 import PipelineTabBar, { type PipelineTab } from "./components/PipelineTabBar";
 import PipelineBoard from "./components/PipelineBoard";
-import PipelineFilterBar, { NO_PIPELINE_FILTERS, type PipelineFilterValues } from "./components/PipelineFilterBar";
+import PipelineFilterBar, { NO_PIPELINE_FILTERS, type FilterOption, type PipelineFilterValues } from "./components/PipelineFilterBar";
 import { useContactLookups } from "./hooks/useContactLookups";
 import { useContactActions } from "./hooks/useContactActions";
 import ContactDialogs from "./components/ContactDialogs";
@@ -82,7 +84,7 @@ export default function PipelineView() {
       setStages(stagesResult.status === "fulfilled" ? stagesResult.value : []);
       setContacts(loadedContacts);
       setCounts((prev) => ({ ...prev, [contactType]: loadedContacts.length }));
-      if (stagesResult.status === "rejected") setError("Failed to load pipeline. Please try again.");
+      if (stagesResult.status === "rejected") setError("Failed to load deals. Please try again.");
       else if (contactsResult.status === "rejected") setError("Failed to load contacts. Please try again.");
       setIsLoading(false);
     },
@@ -116,33 +118,50 @@ export default function PipelineView() {
   const [quotationPrompt, setQuotationPrompt] = useState<{ id: number; name: string } | null>(null);
   const router = useRouter();
 
+  // The card moves at once and the server is told afterwards. If the server refuses, the card goes back.
   async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
     if (!token) return;
+    const before = contacts;
+    setContacts((current) => current.map((item) => (item.id === contact.id
+      ? { ...item, lead_stage: { stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label, changed_at: new Date().toISOString() } }
+      : item)));
+    setPendingMove(null);
     setMoveBusy(true);
     setMoveError("");
     try {
       const result = await setContactStage(token, contact.id, stage.id, details);
-      setPendingMove(null);
       if (result.sale_prompt) setSalePrompt({ id: contact.id, name: contact.name });
       if (result.quotation_prompt) setQuotationPrompt({ id: contact.id, name: contact.name });
-      await load(tab, { silent: true });
+      // Quiet refresh in the background, so the board matches the server without a spinner.
+      void load(tab, { silent: true });
     } catch (err) {
+      setContacts(before);
       setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
     } finally {
       setMoveBusy(false);
     }
   }
 
-  function handleDrop(contactId: number, stage: PipelineStageItem) {
-    const contact = contacts.find((item) => item.id === contactId);
+  // Refs keep these two callbacks stable, so the memoised columns and cards do not re-render on every change.
+  const contactsRef = useRef(contacts);
+  useEffect(() => { contactsRef.current = contacts; });
+  const moveRef = useRef(moveContact);
+  useEffect(() => { moveRef.current = moveContact; });
+
+  const handleDrop = useCallback((contactId: number, stage: PipelineStageItem) => {
+    const contact = contactsRef.current.find((item) => item.id === contactId);
     if (!contact || contact.lead_stage?.stage_id === stage.id) return;
     if (REASON_SLUGS.has(stage.slug)) {
       setMoveError("");
       setPendingMove({ contact, stage });
       return;
     }
-    void moveContact(contact, stage);
-  }
+    void moveRef.current(contact, stage);
+  }, [setMoveError, setPendingMove]);
+
+  const actionsRef = useRef(actions);
+  useEffect(() => { actionsRef.current = actions; });
+  const openCard = useCallback((c: PipelineContact) => actionsRef.current.openDetail(fromApi(c as unknown as ApiContact)), []);
 
   const handleTabChange = (next: PipelineTab) => {
     setTab(next);
@@ -155,98 +174,68 @@ export default function PipelineView() {
     .map((employee) => ({ value: String(employee.id), label: employee.name }));
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Page header */}
-      {/* On small screens the page starts below the fixed menu button (pt-16) and the tabs take the full width. */}
-      <div className="flex shrink-0 flex-col gap-3 border-b border-gray-200 bg-white/80 px-4 pb-3 pt-16 backdrop-blur-sm sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:py-4">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-[#1A1C21]">Pipeline</h1>
-          <p className="mt-0.5 text-sm text-[#6B7080]">Track contacts through your sales pipeline</p>
+    <div className="flex h-full flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Deals</h1>
         </div>
-        <div className="w-full lg:w-[300px]">
-          <PipelineTabBar active={tab} onChange={handleTabChange} />
-        </div>
-      </div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
+      </header>
 
-      {/* Filter header: search, created date, lead source, branch, employee */}
-      <PipelineFilterBar
-        values={filters}
-        onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
-        onClear={() => setFilters(NO_PIPELINE_FILTERS)}
-        sourceOptions={sourceOptions}
-        branchOptions={branchOptions}
-        employeeOptions={employeeOptions}
-        canAssign={canAssign}
-      />
-
-      {/* Count row */}
-      <div className="shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-b border-gray-100 sm:px-6 sm:py-3 sm:gap-x-6">
-        <span className="text-sm text-[#6B7080]">
-          <span className="font-semibold tabular-nums text-[#1A1C21]">{counts[tab]}</span> contacts
-        </span>
-        {stages.length > 0 && (
-          <span className="text-sm text-[#6B7080]">
-            <span className="font-semibold tabular-nums text-[#1A1C21]">{stages.length}</span> stages
-          </span>
-        )}
-        {contacts.length > 0 && (
-          <span className="text-sm text-[#6B7080]">
-            Needed <span className="font-semibold tabular-nums text-[#0E4D3A]">{formatRupees(centsToRupees(boardTotalCents))}</span>
-          </span>
-        )}
-        {!isLoading && !error && hasFilters && contacts.length === 0 && (
-          <span className="text-sm text-[#6B7080]">No contacts match these filters.</span>
-        )}
-      </div>
-
-      {/* Board area */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 sm:px-6 sm:py-4">
-        {isLoading && (
-          <div className="flex h-full items-center justify-center">
-            <div className="flex items-center gap-3 text-[#6B7080]">
-              <svg className="h-5 w-5 animate-spin text-[#0E4D3A]" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.4 0 0 5.4 0 12h4z" />
-              </svg>
-              Loading pipeline…
-            </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-7 sm:py-6">
+        <div className="flex shrink-0 flex-col gap-3 rounded-card border border-navy-200/70 bg-white p-3 shadow-card sm:p-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <PipelineTabBar active={tab} onChange={handleTabChange} />
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-navy-500">
+              <span><span className="font-medium tabular-nums text-navy-900">{counts[tab]}</span> contacts</span>
+              {stages.length > 0 && <span><span className="font-medium tabular-nums text-navy-900">{stages.length}</span> stages</span>}
+              {contacts.length > 0 && <span>Needed <span className="font-medium tabular-nums text-brand-700">{formatRupees(centsToRupees(boardTotalCents))}</span></span>}
+            </p>
           </div>
-        )}
-
-        {!isLoading && error && (
-          <div role="alert" className="mb-3 flex justify-center">
-            <div className="rounded-xl border border-red-200 bg-red-50 px-6 py-4 text-sm text-red-700">
-              {error}
-              <button
-                type="button"
-                onClick={() => load(tab)}
-                className="ml-3 font-semibold underline"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        )}
-
-        {moveError && !pendingMove && (
-          <p role="alert" className="mb-2 text-center text-sm text-red-600">{moveError}</p>
-        )}
-
-        {!isLoading && stages.length > 0 && (
-          <PipelineBoard
-            stages={stages}
-            contacts={contacts}
-            productTotals={productTotals}
-            onCardClick={(c) => actions.openDetail(fromApi(c as unknown as ApiContact))}
-            onDropContact={handleDrop}
+          <PipelineFilterBar
+            values={filters}
+            onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
+            onClear={() => setFilters(NO_PIPELINE_FILTERS)}
+            sourceOptions={sourceOptions}
+            branchOptions={branchOptions}
+            employeeOptions={employeeOptions}
+            canAssign={canAssign}
           />
-        )}
+        </div>
 
-        {!isLoading && !error && stages.length === 0 && (
-          <p className="py-10 text-center text-sm text-[#6B7080]">
-            No stages are set up for this pipeline. An admin can add them in Settings.
-          </p>
-        )}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {isLoading && (
+            <div aria-busy="true" aria-label="Loading deals" className="flex h-full gap-3 overflow-hidden">
+              {Array.from({ length: 5 }, (_, column) => (
+                <div key={column} className="flex w-[260px] shrink-0 flex-col gap-2 rounded-card border border-navy-200/70 bg-navy-50/80 p-3">
+                  <Skeleton className="h-4 w-24" />
+                  {Array.from({ length: 3 - (column % 2) }, (_, card) => <Skeleton key={card} className="h-24 w-full" />)}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
+
+          {moveError && !pendingMove && <p role="alert" className="mb-2 text-center text-sm text-danger-600">{moveError}</p>}
+
+          {!isLoading && stages.length > 0 && (
+            <PipelineBoard
+              stages={stages}
+              contacts={contacts}
+              productTotals={productTotals}
+              onCardClick={openCard}
+              onDropContact={handleDrop}
+            />
+          )}
+
+          {!isLoading && !error && stages.length === 0 && (
+            <EmptyState title="No stages yet" description="An admin can add the deal stages in Settings." />
+          )}
+          {!isLoading && !error && hasFilters && contacts.length === 0 && stages.length > 0 && (
+            <p className="pt-2 text-center text-sm text-navy-500">No contacts match these filters.</p>
+          )}
+        </div>
       </div>
 
       {pendingMove && (

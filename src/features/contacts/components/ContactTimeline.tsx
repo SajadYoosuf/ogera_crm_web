@@ -31,17 +31,17 @@ export default function ContactTimeline({ contactId, refreshKey }: { contactId: 
   if (loading) return <SpinnerRow label="Loading timeline…" />;
   if (error) return <p className="text-sm text-red-500">{error}</p>;
   if (items.length === 0) {
-    return <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-8 text-center text-sm text-gray-500">No history yet.</p>;
+    return <p className="rounded-xl border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">No history yet.</p>;
   }
 
   return (
     <ol className="space-y-4 border-l border-[#E1E4EA] pl-5">
       {items.map((ev) => (
         <li key={ev.id} className="relative">
-          <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#0E4D3A]" />
-          <p className="text-sm font-semibold text-[#1A1C21]">{ev.label}</p>
-          {ev.detail && <p className="mt-0.5 text-sm text-[#3A3E4A]">{ev.detail}</p>}
-          <p className="mt-0.5 text-xs text-[#8A8F9C]">
+          <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" />
+          <p className="text-sm font-semibold text-navy-900">{ev.label}</p>
+          {ev.detail && <p className="mt-0.5 text-sm text-navy-700">{ev.detail}</p>}
+          <p className="mt-0.5 text-xs text-navy-400">
             {formatDateTime(ev.created_at)}{ev.actor_name ? ` · ${ev.actor_name}` : ""}
           </p>
         </li>

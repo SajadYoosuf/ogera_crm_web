@@ -19,7 +19,8 @@ import {
 } from "@/features/products/api/products";
 import { listProductFields, type ProductFieldDefinition } from "@/features/settings/api/fields";
 import ProductForm from "./ProductForm";
-import { ErrorBlock, Icon, Spinner, Toast, accentButton, errorText, icons, secondaryButton } from "@/components/settings/ui";
+import { errorText } from "@/components/settings/ui";
+import { Button, Card, EmptyState, ErrorState, Input, SegmentedControl, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon } from "@/components/ui";
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -42,7 +43,7 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 function formatMoney(value: string | null): string {
   if (value === null || value === "") return "—";
   const n = Number(value);
-  return Number.isNaN(n) ? value : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number.isNaN(n) ? value : `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
 function formatListValue(type: string, value: string | number | boolean | null): string {
@@ -145,147 +146,88 @@ export default function ProductsTable({ token, canManage }: { token: string; can
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative min-w-[200px] flex-1">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9AA0AC]">
-            <Icon className="h-4 w-4"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></Icon>
-          </span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name or SKU"
-            aria-label="Search products"
-            className="h-10 w-full rounded-[8px] border border-[#D8DAE0] bg-white pl-9 pr-3 text-sm text-[#1A1C21] placeholder:text-[#9AA0AC] focus:border-[#0E4D3A] focus:outline-none focus:ring-2 focus:ring-[#0E4D3A]/20"
-          />
-        </div>
-        <select
-          value={filter}
-          aria-label="Filter by status"
-          onChange={(e) => {
-            setFilter(e.target.value as ActiveFilter);
-            setSkip(0);
-          }}
-          className="h-10 w-auto rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
-        >
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="all">All</option>
-        </select>
-        <select
-          value={sort}
-          aria-label="Sort products"
-          onChange={(e) => {
-            setSort(e.target.value as ProductSort);
-            setSkip(0);
-          }}
-          className="h-10 w-auto rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#3A3E4A] focus:border-[#0E4D3A] focus:outline-none"
-        >
-          {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        {canManage && (
-          <button type="button" onClick={() => setEditing("new")} className={accentButton}>
-            <Icon>{icons.plus}</Icon> Add product
-          </button>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> products</> : "Loading products…"}</p>
+        {canManage && <Button variant="primary" onClick={() => setEditing("new")}>Add product</Button>}
       </div>
 
-      {toast && <Toast message={toast.message} tone={toast.tone} />}
+      {toast && <p role="status" className={`rounded-control border px-4 py-3 text-sm font-medium ${toast.tone === "ok" ? "border-brand-200 bg-brand-50 text-brand-800" : "border-danger-200 bg-danger-50 text-danger-600"}`}>{toast.message}</p>}
 
-      {loading && !data ? (
-        <Spinner />
-      ) : loadError && !data ? (
-        <ErrorBlock message={loadError} onRetry={() => void load()} />
-      ) : data && data.items.length === 0 ? (
-        <div className="rounded-[14px] border border-dashed border-[#D8DAE0] bg-white px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-[#3A3E4A]">
-            {debouncedSearch ? "No products match your search." : filter === "inactive" ? "No inactive products." : "No products yet."}
-          </p>
-          {canManage && !debouncedSearch && filter !== "inactive" && (
-            <button type="button" onClick={() => setEditing("new")} className={`${secondaryButton} mt-4`}>
-              Add the first product
-            </button>
-          )}
+      <Card padded={false} accent className="overflow-visible">
+        <div className="flex flex-col gap-2 border-b border-navy-100 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
+          <Input aria-label="Search products" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or SKU" leading={<UiIcon name="search" className="size-4" />} wrapperClassName="w-full sm:w-72" />
+          <SegmentedControl label="Status" value={filter} onValueChange={(value) => { setFilter(value as ActiveFilter); setSkip(0); }} options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Inactive" }, { value: "all", label: "All" }]} />
+          <SelectMenu aria-label="Sort products" value={sort} onValueChange={(value) => { setSort(value as ProductSort); setSkip(0); }} options={SORT_OPTIONS} wrapperClassName="w-full sm:w-48" />
         </div>
-      ) : data ? (
-        <div className={`overflow-hidden rounded-[14px] border border-[#E5E7EA] bg-white ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-[#F7F8FA] text-xs font-semibold uppercase tracking-wide text-[#6B7080]">
-                <tr>
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">SKU</th>
-                  <th className="px-4 py-3 text-right">Price</th>
-                  <th className="px-4 py-3 text-right">Offer</th>
-                  {columns.map((c) => (
-                    <th key={c.field_name} className="px-4 py-3">{c.field_label}</th>
-                  ))}
-                  <th className="px-4 py-3">Status</th>
-                  {canManage && <th className="px-4 py-3 text-right"><span className="sr-only">Actions</span></th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEF0F3]">
-                {data.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAFBFC]">
-                    <td className="px-4 py-3 font-semibold text-[#1A1C21]">{item.name}</td>
-                    <td className="px-4 py-3 text-[#6B7080]">{item.sku || "—"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#1A1C21]">{formatMoney(item.price)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#6B7080]">{formatMoney(item.offer_price)}</td>
-                    {item.list_fields.map((f) => (
-                      <td key={f.field_name} className="px-4 py-3 text-[#3A3E4A]">{formatListValue(f.field_type, f.value)}</td>
-                    ))}
-                    <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
-                        {item.is_active ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    {canManage && (
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-2">
-                          <button type="button" onClick={() => void openEdit(item.id)} disabled={busyId === item.id} className={secondaryButton}>
-                            <Icon className="h-3.5 w-3.5">{icons.pencil}</Icon> Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void toggleActive(item)}
-                            disabled={busyId === item.id}
-                            className={`${secondaryButton} ${item.is_active ? "text-rose-700 hover:text-rose-800" : ""}`}
-                          >
-                            {item.is_active ? "Deactivate" : "Reactivate"}
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[#E5E7EA] px-4 py-3 text-xs text-[#6B7080]">
-            <span>{total === 0 ? "No results" : `${pageFrom}–${pageTo} of ${total}`}</span>
-            <div className="flex gap-2">
-              <button type="button" disabled={skip === 0 || loading} onClick={() => setSkip(Math.max(0, skip - PAGE_SIZE))} className={secondaryButton}>
-                Previous
-              </button>
-              <button type="button" disabled={skip + PAGE_SIZE >= total || loading} onClick={() => setSkip(skip + PAGE_SIZE)} className={secondaryButton}>
-                Next
-              </button>
+        {loading && !data ? (
+          <div aria-busy="true" aria-label="Loading products" className="divide-y divide-navy-100">
+            {Array.from({ length: 6 }, (_, row) => <div key={row} className="flex items-center gap-4 px-5 py-3.5"><Skeleton className="h-4 w-44" /><Skeleton className="h-4 w-20" /><Skeleton className="ml-auto h-4 w-16" /></div>)}
+          </div>
+        ) : loadError && !data ? (
+          <div className="p-4"><ErrorState title="Couldn't load products" description={loadError} onRetry={() => void load()} /></div>
+        ) : data && data.items.length === 0 ? (
+          <EmptyState
+            icon="inbox"
+            title={debouncedSearch ? "No products match your search" : filter === "inactive" ? "No inactive products" : "No products yet"}
+            description={debouncedSearch ? "Try a different name or SKU." : undefined}
+            action={canManage && !debouncedSearch && filter !== "inactive" ? <Button onClick={() => setEditing("new")}>Add the first product</Button> : undefined}
+          />
+        ) : data ? (
+          <div className={`overflow-hidden rounded-b-card ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+            <TableWrap>
+              <Table className="min-w-[640px]">
+                <THead>
+                  <tr>
+                    <Th>Name</Th>
+                    <Th>SKU</Th>
+                    <Th align="right">Price</Th>
+                    <Th align="right">Offer</Th>
+                    {columns.map((c) => <Th key={c.field_name}>{c.field_label}</Th>)}
+                    <Th>Status</Th>
+                    {canManage && <Th align="right"><span className="sr-only">Actions</span></Th>}
+                  </tr>
+                </THead>
+                <tbody>
+                  {data.items.map((item) => (
+                    <Tr key={item.id}>
+                      <Td className="font-medium text-navy-900">{item.name}</Td>
+                      <Td className="text-navy-500">{item.sku || "—"}</Td>
+                      <Td align="right" className="font-medium tabular-nums text-navy-900">{formatMoney(item.price)}</Td>
+                      <Td align="right" className="tabular-nums text-navy-500">{formatMoney(item.offer_price)}</Td>
+                      {item.list_fields.map((f) => <Td key={f.field_name}>{formatListValue(f.field_type, f.value)}</Td>)}
+                      <Td><StatusPill tone={item.is_active ? "success" : "neutral"}>{item.is_active ? "Active" : "Inactive"}</StatusPill></Td>
+                      {canManage && (
+                        <Td align="right">
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" disabled={busyId === item.id} onClick={() => void openEdit(item.id)}>Edit</Button>
+                            <Button size="sm" variant={item.is_active ? "danger" : "secondary"} disabled={busyId === item.id} onClick={() => void toggleActive(item)}>{item.is_active ? "Deactivate" : "Reactivate"}</Button>
+                          </div>
+                        </Td>
+                      )}
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            </TableWrap>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5">
+              <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{pageFrom}–{pageTo}</span> of <span className="font-medium text-navy-800">{total}</span></p>
+              <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
+                <button type="button" aria-label="Previous page" disabled={skip === 0 || loading} onClick={() => setSkip(Math.max(0, skip - PAGE_SIZE))} className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
+                  <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                </button>
+                <button type="button" aria-label="Next page" disabled={skip + PAGE_SIZE >= total || loading} onClick={() => setSkip(skip + PAGE_SIZE)} className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
+                  <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </Card>
 
       {editing !== null && canManage && (
-        <ProductForm
-          token={token}
-          product={editing === "new" ? null : editing}
-          fields={fields}
-          onSaved={handleSaved}
-          onClose={() => setEditing(null)}
-        />
+        <ProductForm token={token} product={editing === "new" ? null : editing} fields={fields} onSaved={handleSaved} onClose={() => setEditing(null)} />
       )}
     </div>
   );

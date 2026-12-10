@@ -24,31 +24,31 @@ export default function ContactStagedProducts({ items, onAdd, onRemove }: Props)
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-semibold text-[#3A3F46]">Products · {items.length}</span>
+        <span className="text-[13px] font-medium text-navy-700">Products · {items.length}</span>
         <button type="button" onClick={() => setPicking(true)}
-          className="h-8 rounded-lg bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F]">
+          className="inline-flex h-8 items-center rounded-control border border-navy-200 bg-white px-3 text-[13px] font-medium text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50">
           Add product
         </button>
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-[8px] border border-dashed border-[#DEE1E5] px-4 py-4 text-center text-xs text-gray-500">
+        <p className="rounded-[8px] border border-dashed border-navy-200 px-4 py-4 text-center text-xs text-navy-500">
           No products yet. The products you add here are attached when the contact is saved.
         </p>
       ) : (
-        <ul className="divide-y divide-[#F0F0F3] rounded-[8px] border border-[#EFEFF2]">
+        <ul className="divide-y divide-navy-100 rounded-[8px] border border-navy-100">
           {items.map((item) => (
             <li key={item.product_id} className="flex items-start justify-between gap-3 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[#1A1C21]">{item.product_name}</p>
-                {item.notes && <p className="mt-0.5 text-xs text-[#6B7080]">{item.notes}</p>}
+                <p className="truncate text-sm font-semibold text-navy-900">{item.product_name}</p>
+                {item.notes && <p className="mt-0.5 text-xs text-navy-500">{item.notes}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-3 text-right text-sm">
                 <div>
-                  <p className="font-semibold tabular-nums text-[#1A1C21]">Qty {Number(item.quantity).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
-                  <p className="text-xs tabular-nums text-[#6B7080]">{formatRupees(item.unit_price)} each</p>
+                  <p className="font-semibold tabular-nums text-navy-900">Qty {Number(item.quantity).toLocaleString("en-IN", { maximumFractionDigits: 2 })}</p>
+                  <p className="text-xs tabular-nums text-navy-500">{formatRupees(item.unit_price)} each</p>
                 </div>
-                <button type="button" onClick={() => onRemove(item.product_id)} className="text-xs font-semibold text-red-600 hover:underline">
+                <button type="button" onClick={() => onRemove(item.product_id)} className="text-xs font-semibold text-danger-600 hover:underline">
                   Remove
                 </button>
               </div>

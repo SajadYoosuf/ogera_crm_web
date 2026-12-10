@@ -217,7 +217,7 @@ function BusinessTab({ data, loading }: { data: PerformanceData | null; loading:
         </Panel>
       </div>
 
-      <Panel title="Contact pipelines" hint="Contacts by type and current stage" loading={loading}>
+      <Panel title="Deals by stage" hint="Contacts by type and current stage" loading={loading}>
         <PipelinePanel pipelines={b?.pipelines ?? []} />
       </Panel>
     </>

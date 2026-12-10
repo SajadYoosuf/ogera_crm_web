@@ -1,7 +1,5 @@
+import { StatusPill, type StatusTone } from "@/components/ui";
 import type { QuoteStatus } from "../types";
-
-const BASE =
-  "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap";
 
 export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   draft: "Draft",
@@ -11,18 +9,8 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   expired: "Expired",
 };
 
-export const QUOTE_STATUS_CLASS: Record<QuoteStatus, string> = {
-  draft: "bg-slate-100 text-slate-600",
-  sent: "bg-sky-50 text-sky-700",
-  accepted: "bg-[#E6F4EC] text-[#0E4D3A]",
-  rejected: "bg-[#FDECEC] text-[#B42323]",
-  expired: "bg-amber-50 text-amber-700",
-};
+const TONE: Record<QuoteStatus, StatusTone> = { draft: "neutral", sent: "info", accepted: "success", rejected: "danger", expired: "warning" };
 
 export function QuoteStatusBadge({ status }: { status: QuoteStatus }) {
-  return (
-    <span className={`${BASE} ${QUOTE_STATUS_CLASS[status] ?? "bg-slate-100 text-slate-600"}`}>
-      {QUOTE_STATUS_LABEL[status] ?? status}
-    </span>
-  );
+  return <StatusPill tone={TONE[status] ?? "neutral"}>{QUOTE_STATUS_LABEL[status] ?? status}</StatusPill>;
 }

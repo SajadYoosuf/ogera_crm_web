@@ -9,15 +9,18 @@
  * as the final word.
  */
 
-import Link from "next/link";
+import { Input, Textarea, UiIcon } from "@/components/ui";
+import SelectField from "@/components/SelectField";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import BackLink from "@/components/BackLink";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { listBranches, type BranchOption } from "@/features/contacts/api/contacts";
-import { listProducts, type ProductListItem } from "@/features/products/api/products";
+import type { ProductListItem } from "@/features/products/api/products";
+import ProductCombobox from "@/features/products/components/ProductCombobox";
 import { formatDate, formatRupees, todayIso } from "@/lib/shared/format";
 import { isHeadRole } from "@/lib/shared/roles";
 import { createSale, getSalePrefill, restoreCustomer } from "./api/sales";
@@ -33,14 +36,13 @@ import {
 
 // Phones: 16px input text (stops iOS zoom) and 44px targets. Desktop: 40px and 14px text.
 const FIELD =
-  "h-11 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 disabled:bg-[#F4F5F7] read-only:bg-[#F4F5F7] sm:h-10 sm:text-sm";
+  "min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-base text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500 sm:min-h-9 sm:text-sm";
 const BUTTON =
-  "inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10";
-const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
-const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`;
-const CARD = "rounded-xl border border-[#E5E7EA] bg-white p-4 sm:p-5";
-const LABEL = "flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]";
-const ERROR_TEXT = "text-xs font-medium text-[#B42318]";
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9";
+const PRIMARY = `${BUTTON} border-brand-800/70 bg-brand-gradient text-white shadow-brand hover:brightness-110 disabled:border-navy-100 disabled:bg-none disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none`;
+const GHOST = `${BUTTON} border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 disabled:text-navy-400 disabled:shadow-none`;
+const CARD = "rounded-card border border-navy-200/70 bg-white p-4 shadow-card sm:p-5";
+const ERROR_TEXT = "text-xs font-medium text-danger-600";
 
 type Line = {
   key: number;
@@ -307,47 +309,32 @@ export default function NewSaleView() {
   const showProblems = attempted && problems.length > 0;
 
   return (
-    <div className="flex flex-1 flex-col bg-[#F4FBF7]">
-      <header className={PAGE_TOP_BAR}>
-        <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">New sale</h1>
+    <div className="flex flex-1 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={`${PAGE_TOP_BAR_TITLE} min-w-0 gap-3`}>
+          <h1 className="truncate text-xl font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New sale</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}>
-          <Link href="/dashboard/sales" className={GHOST}>Back to sales</Link>
-          <NavbarUserSection />
-        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <main className="grid min-w-0 flex-1 grid-cols-1 gap-4 px-4 py-5 sm:px-6 sm:py-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <BackLink href="/dashboard/sales" label="Back to sales" />
+
+      <main className="grid min-w-0 flex-1 grid-cols-1 gap-4 px-4 py-4 sm:px-7 sm:py-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
           {/* Customer */}
           <section aria-labelledby="customer-heading" className={CARD}>
-            <h2 id="customer-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Customer</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className={LABEL}>
-                Phone
-                <input
-                  className={FIELD}
-                  inputMode="tel"
-                  autoComplete="off"
-                  placeholder="e.g. 98765 43210"
-                  value={phoneInput}
-                  onChange={(e) => setPhoneInput(normalisePhoneInput(e.target.value))}
-                />
-              </label>
-              <label className={LABEL}>
-                <span>Name{nameRequired && <span className="text-[#B42318]"> *</span>}</span>
-                <input
-                  className={FIELD}
-                  value={customer ? (customer.name ?? "") : nameInput}
-                  readOnly={Boolean(customer)}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder={nameRequired ? "Required for a new customer" : "Customer name"}
-                />
-                {customer && nameInput.trim() && nameInput.trim() !== (customer.name ?? "") && (
-                  <span className="text-[11px] text-[#667085]">Stored name: {customer.name ?? "—"}</span>
-                )}
-              </label>
+            <h2 id="customer-heading" className="mb-3 text-sm font-semibold text-navy-900">Customer</h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label="Phone" inputMode="tel" autoComplete="off" placeholder="e.g. 98765 43210" value={phoneInput} onChange={(e) => setPhoneInput(normalisePhoneInput(e.target.value))} />
+              <Input
+                label="Name"
+                required={nameRequired}
+                value={customer ? (customer.name ?? "") : nameInput}
+                readOnly={Boolean(customer)}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder={nameRequired ? "Required for a new customer" : "Customer name"}
+                hint={customer && nameInput.trim() && nameInput.trim() !== (customer.name ?? "") ? `Stored name: ${customer.name ?? "—"}` : undefined}
+              />
             </div>
 
             <div className="mt-3" aria-live="polite">
@@ -362,53 +349,10 @@ export default function NewSaleView() {
             </div>
           </section>
 
-          {/* Branch and source */}
-          <section aria-labelledby="sale-heading" className={CARD}>
-            <h2 id="sale-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Sale</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className={LABEL}>
-                Branch
-                {head ? (
-                  <select
-                    className={FIELD}
-                    value={headBranchId ?? ""}
-                    onChange={(e) => setHeadBranchId(e.target.value ? Number(e.target.value) : null)}
-                  >
-                    <option value="">Choose a branch</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input className={FIELD} readOnly value={branchName ?? "No branch"} />
-                )}
-              </div>
-              <label className={LABEL}>
-                Source
-                <select className={FIELD} value={source} onChange={(e) => setSource(e.target.value as SaleSource)}>
-                  <option value="direct">Direct</option>
-                  <option value="pipeline">From pipeline</option>
-                </select>
-              </label>
-              <label className={LABEL}>
-                Sold on
-                <input
-                  type="date"
-                  className={FIELD}
-                  value={soldDate}
-                  max={todayIso()}
-                  disabled={!head}
-                  onChange={(e) => setSoldDate(e.target.value)}
-                />
-                {!head && <span className="text-[11px] text-[#667085]">Managers can record an earlier date.</span>}
-              </label>
-            </div>
-          </section>
-
           {/* Items */}
           <section aria-labelledby="items-heading" className={CARD}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 id="items-heading" className="text-sm font-bold text-[#1A1C21]">Items</h2>
+              <h2 id="items-heading" className="text-sm font-semibold text-navy-900">Items</h2>
             </div>
             <ProductSearch
               token={token}
@@ -450,7 +394,7 @@ export default function NewSaleView() {
                     {lines.map((line, index) => {
                       const priceChanged = line.catalogue !== null && toPaise(line.unitPrice) !== line.catalogue;
                       return (
-                        <tr key={line.key} className="block rounded-lg border border-[#E5E7EA] p-3 align-top md:table-row md:rounded-none md:border-0 md:border-t md:border-[#EEF0F2] md:p-0">
+                        <tr key={line.key} className="block rounded-lg border border-navy-200 p-3 align-top md:table-row md:rounded-none md:border-0 md:border-t md:border-[#EEF0F2] md:p-0">
                           <td data-label="Item" className="block py-2 pr-2 before:mb-1 before:block before:text-xs before:font-medium before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:py-2 md:before:hidden">
                             {line.productId === null ? (
                               <input
@@ -461,7 +405,7 @@ export default function NewSaleView() {
                                 onChange={(e) => updateLine(line.key, { name: e.target.value })}
                               />
                             ) : (
-                              <span className="font-medium text-[#1A1C21]">{line.name}</span>
+                              <span className="font-medium text-navy-900">{line.name}</span>
                             )}
                             {priceChanged && (
                               <input
@@ -500,17 +444,19 @@ export default function NewSaleView() {
                               onChange={(e) => updateLine(line.key, { discount: e.target.value })}
                             />
                           </td>
-                          <td data-label="Line total" className="block py-2 pr-2 text-left font-semibold tabular-nums text-[#1A1C21] before:mb-1 before:block before:text-xs before:font-medium before:font-normal before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:text-right md:before:hidden">
+                          <td data-label="Line total" className="block py-2 pr-2 text-left font-medium tabular-nums text-navy-900 before:mb-1 before:block before:text-xs before:font-medium before:font-normal before:text-[#667085] before:content-[attr(data-label)] md:table-cell md:text-right md:before:hidden">
                             {formatRupees(fromPaise(calc[index]?.total ?? 0))}
                           </td>
-                          <td className="block py-1 text-right md:table-cell md:py-2">
+                          <td className="block py-1 text-right md:table-cell md:py-2 md:text-center">
                             <button
-                              type="button"
-                              className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-[#B42318] hover:underline md:min-h-0 md:px-0"
-                              onClick={() => removeLine(line.key)}
-                            >
-                              Remove
-                            </button>
+                      type="button"
+                      onClick={() => removeLine(line.key)}
+                      className="inline-flex size-11 items-center justify-center rounded-control text-navy-400 transition-colors hover:bg-danger-50 hover:text-danger-600 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-danger-600/30 md:size-8"
+                      aria-label="Remove item"
+                      title="Remove item"
+                    >
+                      <UiIcon name="trash" className="size-[18px]" />
+                    </button>
                           </td>
                         </tr>
                       );
@@ -522,10 +468,24 @@ export default function NewSaleView() {
           </section>
         </div>
 
-        {/* Totals, payment, save */}
+        {/* Sale details, totals, payment, save */}
         <aside className="min-w-0 space-y-4 xl:sticky xl:top-4 xl:self-start">
+          {/* Sale details */}
+          <section aria-labelledby="sale-heading" className={CARD}>
+            <h2 id="sale-heading" className="mb-3 text-sm font-semibold text-navy-900">Sale details</h2>
+            <div className="space-y-4">
+              {head ? (
+                <SelectField label="Branch" value={headBranchId ? String(headBranchId) : ""} onChange={(value) => setHeadBranchId(value ? Number(value) : null)} placeholder="Choose a branch" options={branches.map((b) => ({ value: String(b.id), label: b.name }))} />
+              ) : (
+                <Input label="Branch" readOnly value={branchName ?? "No branch"} />
+              )}
+              <SelectField label="Source" value={source} onChange={(value) => setSource(value as SaleSource)} options={[{ value: "direct", label: "Direct" }, { value: "pipeline", label: "From a deal" }]} />
+              <Input label="Sold on" type="date" value={soldDate} max={todayIso()} disabled={!head} onChange={(e) => setSoldDate(e.target.value)} hint={!head ? "Managers can record an earlier date." : undefined} />
+            </div>
+          </section>
+
           <section aria-labelledby="totals-heading" className={CARD}>
-            <h2 id="totals-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Totals</h2>
+            <h2 id="totals-heading" className="mb-3 text-sm font-semibold text-navy-900">Totals</h2>
             <dl className="space-y-2 text-sm">
               <Row label="Subtotal" value={formatRupees(fromPaise(subtotal))} />
               <Row label="Discount" value={`− ${formatRupees(fromPaise(discountTotal))}`} />
@@ -534,55 +494,25 @@ export default function NewSaleView() {
           </section>
 
           <section aria-labelledby="payment-heading" className={CARD}>
-            <h2 id="payment-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Payment</h2>
-            <div className="space-y-3">
-              <label className={LABEL}>
-                Amount received (zero is allowed)
-                <input
-                  className={FIELD}
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                />
-              </label>
-              <label className={LABEL}>
-                Method
-                <select className={FIELD} value={payMethod} onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}>
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m} value={m}>{PAYMENT_LABEL[m]}</option>
-                  ))}
-                </select>
-              </label>
-              {payMethod === "other" && (
-                <label className={LABEL}>
-                  <span>What was it?<span className="text-[#B42318]"> *</span></span>
-                  <input className={FIELD} value={payOther} onChange={(e) => setPayOther(e.target.value)} maxLength={120} />
-                </label>
-              )}
-              <label className={LABEL}>
-                Reference (optional)
-                <input className={FIELD} value={payRef} onChange={(e) => setPayRef(e.target.value)} maxLength={120} placeholder="UPI ref, cheque no." />
-              </label>
-              <dl className="space-y-1 rounded-lg bg-[#F4FBF7] p-3 text-sm">
+            <h2 id="payment-heading" className="mb-3 text-sm font-semibold text-navy-900">Payment</h2>
+            <div className="space-y-4">
+              <Input label="Amount received" leading="₹" inputMode="decimal" placeholder="0.00" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} hint="Zero is allowed" />
+              <SelectField label="Method" value={payMethod} onChange={(value) => setPayMethod(value as PaymentMethod)} options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_LABEL[m] }))} />
+              {payMethod === "other" && <Input label="What was it?" required value={payOther} onChange={(e) => setPayOther(e.target.value)} maxLength={120} />}
+              <Input label="Reference (optional)" value={payRef} onChange={(e) => setPayRef(e.target.value)} maxLength={120} placeholder="UPI ref, cheque no." />
+              <dl className="space-y-1 rounded-control bg-brand-50 px-3.5 py-3 text-sm">
                 <Row label="Balance due" value={formatRupees(fromPaise(Math.max(remaining, 0)))} strong />
               </dl>
             </div>
           </section>
 
           <section aria-labelledby="notes-heading" className={CARD}>
-            <h2 id="notes-heading" className="mb-3 text-sm font-bold text-[#1A1C21]">Notes</h2>
-            <textarea
-              aria-label="Notes"
-              className="min-h-24 w-full rounded-lg border border-[#E5E7EA] bg-white p-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:text-sm"
-              value={notes}
-              maxLength={2000}
-              onChange={(e) => setNotes(e.target.value)}
-            />
+            <h2 id="notes-heading" className="mb-3 text-sm font-semibold text-navy-900">Notes</h2>
+            <Textarea aria-label="Notes" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
           </section>
 
           {notice && <p role="status" className="rounded-lg bg-[#ECFDF3] px-3 py-2 text-sm text-[#067647]">{notice}</p>}
-          {formError && <p role="alert" className="rounded-lg bg-[#FEF3F2] px-3 py-2 text-sm text-[#B42318]">{formError}</p>}
+          {formError && <p role="alert" className="rounded-lg bg-[#FEF3F2] px-3 py-2 text-sm text-danger-600">{formError}</p>}
           {showProblems && (
             <ul role="alert" className="space-y-1 rounded-lg bg-[#FEF3F2] px-3 py-2">
               {problems.map((p) => (
@@ -606,8 +536,8 @@ export default function NewSaleView() {
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <dt className={strong ? "font-semibold text-[#1A1C21]" : "text-[#667085]"}>{label}</dt>
-      <dd className={`tabular-nums ${strong ? "text-base font-bold text-[#0E4D3A]" : "text-[#1A1C21]"}`}>{value}</dd>
+      <dt className={strong ? "font-medium text-navy-900" : "text-[#667085]"}>{label}</dt>
+      <dd className={`tabular-nums ${strong ? "text-base font-semibold text-brand-700" : "text-navy-900"}`}>{value}</dd>
     </div>
   );
 }
@@ -647,7 +577,7 @@ function LookupPanel({
   if (result.status === "lead") {
     return (
       <div className="rounded-lg border border-[#FEDF89] bg-[#FFFAEB] p-3 text-sm text-[#7A4B00]">
-        <p className="font-semibold">This number is an existing lead. It will be converted to a customer when you save.</p>
+        <p className="font-medium">This number is an existing lead. It will be converted to a customer when you save.</p>
         <p className="mt-1 text-xs">
           {result.lead.name ?? "Lead"} · status {result.lead.status} · owner {result.lead.owner?.name ?? "not assigned"}
         </p>
@@ -657,8 +587,8 @@ function LookupPanel({
 
   if (result.status === "deleted_contact") {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] p-3 text-sm text-[#B42318]">
-        <p className="font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] p-3 text-sm text-danger-600">
+        <p className="font-medium">
           {head ? "This customer was deleted. Restore them to continue." : "A manager must restore this customer."}
         </p>
         {head && (
@@ -677,7 +607,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-[11px] font-medium text-[#667085]">{label}</dt>
-      <dd className="font-semibold text-[#1A1C21]">{value}</dd>
+      <dd className="font-medium text-navy-900">{value}</dd>
     </div>
   );
 }
@@ -691,83 +621,10 @@ function ProductSearch({
   onPick: (product: ProductListItem) => void;
   onCustom: (name: string) => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ q: string; items: ProductListItem[] } | null>(null);
-  const term = query.trim();
-
-  useEffect(() => {
-    if (!token || term === "") return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      listProducts(token, { q: term, active: true, limit: 8 })
-        .then((res) => {
-          if (!cancelled) setFound({ q: term, items: res.items });
-        })
-        .catch(() => {
-          if (!cancelled) setFound({ q: term, items: [] });
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [token, term]);
-
-  const current = term !== "" && found?.q === term ? found.items : [];
-  const searching = term !== "" && found?.q !== term;
-
   return (
-    <div className="relative">
-      <label className={LABEL}>
-        Add item
-        <input
-          className={FIELD}
-          value={query}
-          placeholder="Search products, or type a custom item"
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && term && current.length === 0) {
-              e.preventDefault();
-              onCustom(term);
-              setQuery("");
-            }
-          }}
-        />
-      </label>
-      {term !== "" && (
-        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-[#E5E7EA] bg-white p-1 shadow-lg">
-          {current.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-[#F4FBF7] focus-visible:outline-2 focus-visible:outline-[#0E4D3A] sm:min-h-0"
-                onClick={() => {
-                  onPick(p);
-                  setQuery("");
-                }}
-              >
-                <span className="font-medium text-[#1A1C21]">{p.name}</span>
-                <span className="tabular-nums text-[#667085]">{formatRupees(p.offer_price ?? p.price)}</span>
-              </button>
-            </li>
-          ))}
-          {!searching && (
-            <li>
-              <button
-                type="button"
-                className="min-h-11 w-full rounded-md px-3 py-2 text-left text-sm text-[#0E4D3A] hover:bg-[#F4FBF7] focus-visible:outline-2 focus-visible:outline-[#0E4D3A] sm:min-h-0"
-                onClick={() => {
-                  onCustom(term);
-                  setQuery("");
-                }}
-              >
-                Add “{term}” as a custom item
-              </button>
-            </li>
-          )}
-          {searching && <li className="px-3 py-2 text-xs text-[#667085]">Searching…</li>}
-        </ul>
-      )}
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="add-item" className="text-[13px] font-medium leading-5 text-navy-700">Add item</label>
+      <ProductCombobox id="add-item" token={token} onPick={onPick} onCustom={onCustom} placeholder="Choose a product, or type to search" />
     </div>
   );
 }

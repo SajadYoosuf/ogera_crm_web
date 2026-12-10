@@ -14,6 +14,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatDate, formatRupees } from "@/lib/shared/format";
+import { Button, Modal, Textarea } from "@/components/ui";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
 import { QuoteLineItems } from "./QuoteLineItems";
 import { QuotePDFDownload } from "./QuotePDFDownload";
@@ -28,14 +29,15 @@ type Props = {
 };
 
 const BUTTON =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40";
-const PRIMARY = `${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`;
-const GHOST = `${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`;
-const DANGER = `${BUTTON} border border-red-200 bg-white text-[#B42323] hover:bg-[#FDECEC]`;
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9";
+const PRIMARY = `${BUTTON} border-brand-800/70 bg-brand-gradient text-white shadow-brand hover:brightness-110 disabled:border-navy-100 disabled:bg-none disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none`;
+const GHOST = `${BUTTON} border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 disabled:text-navy-400 disabled:shadow-none`;
+const DANGER = `${BUTTON} border-danger-200 bg-white text-danger-600 hover:bg-danger-50 disabled:text-navy-400`;
 
 export function QuotationDetail({ quote, onReload, basePath }: Props) {
   const router = useRouter();
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -77,31 +79,33 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
     }
   }
 
-  async function handleDelete() {
-    if (!confirm("Delete this draft quote? This cannot be undone.")) return;
+  function handleDelete() { setDeleteOpen(true); }
+
+  async function confirmDelete() {
     const ok = await softDelete(quote.id);
+    setDeleteOpen(false);
     if (ok) router.push(basePath);
   }
 
   const DL = "flex flex-col gap-0.5";
-  const DT = "text-xs font-medium text-[#6B7080]";
-  const DD = "text-sm font-semibold text-[#1A1C21]";
+  const DT = "text-xs font-medium text-navy-500";
+  const DD = "text-sm font-medium text-navy-900";
 
   return (
     <div className="space-y-6">
       {toast && (
-        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{toast}</p>
+        <p role="status" className="rounded-control border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">{toast}</p>
       )}
       {error && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{error}</p>
       )}
 
       {/* Header meta row */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-[#E5E7EA] bg-white p-5">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-navy-200/70 bg-white shadow-card p-5">
+        <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
           <div className={DL}>
             <dt className={DT}>Quote #</dt>
-            <dd className={`${DD} font-mono`}>{quote.quote_no}</dd>
+            <dd className={`${DD} whitespace-nowrap tabular-nums`}>{quote.quote_no}</dd>
           </div>
           <div className={DL}>
             <dt className={DT}>Status</dt>
@@ -141,7 +145,7 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
             <div className={DL}>
               <dt className={DT}>Sale</dt>
               <dd className={DD}>
-                <a href={`/dashboard/sales/${quote.sale_id}`} className="text-[#0E4D3A] hover:underline">View sale →</a>
+                <a href={`/dashboard/sales/${quote.sale_id}`} className="text-brand-700 hover:underline">View sale →</a>
               </dd>
             </div>
           )}
@@ -175,43 +179,35 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
         </div>
       </div>
 
-      {/* Reject reason dialog */}
-      {rejectOpen && (
-        <div role="dialog" aria-modal="true" aria-label="Reject quote" className="rounded-xl border border-[#E5E7EA] bg-white p-5 shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold text-[#1A1C21]">Reject reason</h3>
-          <textarea
-            className="mb-4 min-h-[80px] w-full rounded-lg border border-[#E5E7EA] bg-white px-3 py-2 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15"
-            placeholder="Why is the customer rejecting this quote?"
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            autoFocus
-          />
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setRejectOpen(false); setRejectReason(""); }} className={GHOST}>Cancel</button>
-            <button type="button" onClick={handleReject} disabled={loading || !rejectReason.trim()} className={DANGER}>Confirm rejection</button>
-          </div>
-        </div>
-      )}
+      <Modal open={rejectOpen} onClose={() => { setRejectOpen(false); setRejectReason(""); }} busy={loading} size="sm" title="Reject quote" description="Say why the customer is rejecting it, so the reason is on record."
+        footer={<><Button disabled={loading} onClick={() => { setRejectOpen(false); setRejectReason(""); }}>Cancel</Button><Button variant="danger" loading={loading} disabled={!rejectReason.trim()} onClick={handleReject}>Confirm rejection</Button></>}>
+        <Textarea aria-label="Reject reason" data-autofocus rows={4} placeholder="Why is the customer rejecting this quote?" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+      </Modal>
+
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} busy={loading} size="sm" title="Delete this draft quote?" description="This cannot be undone."
+        footer={<><Button disabled={loading} onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="danger" loading={loading} onClick={() => void confirmDelete()}>Delete draft</Button></>}>
+        <span className="sr-only">Choose Delete draft to remove the quote.</span>
+      </Modal>
 
       {/* Reject reason display */}
       {quote.reject_reason && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-          <p className="text-xs font-semibold text-[#B42323]">Rejection reason</p>
-          <p className="mt-1 text-sm text-[#1A1C21]">{quote.reject_reason}</p>
+        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3">
+          <p className="text-xs font-medium text-danger-600">Rejection reason</p>
+          <p className="mt-1 text-sm text-navy-900">{quote.reject_reason}</p>
         </div>
       )}
 
       {/* Notes */}
       {quote.notes && (
-        <div className="rounded-xl border border-[#E5E7EA] bg-white px-5 py-4">
-          <p className="mb-1 text-xs font-semibold text-[#6B7080]">Notes</p>
-          <p className="text-sm text-[#1A1C21] whitespace-pre-wrap">{quote.notes}</p>
+        <div className="rounded-card border border-navy-200/70 bg-white shadow-card px-5 py-4">
+          <p className="mb-1 text-xs font-medium text-navy-500">Notes</p>
+          <p className="text-sm text-navy-900 whitespace-pre-wrap">{quote.notes}</p>
         </div>
       )}
 
       {/* Line items */}
       <div>
-        <h3 className="mb-3 text-sm font-semibold text-[#1A1C21]">Line items</h3>
+        <h3 className="mb-3 text-sm font-medium text-navy-900">Line items</h3>
         <QuoteLineItems readOnly items={quote.items} />
       </div>
     </div>

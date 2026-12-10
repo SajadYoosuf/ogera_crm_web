@@ -1,5 +1,11 @@
 // Origin of the backend (set NEXT_PUBLIC_API_BASE_URL to the host only, without /api/v1).
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+// A production build without it would call the wrong server, so it stops the build instead.
+// Development and tests fall back to the local backend.
+const CONFIGURED_ORIGIN = process.env.NEXT_PUBLIC_API_BASE_URL;
+if (!CONFIGURED_ORIGIN && process.env.NODE_ENV === "production") {
+  throw new Error("NEXT_PUBLIC_API_BASE_URL is not set. Set it to the backend origin (no /api/v1) before building.");
+}
+export const API_ORIGIN = (CONFIGURED_ORIGIN ?? "http://localhost:8000").replace(/\/+$/, "");
 
 // Every call goes through the versioned API. All modules build URLs as `${API_BASE_URL}${path}`,
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").
@@ -9,10 +15,9 @@ export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 // production backend to read VPS files while the API points at localhost.
 export const MEDIA_ORIGIN = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "");
 
-// Shown once in the browser console so a deployment can be checked: which backend is this build calling,
-// and was NEXT_PUBLIC_API_BASE_URL set when it was built (otherwise it falls back to the production API).
-if (typeof window !== "undefined") {
-  console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${process.env.NEXT_PUBLIC_API_BASE_URL ? "" : " (NEXT_PUBLIC_API_BASE_URL was not set at build time)"}`);
+// Shown once in the browser console (development only) so you can see which backend this build is calling.
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${CONFIGURED_ORIGIN ? "" : " (NEXT_PUBLIC_API_BASE_URL not set, using local backend)"}`);
 }
 
 // Drop any stored value that still points at the local dev backend (port 8000), so an old

@@ -154,11 +154,14 @@ describe("LeadTaskActions calls", () => {
   it("reschedule sends a UTC ISO time built from the local date and time", async () => {
     render(<LeadTaskActions task={task()} leadId={5} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
-    fireEvent.change(screen.getByLabelText("New due date"), { target: { value: "2026-12-05" } });
+    const later = new Date();
+    later.setDate(later.getDate() + 30);
+    const laterDate = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, "0")}-${String(later.getDate()).padStart(2, "0")}`;
+    fireEvent.change(screen.getByLabelText("New due date"), { target: { value: laterDate } });
     fireEvent.change(screen.getByLabelText("New due time"), { target: { value: "14:30" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "client travelling" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    const expected = new Date("2026-12-05T14:30:00").toISOString();
+    const expected = new Date(`${laterDate}T14:30:00`).toISOString();
     await waitFor(() => expect(rescheduleLeadTask).toHaveBeenCalledWith("tok", 5, 11, expected, "client travelling"));
   });
 

@@ -35,6 +35,7 @@ const LOG_ENABLED = process.env.NODE_ENV !== "production";
 
 /** Prints to the browser console and, via /api/dev-log, to the `next dev` terminal. */
 function trace(level: "log" | "error", label: string, data?: unknown) {
+  // eslint-disable-next-line no-console -- development only: callers check LOG_ENABLED
   console[level](label, data);
   const payload = data instanceof Error ? { ...data, name: data.name, message: data.message } : data;
   void fetch("/api/dev-log", {

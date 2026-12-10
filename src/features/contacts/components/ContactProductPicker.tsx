@@ -96,24 +96,24 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
         role="dialog" aria-modal="true" aria-labelledby="contact-product-picker-title"
         className="flex max-h-[90dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
       >
-        <div className="shrink-0 border-b border-[#EFEFF2] px-6 py-4">
-          <h2 id="contact-product-picker-title" className="text-[17px] font-bold text-[#1A1C21]">Add product</h2>
+        <div className="shrink-0 border-b border-navy-100 px-6 py-4">
+          <h2 id="contact-product-picker-title" className="text-[17px] font-semibold text-navy-900">Add product</h2>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-[#3A3E4A]">Search products</span>
+            <span className="mb-1.5 block text-xs font-medium text-navy-700">Search products</span>
             <input
               type="search" value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Name or SKU"
-              className="h-10 w-full rounded-[8px] border border-[#DEE1E5] px-3 text-sm outline-none focus:border-[#0E4D3A]"
+              className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
             />
           </label>
 
-          <div className="max-h-[240px] overflow-y-auto rounded-xl border border-[#EFEFF2]" role="listbox" aria-label="Products">
+          <div className="max-h-[240px] overflow-y-auto rounded-xl border border-navy-100" role="listbox" aria-label="Products">
             {loading && <SpinnerRow label="Loading products…" />}
             {!loading && products.length === 0 && (
-              <p className="px-4 py-6 text-center text-sm text-gray-500">No active products match.</p>
+              <p className="px-4 py-6 text-center text-sm text-navy-500">No active products match.</p>
             )}
             {!loading && products.map((p) => {
               const isSelected = p.id === selected?.id;
@@ -123,14 +123,14 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
                   key={p.id} type="button" role="option" aria-selected={isSelected}
                   onClick={() => setSelected(p)}
                   className={`flex w-full items-center justify-between gap-3 border-b border-[#F0F0F3] px-4 py-2.5 text-left last:border-0 ${
-                    isSelected ? "bg-[#E7F5EE]" : "hover:bg-[#F7F7F9]"
+                    isSelected ? "bg-brand-50" : "hover:bg-navy-50"
                   }`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-[#1A1C21]">{p.name}</span>
-                    {p.sku && <span className="block text-xs text-[#8A8F9C]">SKU {p.sku}</span>}
+                    <span className="block truncate text-sm font-semibold text-navy-900">{p.name}</span>
+                    {p.sku && <span className="block text-xs text-navy-400">SKU {p.sku}</span>}
                   </span>
-                  <span className="shrink-0 text-right text-sm tabular-nums text-[#3A3E4A]">
+                  <span className="shrink-0 text-right text-sm tabular-nums text-navy-700">
                     {formatRupees(p.offer_price ?? p.price)}
                     {alreadyAttached && <span className="block text-[11px] font-semibold text-amber-700">Already added</span>}
                   </span>
@@ -141,35 +141,35 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
 
           <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-[#3A3E4A]">Quantity</span>
+              <span className="mb-1.5 block text-xs font-medium text-navy-700">Quantity</span>
               <input
                 type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
                 aria-invalid={parsedQuantity === null}
-                className="h-10 w-full rounded-[8px] border border-[#DEE1E5] px-3 text-sm tabular-nums outline-none focus:border-[#0E4D3A] aria-[invalid=true]:border-rose-400"
+                className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm tabular-nums outline-none focus:border-brand-600 aria-[invalid=true]:border-rose-400"
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-[#3A3E4A]">Notes <span className="font-normal text-[#8A8F9C]">(optional)</span></span>
+              <span className="mb-1.5 block text-xs font-medium text-navy-700">Notes <span className="font-normal text-navy-400">(optional)</span></span>
               <input
                 type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
-                className="h-10 w-full rounded-[8px] border border-[#DEE1E5] px-3 text-sm outline-none focus:border-[#0E4D3A]"
+                className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
               />
             </label>
           </div>
           {parsedQuantity === null && (
-            <p className="-mt-2 text-xs text-rose-600">Quantity must be more than zero, with up to two decimals.</p>
+            <p className="-mt-2 text-xs text-danger-600">Quantity must be more than zero, with up to two decimals.</p>
           )}
 
           {error && <p className="text-sm text-red-500">{error}</p>}
         </div>
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-[#EFEFF2] px-6 py-4">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-navy-100 px-6 py-4">
           <button type="button" onClick={onCancel} disabled={saving}
-            className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
+            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-medium text-navy-700 hover:bg-navy-100 disabled:opacity-50">
             Cancel
           </button>
           <button type="button" onClick={() => void save()} disabled={!canSave}
-            className="h-9 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white hover:bg-[#0B3E2F] disabled:cursor-not-allowed disabled:opacity-50">
+            className="h-9 rounded-[8px] bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
             {saving ? "Saving…" : confirmLabel}
           </button>
         </div>

@@ -276,6 +276,6 @@ function PipelineRow({ pipeline: p }: { pipeline: PipelineItem }) {
 }
 
 export function PipelinePanel({ pipelines }: { pipelines: BusinessData["pipelines"] }) {
-  if (pipelines.length === 0) return <p className={EMPTY}>No pipeline data yet.</p>;
+  if (pipelines.length === 0) return <p className={EMPTY}>No deal data yet.</p>;
   return <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">{pipelines.map((p) => <PipelineRow key={p.type} pipeline={p} />)}</ul>;
 }

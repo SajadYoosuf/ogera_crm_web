@@ -128,7 +128,7 @@ test.describe("dashboard", () => {
         await stubDashboard(page, view);
         await page.goto("/dashboard");
 
-        await expect(page.getByRole("heading", { level: 2, name: "Contact pipelines" }).or(page.getByRole("heading", { level: 2, name: "My pipeline" }))).toBeVisible();
+        await expect(page.getByRole("heading", { level: 2, name: "Deals by stage" }).or(page.getByRole("heading", { level: 2, name: "My deals" }))).toBeVisible();
         await checkLayout(page);
       });
     }

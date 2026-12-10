@@ -158,7 +158,7 @@ describe("DashboardView", () => {
     render(<DashboardView />);
     await screen.findByRole("list", { name: "Follow-ups to do" });
 
-    fireEvent.change(screen.getByLabelText("Dates"), { target: { value: "custom" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(getDashboardSummary).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Last 90 days" }));
