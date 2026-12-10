@@ -56,6 +56,8 @@ export type WhatsAppTemplate = WhatsAppTemplateInput & {
   can_edit: boolean;
   /** True until the template has been sent to Meta. */
   can_submit: boolean;
+  /** This is the one template auto-sent to new leads and contacts. Only one per tenant. */
+  is_welcome: boolean;
 };
 
 export type TemplateList = { items: WhatsAppTemplate[]; total: number };
@@ -121,6 +123,10 @@ export const updateTemplate = (token: string, id: number, input: WhatsAppTemplat
 /** POST /whatsapp/templates/{id}/submit — sends a draft to Meta for approval. */
 export const submitTemplate = (token: string, id: number): Promise<WhatsAppTemplate> =>
   apiCall<WhatsAppTemplate>(token, "POST", `/whatsapp/templates/${id}/submit`, undefined, 120_000);
+
+/** PUT /whatsapp/templates/{id}/welcome — mark or unmark the one welcome template. */
+export const setWelcomeTemplate = (token: string, id: number, isWelcome: boolean): Promise<WhatsAppTemplate> =>
+  apiCall<WhatsAppTemplate>(token, "PUT", `/whatsapp/templates/${id}/welcome`, { is_welcome: isWelcome });
 
 /** POST /whatsapp/templates/sync — pulls every template and status from Meta. */
 export const syncTemplates = (token: string): Promise<TemplateSyncResult> =>
