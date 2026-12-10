@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, secondaryButton } from "./ui";
+import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, secondaryButton, rowButton } from "./ui";
 
 export type CatalogItem = {
   id: number;
@@ -111,7 +111,7 @@ export default function CatalogListTab(props: Props) {
               placeholder={`New ${noun} name`}
               maxLength={maxLength + 20}
               aria-label={`New ${noun} name`}
-              className="h-10 min-w-0 flex-1 rounded-[8px] border border-[#E1E1E6] px-3 text-sm outline-none focus:border-[#0E4D3A]"
+              className="h-10 min-w-0 flex-1 rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
             />
             <button type="submit" disabled={busy || !name.trim()} className={accentButton}>
               <Icon>{icons.plus}</Icon> Add {noun}
@@ -120,11 +120,11 @@ export default function CatalogListTab(props: Props) {
         )}
 
         {items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#E1E1E6] p-6 text-center text-sm text-[#8A8F9C]">
+          <p className="rounded-xl border border-dashed border-navy-200 p-6 text-center text-sm text-navy-500">
             No {noun}s yet.
           </p>
         ) : (
-          <ul className="divide-y divide-[#EFEFF2] rounded-xl border border-[#EFEFF2]">
+          <ul className="divide-y divide-navy-100 rounded-xl border border-navy-100">
             {items.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
                 <div className="min-w-0 flex-1">
@@ -138,18 +138,18 @@ export default function CatalogListTab(props: Props) {
                         onChange={(event) => setEditName(event.target.value)}
                         maxLength={maxLength + 20}
                         aria-label={`Rename ${item.label}`}
-                        className="h-9 min-w-0 flex-1 rounded-[8px] border border-[#E1E1E6] px-2.5 text-sm outline-none focus:border-[#0E4D3A]"
+                        className="h-9 min-w-0 flex-1 rounded-[8px] border border-navy-200 px-2.5 text-sm outline-none focus:border-brand-600"
                       />
                       <button type="submit" disabled={busy} className={accentButton}>Save</button>
                       <button type="button" onClick={() => setEditingId(null)} className={secondaryButton}>Cancel</button>
                     </form>
                   ) : (
                     <>
-                      <p className={`truncate text-sm font-semibold ${item.is_active ? "text-[#1A1C21]" : "text-[#9AA0AC] line-through"}`}>
+                      <p className={`truncate text-sm font-semibold ${item.is_active ? "text-navy-900" : "text-navy-500 line-through"}`}>
                         {item.label}
-                        {item.locked && <span className="ml-2 align-middle text-[11px] font-medium text-[#8A8F9C]">· used by the app</span>}
+                        {item.locked && <span className="ml-2 align-middle text-[11px] font-medium text-navy-500">· used by the app</span>}
                       </p>
-                      <p className="text-[11.5px] text-[#9AA0AC]">
+                      <p className="text-[11.5px] text-navy-500">
                         {item.hint ? `${item.hint} · ` : ""}
                         {item.usage != null ? `${item.usage} in use · ` : ""}
                         {item.is_active ? "On" : "Off"}
@@ -164,7 +164,7 @@ export default function CatalogListTab(props: Props) {
                       type="button"
                       disabled={busy}
                       onClick={() => { setEditingId(item.id); setEditName(item.label); }}
-                      className="rounded-lg border border-[#DEE1E5] px-2.5 py-1 text-[11.5px] font-medium text-[#4B5060] hover:bg-[#F7F7F9]"
+                      className={rowButton}
                     >
                       Rename
                     </button>
@@ -174,7 +174,7 @@ export default function CatalogListTab(props: Props) {
                           type="button"
                           disabled={busy}
                           onClick={() => void run((t) => setActive(t, item.id, !item.is_active), item.is_active ? "Turned off." : "Turned on.")}
-                          className="rounded-lg border border-[#DEE1E5] px-2.5 py-1 text-[11.5px] font-medium text-[#4B5060] hover:bg-[#F7F7F9]"
+                          className={rowButton}
                         >
                           {item.is_active ? "Turn off" : "Turn on"}
                         </button>

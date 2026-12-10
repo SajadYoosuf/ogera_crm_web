@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldInput, primaryButton, rowButton, rowPrimaryButton } from "./ui";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -57,10 +58,10 @@ function displayLevel(level: Level): string {
 type LevelOption = { value: Exclude<Level, "custom">; label: string; color: string; activeBg: string; activeText: string };
 
 const LEVEL_OPTIONS: LevelOption[] = [
-  { value: "none", label: "None", color: "border-[#E5E7EA] text-[#8A8F9C]", activeBg: "bg-[#E5E7EA]", activeText: "text-[#3A3E4A]" },
-  { value: "view", label: "View", color: "border-[#DBEAFE] text-[#1D4ED8]", activeBg: "bg-[#DBEAFE]", activeText: "text-[#1D4ED8]" },
-  { value: "edit", label: "Edit", color: "border-[#FEF3C7] text-[#D97706]", activeBg: "bg-[#FEF3C7]", activeText: "text-[#D97706]" },
-  { value: "full", label: "Full", color: "border-[#D1FAE5] text-[#065F46]", activeBg: "bg-[#D1FAE5]", activeText: "text-[#065F46]" },
+  { value: "none", label: "None", color: "border-navy-200 text-navy-500", activeBg: "bg-navy-200", activeText: "text-navy-700" },
+  { value: "view", label: "View", color: "border-info-50 text-info-600", activeBg: "bg-info-50", activeText: "text-info-600" },
+  { value: "edit", label: "Edit", color: "border-warning-50 text-warning-600", activeBg: "bg-warning-50", activeText: "text-warning-600" },
+  { value: "full", label: "Full", color: "border-brand-100 text-brand-800", activeBg: "bg-brand-100", activeText: "text-brand-800" },
 ];
 
 function LevelPills({
@@ -100,16 +101,16 @@ function LevelPills({
             aria-checked={isActive}
             disabled={disabled}
             onClick={() => !disabled && onChange(resource, opt.value)}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3A] focus-visible:ring-offset-1 ${
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${
               disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-            } ${isActive ? `${opt.activeBg} ${opt.activeText} border-transparent` : `border-[#E5E7EA] bg-white text-[#8A8F9C] hover:border-[#C8CACD]`}`}
+            } ${isActive ? `${opt.activeBg} ${opt.activeText} border-transparent` : `border-navy-200 bg-white text-navy-500 hover:border-navy-300`}`}
           >
             {opt.label}
           </button>
         );
       })}
       {current === "custom" && (
-        <span className="rounded-full border border-[#E9D5FF] bg-[#F5F3FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#7C3AED]">
+        <span className="rounded-full border border-info-50 bg-info-50 px-2.5 py-0.5 text-[11px] font-semibold text-info-600">
           Custom
         </span>
       )}
@@ -341,7 +342,7 @@ export default function RolesTab() {
 
   if (state.error) {
     return (
-      <div className="rounded-xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-700">
+      <div className="rounded-xl border border-danger-50 bg-danger-50 px-5 py-4 text-sm text-danger-700">
         {state.error}
       </div>
     );
@@ -351,7 +352,7 @@ export default function RolesTab() {
     return (
       <div className="flex flex-col gap-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-10 animate-pulse rounded-xl bg-gray-100" />
+          <div key={i} className="h-10 animate-pulse rounded-xl bg-navy-100" />
         ))}
       </div>
     );
@@ -366,11 +367,11 @@ export default function RolesTab() {
       {/* ---- Left: role list ---- */}
       <aside className="lg:w-52 lg:shrink-0">
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#8A8F9C]">Roles</span>
+          <span className="text-[13px] font-medium text-navy-600">Roles</span>
           <button
             type="button"
             onClick={() => dispatch({ type: "SHOW_NEW_ROLE", show: !state.showNewRole })}
-            className="rounded-lg p-1 text-[#0E4D3A] hover:bg-[#E7F5EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3A]"
+            className="tap-square grid size-8 place-items-center rounded-lg text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             aria-label="New role"
             title="Create a new role"
           >
@@ -382,7 +383,7 @@ export default function RolesTab() {
 
         {/* New role form */}
         {state.showNewRole && (
-          <div className="mb-3 rounded-xl border border-[#D1FAE5] bg-[#F0FDF4] p-3">
+          <div className="mb-3 rounded-xl border border-brand-100 bg-brand-50 p-3">
             <input
               ref={newRoleInputRef}
               type="text"
@@ -390,23 +391,23 @@ export default function RolesTab() {
               onChange={(e) => dispatch({ type: "SET_NEW_ROLE_NAME", name: e.target.value })}
               onKeyDown={(e) => { if (e.key === "Enter") handleCreateRole(); if (e.key === "Escape") dispatch({ type: "SHOW_NEW_ROLE", show: false }); }}
               placeholder="Role name"
-              className="w-full rounded-lg border border-[#C8CACD] bg-white px-3 py-1.5 text-[13px] text-[#1A1C21] placeholder-[#8A8F9C] focus:border-[#0E4D3A] focus:outline-none focus:ring-1 focus:ring-[#0E4D3A]"
+              className={fieldInput}
               maxLength={50}
             />
-            {state.newRoleError && <p className="mt-1 text-[11px] text-red-600">{state.newRoleError}</p>}
+            {state.newRoleError && <p className="mt-1 text-[11px] text-danger-600">{state.newRoleError}</p>}
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={handleCreateRole}
                 disabled={!state.newRoleName.trim() || state.creatingRole}
-                className="flex-1 rounded-lg bg-[#0E4D3A] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#0A3D2D] disabled:opacity-50"
+                className={`${rowPrimaryButton} flex-1`}
               >
                 {state.creatingRole ? "Creating…" : "Create"}
               </button>
               <button
                 type="button"
                 onClick={() => dispatch({ type: "SHOW_NEW_ROLE", show: false })}
-                className="rounded-lg border border-[#E5E7EA] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#3A3E4A] hover:bg-gray-50"
+                className={rowButton}
               >
                 Cancel
               </button>
@@ -422,19 +423,19 @@ export default function RolesTab() {
                 <button
                   type="button"
                   onClick={() => handleSelectRole(role.id)}
-                  className={`group flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E4D3A] ${
-                    isActive ? "bg-[#0E4D3A] text-white" : "bg-white text-[#3A3E4A] hover:bg-[#F5FAF7]"
+                  aria-current={isActive ? "true" : undefined}
+                  className={`tap group relative flex w-full items-center gap-2 rounded-control px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${
+                    isActive ? "bg-white text-navy-900 shadow-xs ring-1 ring-navy-200/80" : "text-navy-600 hover:bg-white/70 hover:text-navy-900"
                   }`}
                 >
+                  {isActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand-600" />}
                   <span className="flex-1 truncate text-[13px] font-semibold">{role.name}</span>
-                  <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isActive ? "bg-white/20 text-white/90" : "bg-[#E7F5EE] text-[#0E4D3A]"}`}>
+                  {role.is_system && (
+                    <span className="shrink-0 text-[11px] text-navy-500">Built in</span>
+                  )}
+                  <span className="shrink-0 rounded-full bg-navy-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-navy-600" title={`${role.employee_count} employees`}>
                     {role.employee_count}
                   </span>
-                  {role.is_system && (
-                    <span className={`shrink-0 text-[9px] font-semibold uppercase tracking-wide ${isActive ? "text-white/60" : "text-[#8A8F9C]"}`}>
-                      System
-                    </span>
-                  )}
                 </button>
               </li>
             );
@@ -445,7 +446,7 @@ export default function RolesTab() {
       {/* ---- Right: permissions panel ---- */}
       <div className="min-w-0 flex-1">
         {!selectedRole && (
-          <div className="flex h-40 items-center justify-center rounded-2xl border border-dashed border-[#C8CACD] text-sm text-[#8A8F9C]">
+          <div className="flex h-40 items-center justify-center rounded-2xl border border-dashed border-navy-300 text-sm text-navy-500">
             Select a role to configure
           </div>
         )}
@@ -454,12 +455,12 @@ export default function RolesTab() {
           <div className="flex flex-col gap-4">
             {/* Locked admin banner */}
             {isLocked && (
-              <div className="flex items-center gap-3 rounded-xl border border-[#D1FAE5] bg-[#F0FDF4] px-4 py-3">
-                <svg className="h-4 w-4 shrink-0 text-[#059669]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <div className="flex items-center gap-3 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3">
+                <svg className="h-4 w-4 shrink-0 text-success-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="3" y="11" width="18" height="11" rx="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
-                <p className="text-[13px] text-[#065F46]">
+                <p className="text-[13px] text-brand-800">
                   <span className="font-semibold">{selectedRole.name}</span> always has full access and cannot be edited.
                 </p>
               </div>
@@ -467,8 +468,8 @@ export default function RolesTab() {
 
             {/* Data scope */}
             {!isLocked && (
-              <section className="rounded-2xl border border-[#E5E7EA] bg-white p-4">
-                <h3 className="mb-3 text-[13px] font-semibold text-[#1A1C21]">Record visibility</h3>
+              <section className="rounded-2xl border border-navy-200 bg-white p-4">
+                <h3 className="mb-3 text-[13px] font-semibold text-navy-900">Record visibility</h3>
                 <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
                   {SCOPE_OPTIONS.map((opt) => {
                     const isChecked = (effectivePerms?.data_scope ?? state.rolePerms?.data_scope) === opt.value;
@@ -477,8 +478,8 @@ export default function RolesTab() {
                         key={opt.value}
                         className={`flex flex-1 cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
                           isChecked
-                            ? "border-[#0E4D3A] bg-[#F0FDF4]"
-                            : "border-[#E5E7EA] bg-white hover:border-[#9ED8B8]"
+                            ? "border-brand-600 bg-brand-50"
+                            : "border-navy-200 bg-white hover:border-brand-100"
                         }`}
                       >
                         <input
@@ -487,11 +488,11 @@ export default function RolesTab() {
                           value={opt.value}
                           checked={isChecked}
                           onChange={() => handleScopeChange(opt.value)}
-                          className="mt-0.5 h-3.5 w-3.5 accent-[#0E4D3A]"
+                          className="mt-0.5 h-3.5 w-3.5 accent-brand-700"
                         />
                         <span className="flex flex-col gap-0.5">
-                          <span className={`text-[13px] font-semibold ${isChecked ? "text-[#0E4D3A]" : "text-[#1A1C21]"}`}>{opt.label}</span>
-                          <span className="text-[11.5px] text-[#8A8F9C]">{opt.description}</span>
+                          <span className={`text-[13px] font-semibold ${isChecked ? "text-brand-700" : "text-navy-900"}`}>{opt.label}</span>
+                          <span className="text-[11.5px] text-navy-500">{opt.description}</span>
                         </span>
                       </label>
                     );
@@ -502,25 +503,25 @@ export default function RolesTab() {
 
             {/* Permissions matrix */}
             {!isLocked && state.rolePerms !== null && (
-              <section className="rounded-2xl border border-[#E5E7EA] bg-white">
+              <section className="rounded-2xl border border-navy-200 bg-white">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-[#E5E7EA] px-4 py-3">
-                  <h3 className="text-[13px] font-semibold text-[#1A1C21]">Module permissions</h3>
+                <div className="flex items-center justify-between border-b border-navy-200 px-4 py-3">
+                  <h3 className="text-[13px] font-semibold text-navy-900">Module permissions</h3>
                   <button
                     type="button"
                     onClick={() => dispatch({ type: "TOGGLE_ADVANCED" })}
-                    className="text-[11.5px] font-medium text-[#0E4D3A] hover:underline focus-visible:outline-none"
+                    className="text-[11.5px] font-medium text-brand-700 hover:underline focus-visible:outline-none"
                   >
                     {state.showAdvanced ? "Simple view" : "Advanced"}
                   </button>
                 </div>
 
                 {/* Module rows */}
-                <div className="divide-y divide-[#F3F4F6]">
+                <div className="divide-y divide-navy-50">
                   {moduleRows.length > 0 && (
                     <>
                       <div className="px-4 py-2">
-                        <span className="text-[10.5px] font-semibold uppercase tracking-widest text-[#8A8F9C]">Work areas</span>
+                        <span className="text-[13px] font-medium text-navy-700">Work areas</span>
                       </div>
                       {moduleRows.map((mod) => (
                         <PermissionRow
@@ -539,7 +540,7 @@ export default function RolesTab() {
                   {settingsRows.length > 0 && (
                     <>
                       <div className="px-4 py-2 pt-3">
-                        <span className="text-[10.5px] font-semibold uppercase tracking-widest text-[#8A8F9C]">Settings access</span>
+                        <span className="text-[13px] font-medium text-navy-700">Settings access</span>
                       </div>
                       {settingsRows.map((mod) => (
                         <PermissionRow
@@ -561,7 +562,7 @@ export default function RolesTab() {
             {state.loadingPerms && (
               <div className="flex flex-col gap-2">
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-9 animate-pulse rounded-xl bg-gray-100" />
+                  <div key={i} className="h-9 animate-pulse rounded-xl bg-navy-100" />
                 ))}
               </div>
             )}
@@ -575,16 +576,16 @@ export default function RolesTab() {
           className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-4"
           aria-live="polite"
         >
-          <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-[#E5E7EA] bg-white px-5 py-3 shadow-lg">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-navy-200 bg-white px-5 py-3 shadow-lg">
             {state.saveError && (
-              <span className="text-[12px] text-red-600">{state.saveError}</span>
+              <span className="text-[12px] text-danger-600">{state.saveError}</span>
             )}
-            <span className="text-[13px] text-[#8A8F9C]">Unsaved changes</span>
+            <span className="text-[13px] text-navy-500">Unsaved changes</span>
             <button
               type="button"
               onClick={handleDiscard}
               disabled={state.saving}
-              className="rounded-lg border border-[#E5E7EA] px-4 py-1.5 text-[13px] font-semibold text-[#3A3E4A] hover:bg-gray-50 disabled:opacity-50"
+              className="rounded-lg border border-navy-200 px-4 py-1.5 text-[13px] font-semibold text-navy-700 hover:bg-navy-50 disabled:opacity-50"
             >
               Discard
             </button>
@@ -592,7 +593,7 @@ export default function RolesTab() {
               type="button"
               onClick={handleSave}
               disabled={state.saving}
-              className="rounded-lg bg-[#0E4D3A] px-5 py-1.5 text-[13px] font-semibold text-white hover:bg-[#0A3D2D] disabled:opacity-60"
+              className={primaryButton}
             >
               {state.saving ? "Saving…" : "Save changes"}
             </button>
@@ -631,7 +632,7 @@ function PermissionRow({
   return (
     <div className="px-4 py-2.5">
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#1A1C21]">{mod.label}</span>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-navy-900">{mod.label}</span>
         <LevelPills
           resource={mod.resource}
           available={mod.actions}
@@ -645,7 +646,7 @@ function PermissionRow({
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-label={expanded ? "Hide detail" : "Show detail"}
-            className="ml-1 rounded p-0.5 text-[#8A8F9C] hover:text-[#0E4D3A] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#0E4D3A]"
+            className="ml-1 rounded p-0.5 text-navy-500 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
           >
             <svg className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 9l6 6 6-6" />
@@ -656,7 +657,7 @@ function PermissionRow({
 
       {/* Advanced checkboxes */}
       {showAdvanced && expanded && (
-        <div className="mt-2 ml-0 flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl bg-[#F9FAFB] px-3 py-2.5">
+        <div className="mt-2 ml-0 flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl bg-navy-50 px-3 py-2.5">
           {mod.actions.map((action) => {
             const key = `${mod.resource}:${action}`;
             const checked = effectivePerms.includes(key);
@@ -667,9 +668,9 @@ function PermissionRow({
                   checked={checked}
                   disabled={disabled}
                   onChange={() => onToggleCheckbox(mod.resource, action)}
-                  className="h-3.5 w-3.5 rounded accent-[#0E4D3A]"
+                  className="h-3.5 w-3.5 rounded accent-brand-700"
                 />
-                <span className="text-[12px] text-[#3A3E4A] capitalize">{action.replace(/_/g, " ")}</span>
+                <span className="text-[12px] text-navy-700 capitalize">{action.replace(/_/g, " ")}</span>
               </label>
             );
           })}
@@ -678,7 +679,7 @@ function PermissionRow({
 
       {/* Summary of current grants */}
       {!showAdvanced && level === "custom" && (
-        <p className="mt-0.5 text-[11px] text-[#8A8F9C]">
+        <p className="mt-0.5 text-[11px] text-navy-500">
           {granted.map((a) => a.replace(/_/g, " ")).join(", ")}
         </p>
       )}

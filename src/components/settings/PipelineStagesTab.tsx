@@ -20,7 +20,7 @@ import {
   type PipelineStageAdmin,
   type PipelineContactType,
 } from "@/features/settings/api/pipelineSettings";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons } from "./ui";
+import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, fieldInput, rowButton, rowDangerButton, rowPrimaryButton, reorderGroup, reorderButton } from "./ui";
 
 const PIPELINE_LABELS: Record<PipelineContactType, { title: string; subtitle: string }> = {
   consumer: { title: "Consumer deals", subtitle: "Stages for individual buyer contacts (left → right on the board)" },
@@ -90,37 +90,37 @@ function StagePanel({ pipeline, stages, busy, onReload, setNotice, setBusy, toke
     <Panel
       title={title}
       subtitle={subtitle}
-      status={<span className="text-xs font-semibold text-[#6B7080]">{activeCount} active</span>}
+      status={<span className="text-xs font-semibold text-navy-500">{activeCount} active</span>}
     >
       {/* Add stage */}
       <div className="flex flex-col gap-2 sm:flex-row">
         <input aria-label={`New ${pipeline} stage name`} value={name}
           onChange={(e) => setName(e.target.value)} maxLength={60}
           onKeyDown={(e) => { if (e.key === "Enter") void add(); }}
-          placeholder="e.g. Negotiation" className="h-10 flex-1 rounded-[8px] border border-[#E1E1E6] px-3 text-sm" />
+          placeholder="e.g. Negotiation" className={`${fieldInput} flex-1`} />
         <button type="button" className={accentButton} disabled={busy || !trimmed || duplicate}
           onClick={() => void add()}>
           <Icon>{icons.plus}</Icon> Add stage
         </button>
       </div>
-      {duplicate && trimmed && <p className="text-xs text-red-600">A stage with this name already exists.</p>}
+      {duplicate && trimmed && <p className="text-xs text-danger-600">A stage with this name already exists.</p>}
 
-      <ul className="divide-y divide-[#F0F0F3] rounded-xl border border-[#E5E7EA]">
+      <ul className="divide-y divide-navy-100 rounded-xl border border-navy-200">
         {stages.map((s) => {
           const activeStages = stages.filter((x) => x.is_active);
           const activeIdx = activeStages.findIndex((x) => x.id === s.id);
           return (
-            <li key={s.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${s.is_active ? "" : "bg-gray-50"}`}>
+            <li key={s.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${s.is_active ? "" : "bg-navy-50"}`}>
               {/* Reorder (active only) */}
-              <div className="flex flex-col">
+              <div className={reorderGroup}>
                 <button type="button" aria-label={`Move ${s.name} left`}
-                  className="h-5 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  className={reorderButton}
                   disabled={busy || !s.is_active || activeIdx <= 0}
                   onClick={() => void move(s, -1)}>
                   <Icon className="h-4 w-4">{icons.up}</Icon>
                 </button>
                 <button type="button" aria-label={`Move ${s.name} right`}
-                  className="h-5 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  className={reorderButton}
                   disabled={busy || !s.is_active || activeIdx === activeStages.length - 1}
                   onClick={() => void move(s, 1)}>
                   <Icon className="h-4 w-4">{icons.down}</Icon>
@@ -134,31 +134,31 @@ function StagePanel({ pipeline, stages, busy, onReload, setNotice, setBusy, toke
                     <input aria-label={`Rename ${s.name}`} value={editName}
                       onChange={(e) => setEditName(e.target.value)} maxLength={60}
                       onKeyDown={(e) => { if (e.key === "Escape") setEditingId(null); }}
-                      className="h-9 flex-1 rounded-[8px] border border-[#E1E1E6] px-2 text-sm" />
+                      className={`${fieldInput} flex-1`} />
                     <button type="button" disabled={busy || !editName.trim()}
-                      className="h-9 rounded-[8px] bg-[#0E4D3A] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                      className={rowPrimaryButton}
                       onClick={() => void run(
                         () => updatePipelineStage(token, s.id, { name: editName.trim() }),
                         "Stage renamed.",
                       ).then((ok) => { if (ok) setEditingId(null); })}>
                       Save
                     </button>
-                    <button type="button" className="h-9 rounded-[8px] border border-[#E1E1E6] px-3 text-xs"
+                    <button type="button" className={rowButton}
                       onClick={() => setEditingId(null)}>Cancel</button>
                   </div>
                 ) : (
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[#1A1C21]">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-navy-900">
                     {s.name}
                     {s.locked && (
-                      <span title="Built-in stage" className="text-gray-400">
+                      <span title="Built-in stage" className="text-navy-400">
                         <Icon className="h-3.5 w-3.5">{icons.lock}</Icon>
                       </span>
                     )}
                     {!s.is_active && (
-                      <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">Hidden</span>
+                      <span className="rounded-full bg-navy-200 px-2 py-0.5 text-[11px] font-semibold text-navy-600">Hidden</span>
                     )}
                     {s.usage_count > 0 && (
-                      <span className="rounded-full bg-[#EDF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#3B6FE0]">
+                      <span className="rounded-full bg-info-50 px-2 py-0.5 text-[11px] font-semibold text-info-600">
                         {s.usage_count} contact{s.usage_count !== 1 ? "s" : ""}
                       </span>
                     )}
@@ -175,7 +175,7 @@ function StagePanel({ pipeline, stages, busy, onReload, setNotice, setBusy, toke
                   </button>
                   {!s.locked && (
                     <button type="button" disabled={busy}
-                      className="h-8 rounded-[8px] border border-[#E1E1E6] px-2.5 text-xs font-semibold text-[#3A3E4A] disabled:opacity-50"
+                      className={rowButton}
                       onClick={() => void run(
                         () => updatePipelineStage(token, s.id, { is_active: !s.is_active }),
                         s.is_active ? "Stage hidden." : "Stage shown.",
@@ -186,14 +186,14 @@ function StagePanel({ pipeline, stages, busy, onReload, setNotice, setBusy, toke
                   {!s.locked && (confirmId === s.id ? (
                     <span className="flex items-center gap-1.5 text-xs">
                       <button type="button" disabled={busy}
-                        className="rounded-md bg-red-600 px-2 py-1 font-semibold text-white"
+                        className={rowDangerButton}
                         onClick={() => void run(
                           () => deletePipelineStage(token, s.id),
                           "Stage deleted.",
                         ).then(() => setConfirmId(null))}>
                         Delete
                       </button>
-                      <button type="button" className="rounded-md border border-gray-200 px-2 py-1"
+                      <button type="button" className={rowButton}
                         onClick={() => setConfirmId(null)}>Cancel</button>
                     </span>
                   ) : (

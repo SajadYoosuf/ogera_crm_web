@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/lib/api/auth";
 import { createApiKey, listApiKeys, revealApiKey, revokeApiKey, type TenantApiKey } from "@/features/leads/api/leads";
-import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton } from "./ui";
+import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton, fieldInput, rowButton, rowDangerButton } from "./ui";
 
 /** The tenant slug is the `tenant` claim of the signed-in JWT (e.g. "ventino"). */
 export function tenantSlugFromToken(token: string | null): string {
@@ -153,16 +153,16 @@ export default function IntegrationsTab() {
       <Panel title="API keys" subtitle="Website forms and Google Sheets use a key to send leads into Ogera CRM.">
         <div className="flex flex-col gap-2 sm:flex-row">
           <input aria-label="Key label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60}
-            placeholder="Label, e.g. Website form" className="h-10 flex-1 rounded-[8px] border border-[#E1E1E6] px-3 text-sm" />
+            placeholder="Label, e.g. Website form" className={`${fieldInput} flex-1`} />
           <button type="button" className={accentButton} disabled={busy || !label.trim()} onClick={() => void create()}>
             Generate key
           </button>
         </div>
 
         {newKey && (
-          <div role="status" className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <div role="status" className="space-y-2 rounded-xl border border-warning-200 bg-warning-50 p-4">
             <p className="text-sm font-semibold text-amber-900">Copy this key now — it will not be shown again.</p>
-            <code data-testid="new-api-key" className="block break-all rounded-lg bg-white px-3 py-2 text-xs text-[#1A1C21]">{newKey}</code>
+            <code data-testid="new-api-key" className="block break-all rounded-lg bg-white px-3 py-2 text-xs text-navy-900">{newKey}</code>
             <div className="flex gap-2">
               <button type="button" className={secondaryButton} onClick={() => copy(newKey)}>Copy key</button>
               <button type="button" className={secondaryButton} onClick={() => setNewKey(null)}>I&apos;ve saved it</button>
@@ -171,14 +171,14 @@ export default function IntegrationsTab() {
         )}
 
         {keys.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-6 text-center text-sm text-gray-500">No API keys yet.</p>
+          <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-500">No API keys yet.</p>
         ) : (
-          <ul className="divide-y divide-[#F0F0F3] rounded-xl border border-[#E5E7EA]">
+          <ul className="divide-y divide-navy-100 rounded-xl border border-navy-200">
             {keys.map((k) => (
               <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div>
-                  <p className="text-sm font-semibold text-[#1A1C21]">{k.label}</p>
-                  <p className="text-xs text-[#8A8F9C]">Created {new Date(k.created_at).toLocaleDateString("en-IN")}</p>
+                  <p className="text-sm font-semibold text-navy-900">{k.label}</p>
+                  <p className="text-xs text-navy-500">Created {new Date(k.created_at).toLocaleDateString("en-IN")}</p>
                 </div>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                   {k.is_active && k.can_reveal && (
@@ -187,18 +187,18 @@ export default function IntegrationsTab() {
                     </button>
                   )}
                   {k.is_active && !k.can_reveal && (
-                    <span className="text-xs text-gray-500">Created before copying was enabled — generate a new key to copy it.</span>
+                    <span className="text-xs text-navy-500">Created before copying was enabled — generate a new key to copy it.</span>
                   )}
                   {!k.is_active ? (
-                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">Revoked</span>
+                    <span className="rounded-full bg-navy-100 px-2.5 py-1 text-xs font-semibold text-navy-500">Revoked</span>
                   ) : confirmId === k.id ? (
                     <span className="flex items-center gap-2 text-xs">
-                      <span className="text-red-700">Revoke this key?</span>
-                      <button type="button" disabled={busy} onClick={() => void revoke(k.id)} className="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white">Revoke</button>
-                      <button type="button" onClick={() => setConfirmId(null)} className="rounded-md border border-gray-200 px-2.5 py-1">Cancel</button>
+                      <span className="text-danger-700">Revoke this key?</span>
+                      <button type="button" disabled={busy} onClick={() => void revoke(k.id)} className={rowDangerButton}>Revoke</button>
+                      <button type="button" onClick={() => setConfirmId(null)} className={rowButton}>Cancel</button>
                     </span>
                   ) : (
-                    <button type="button" onClick={() => setConfirmId(k.id)} className="text-xs font-semibold text-red-600 hover:underline">Revoke</button>
+                    <button type="button" onClick={() => setConfirmId(k.id)} className="text-xs font-semibold text-danger-600 hover:underline">Revoke</button>
                   )}
                 </div>
               </li>
@@ -208,13 +208,13 @@ export default function IntegrationsTab() {
       </Panel>
 
       <Panel title="Website form" subtitle={`Posts to /leads/inbound/website/${slug || "<tenant>"}`}>
-        {active.length === 0 && !newKey && <p className="text-xs text-amber-700">Generate a key first, then paste it where the snippet says YOUR_API_KEY.</p>}
-        <pre className="max-h-64 overflow-auto rounded-xl bg-[#0F172A] p-4 text-xs leading-relaxed text-[#E2E8F0]">{websiteSnippet(API_BASE_URL, slug, shownKey)}</pre>
+        {active.length === 0 && !newKey && <p className="text-xs text-warning-600">Generate a key first, then paste it where the snippet says YOUR_API_KEY.</p>}
+        <pre className="max-h-64 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-navy-200">{websiteSnippet(API_BASE_URL, slug, shownKey)}</pre>
         <button type="button" className={secondaryButton} onClick={() => copy(websiteSnippet(API_BASE_URL, slug, shownKey))}>Copy snippet</button>
       </Panel>
 
       <Panel title="Google Sheet (Apps Script)" subtitle={`Posts to /leads/inbound/sheet/${slug || "<tenant>"} — for Meta Ads leads exported to a sheet`}>
-        <pre className="max-h-64 overflow-auto rounded-xl bg-[#0F172A] p-4 text-xs leading-relaxed text-[#E2E8F0]">{appsScriptSnippet(API_BASE_URL, slug, shownKey)}</pre>
+        <pre className="max-h-64 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-navy-200">{appsScriptSnippet(API_BASE_URL, slug, shownKey)}</pre>
         <button type="button" className={secondaryButton} onClick={() => copy(appsScriptSnippet(API_BASE_URL, slug, shownKey))}>Copy script</button>
       </Panel>
     </div>

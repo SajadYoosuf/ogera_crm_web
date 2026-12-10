@@ -21,7 +21,7 @@ function strengthOf(password: string) {
 const STRENGTH = ["Weak", "Fair", "Good", "Strong"] as const;
 const STRENGTH_COLOR = ["#C2410C", "#B45309", "#17703F", "#17703F"] as const;
 
-const labelClass = "text-xs font-semibold text-[#4B5060]";
+const labelClass = "text-[13px] font-medium text-navy-700";
 
 export default function AccountTab({ profile, onSaved }: { profile: MyProfile; onSaved?: (next: MyProfile) => void }) {
   const { token, user, setSession } = useAuth();
@@ -99,7 +99,7 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
               Saving…
             </span>
           ) : detailsNotice?.tone === "ok" ? (
-            <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#17703F]" role="status">
+            <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-success-600" role="status">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
               Saved
             </span>
@@ -117,12 +117,12 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
               <label htmlFor="account-email" className={labelClass}>Email Address</label>
               <div className="relative flex items-center">
                 <input id="account-email" type="email" value={email} maxLength={120} disabled={!emailEditing}
-                  onChange={(event) => setEmail(event.target.value)} className="crm-input pr-10 disabled:bg-gray-50 disabled:text-gray-500" autoComplete="email" />
+                  onChange={(event) => setEmail(event.target.value)} className="crm-input pr-10 disabled:bg-navy-50 disabled:text-navy-500" autoComplete="email" />
                 {emailEditing ? (
-                  <button type="button" onClick={cancelEmailEdit} className="absolute right-1.5 h-7 rounded-md px-2 text-xs font-semibold text-[#6B7080] hover:bg-gray-100">Cancel</button>
+                  <button type="button" onClick={cancelEmailEdit} className="tap absolute right-1.5 h-7 rounded-md px-2 text-xs font-semibold text-navy-500 hover:bg-navy-100">Cancel</button>
                 ) : (
                   <button type="button" onClick={() => setEmailEditing(true)} aria-label="Change email address" title="Change email address"
-                    className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-md text-[#6B7080] hover:bg-gray-100">
+                    className="tap-square absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-md text-navy-500 hover:bg-navy-100">
                     <Icon className="h-3.5 w-3.5">{icons.pencil}</Icon>
                   </button>
                 )}
@@ -131,7 +131,7 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
           </div>
 
           {emailEditing && (
-            <div className="flex flex-col gap-2 rounded-[10px] border border-[#F3DFA8] bg-[#FEF9EC] px-3.5 py-3">
+            <div className="flex flex-col gap-2 rounded-[10px] border border-warning-200 bg-warning-50 px-3.5 py-3">
               <label htmlFor="account-email-password" className="text-[12.5px] font-semibold text-[#8A6400]">Changing your email needs your current password</label>
               <input id="account-email-password" type="password" value={emailPassword} onChange={(event) => setEmailPassword(event.target.value)}
                 placeholder="Enter your current password" autoComplete="current-password" className="crm-input max-w-[280px]" />
@@ -159,7 +159,7 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
             <input id="account-new-password" type="password" value={next} maxLength={15} onChange={(event) => setNext(event.target.value)} autoComplete="new-password" className="crm-input" />
             {next.length > 0 && (
               <div className="mt-0.5 flex items-center gap-2" aria-live="polite">
-                <div className="h-[5px] flex-1 overflow-hidden rounded-full bg-[#F0F0F3]">
+                <div className="h-[5px] flex-1 overflow-hidden rounded-full bg-navy-100">
                   <div className="h-full rounded-full transition-all" style={{ width: `${passwordValid ? ((strength + 1) / 4) * 100 : 15}%`, background: STRENGTH_COLOR[strength] }} />
                 </div>
                 <span className="whitespace-nowrap text-[11.5px] font-bold" style={{ color: passwordValid ? STRENGTH_COLOR[strength] : "#C2410C" }}>
@@ -172,7 +172,7 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
             <label htmlFor="account-confirm-password" className={labelClass}>Confirm New Password</label>
             <input id="account-confirm-password" type="password" value={confirm} maxLength={15} onChange={(event) => setConfirm(event.target.value)} autoComplete="new-password" className="crm-input" />
             {confirm.length > 0 && (
-              <span className={`flex items-center gap-1.5 text-[11.5px] font-semibold ${passwordsMatch ? "text-[#17703F]" : "text-rose-600"}`}>
+              <span className={`flex items-center gap-1.5 text-[11.5px] font-semibold ${passwordsMatch ? "text-success-600" : "text-danger-600"}`}>
                 {passwordsMatch && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
                 {passwordsMatch ? "Passwords match" : "Passwords do not match yet"}
               </span>

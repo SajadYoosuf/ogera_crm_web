@@ -22,7 +22,7 @@ import {
   updateLeadStatus,
   type LeadStatusRow,
 } from "@/features/leads/api/leadSettings";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons } from "./ui";
+import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, fieldInput, rowButton, rowDangerButton, rowPrimaryButton, reorderGroup, reorderButton } from "./ui";
 
 export default function LeadStatusesTab() {
   const { token } = useAuth();
@@ -95,32 +95,32 @@ export default function LeadStatusesTab() {
       <Panel
         title="Lead statuses"
         subtitle="The stages a lead moves through. New and Converted are built in."
-        status={<span className="text-xs font-semibold text-[#6B7080]">{activeCount} / {MAX_ACTIVE_STATUSES} active</span>}
+        status={<span className="text-xs font-semibold text-navy-500">{activeCount} / {MAX_ACTIVE_STATUSES} active</span>}
       >
         <div className="flex flex-col gap-2 sm:flex-row">
           <input aria-label="New status name" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEAD_STATUS_NAME_MAX}
             onKeyDown={(e) => { if (e.key === "Enter") void add(); }}
-            placeholder="e.g. Site visit done" className="h-10 flex-1 rounded-[8px] border border-[#E1E1E6] px-3 text-sm" />
+            placeholder="e.g. Site visit done" className={`${fieldInput} flex-1`} />
           <button type="button" className={accentButton} disabled={busy || !trimmed || duplicate || atLimit || tooLong} onClick={() => void add()}>
             <Icon>{icons.plus}</Icon> Add status
           </button>
         </div>
-        <p className={`text-xs ${tooLong ? "text-red-600" : "text-[#6B7080]"}`}>
+        <p className={`text-xs ${tooLong ? "text-danger-600" : "text-navy-500"}`}>
           {tooLong
             ? `Status name must be ${LEAD_STATUS_NAME_MAX} characters or fewer. This one is ${trimmed.length}.`
             : `Up to ${LEAD_STATUS_NAME_MAX} characters (${trimmed.length}/${LEAD_STATUS_NAME_MAX}). Use a short label, e.g. “Site visit done”.`}
         </p>
-        {duplicate && trimmed && <p className="text-xs text-red-600">A status with this name already exists.</p>}
-        {atLimit && <p className="text-xs text-amber-700">You have {MAX_ACTIVE_STATUSES} active statuses — hide or delete one to add another.</p>}
+        {duplicate && trimmed && <p className="text-xs text-danger-600">A status with this name already exists.</p>}
+        {atLimit && <p className="text-xs text-warning-600">You have {MAX_ACTIVE_STATUSES} active statuses — hide or delete one to add another.</p>}
 
-        <ul className="divide-y divide-[#F0F0F3] rounded-xl border border-[#E5E7EA]">
+        <ul className="divide-y divide-navy-100 rounded-xl border border-navy-200">
           {rows.map((r, i) => (
-            <li key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${r.is_active ? "" : "bg-gray-50"}`}>
-              <div className="flex flex-col">
-                <button type="button" aria-label={`Move ${r.name} up`} className="h-5 text-gray-400 hover:text-gray-700 disabled:opacity-30" disabled={busy || i === 0} onClick={() => void move(r, -1)}>
+            <li key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${r.is_active ? "" : "bg-navy-50"}`}>
+              <div className={reorderGroup}>
+                <button type="button" aria-label={`Move ${r.name} up`} className={reorderButton} disabled={busy || i === 0} onClick={() => void move(r, -1)}>
                   <Icon className="h-4 w-4">{icons.up}</Icon>
                 </button>
-                <button type="button" aria-label={`Move ${r.name} down`} className="h-5 text-gray-400 hover:text-gray-700 disabled:opacity-30" disabled={busy || i === rows.length - 1} onClick={() => void move(r, 1)}>
+                <button type="button" aria-label={`Move ${r.name} down`} className={reorderButton} disabled={busy || i === rows.length - 1} onClick={() => void move(r, 1)}>
                   <Icon className="h-4 w-4">{icons.down}</Icon>
                 </button>
               </div>
@@ -129,19 +129,19 @@ export default function LeadStatusesTab() {
                 {editingId === r.id ? (
                   <div className="flex gap-2">
                     <input aria-label={`Rename ${r.name}`} value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={LEAD_STATUS_NAME_MAX}
-                      className="h-9 flex-1 rounded-[8px] border border-[#E1E1E6] px-2 text-sm" />
-                    <button type="button" className="h-9 rounded-[8px] bg-[#0E4D3A] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                      className={`${fieldInput} flex-1`} />
+                    <button type="button" className={rowPrimaryButton}
                       disabled={busy || !editName.trim() || editName.trim().length > LEAD_STATUS_NAME_MAX}
                       onClick={() => void run((t) => updateLeadStatus(t, r.id, { name: editName.trim() }), "Status renamed.").then((ok) => { if (ok) setEditingId(null); })}>
                       Save
                     </button>
-                    <button type="button" className="h-9 rounded-[8px] border border-[#E1E1E6] px-3 text-xs" onClick={() => setEditingId(null)}>Cancel</button>
+                    <button type="button" className={rowButton} onClick={() => setEditingId(null)}>Cancel</button>
                   </div>
                 ) : (
-                  <p className="flex items-center gap-2 text-sm font-semibold text-[#1A1C21]">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
                     {r.name}
-                    {r.locked && <span title="Built in" className="text-gray-400"><Icon className="h-3.5 w-3.5">{icons.lock}</Icon></span>}
-                    {!r.is_active && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">Hidden</span>}
+                    {r.locked && <span title="Built in" className="text-navy-400"><Icon className="h-3.5 w-3.5">{icons.lock}</Icon></span>}
+                    {!r.is_active && <span className="rounded-full bg-navy-200 px-2 py-0.5 text-[11px] font-semibold text-navy-600">Hidden</span>}
                   </p>
                 )}
               </div>
@@ -152,7 +152,7 @@ export default function LeadStatusesTab() {
                     <Icon>{icons.pencil}</Icon>
                   </button>
                   {!r.locked && (
-                    <button type="button" className="h-8 rounded-[8px] border border-[#E1E1E6] px-2.5 text-xs font-semibold text-[#3A3E4A] disabled:opacity-50"
+                    <button type="button" className={rowButton}
                       disabled={busy || (!r.is_active && atLimit)}
                       onClick={() => void run((t) => updateLeadStatus(t, r.id, { is_active: !r.is_active }), r.is_active ? "Status hidden." : "Status shown.")}>
                       {r.is_active ? "Hide" : "Show"}
@@ -160,11 +160,11 @@ export default function LeadStatusesTab() {
                   )}
                   {!r.locked && (confirmId === r.id ? (
                     <span className="flex items-center gap-1.5 text-xs">
-                      <button type="button" disabled={busy} className="rounded-md bg-red-600 px-2 py-1 font-semibold text-white"
+                      <button type="button" disabled={busy} className={rowDangerButton}
                         onClick={() => void run((t) => deleteLeadStatus(t, r.id), "Status deleted.").then(() => setConfirmId(null))}>
                         Delete
                       </button>
-                      <button type="button" className="rounded-md border border-gray-200 px-2 py-1" onClick={() => setConfirmId(null)}>Cancel</button>
+                      <button type="button" className={rowButton} onClick={() => setConfirmId(null)}>Cancel</button>
                     </span>
                   ) : (
                     <button type="button" className={iconButton} aria-label={`Delete ${r.name}`} onClick={() => setConfirmId(r.id)}>

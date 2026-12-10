@@ -26,20 +26,19 @@ import {
   type ContactFieldUpdate,
   type FieldType,
 } from "@/features/settings/api/contactFieldsSettings";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, icons } from "./ui";
+import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, icons, fieldInput, fieldLabel, reorderGroup, reorderButton, rowButton } from "./ui";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
 const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
 
 const secondaryButton =
-  `inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-[#D8DAE0] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
+  `inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-navy-300 bg-white px-4 text-sm font-semibold text-navy-700 transition-colors hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
 
-const inputClass =
-  "h-10 w-full rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#1A1C21] placeholder:text-[#9AA0AC] focus:border-[#0E4D3A] focus:outline-none focus:ring-2 focus:ring-[#0E4D3A]/20 disabled:opacity-60";
+const inputClass = fieldInput;
 
-const labelClass = "text-xs font-semibold text-[#6B7080]";
+const labelClass = fieldLabel;
 
 const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -146,7 +145,7 @@ function OptionsEditor({
           {options.map((opt) => (
             <li
               key={opt}
-              className="flex items-center gap-1 rounded-full border border-[#D8DAE0] bg-white py-1 pl-3 pr-1 text-xs font-medium text-[#3A3E4A]"
+              className="flex items-center gap-1 rounded-full border border-navy-300 bg-white py-1 pl-3 pr-1 text-xs font-medium text-navy-700"
             >
               {opt}
               <button
@@ -154,7 +153,7 @@ function OptionsEditor({
                 aria-label={`Remove option ${opt}`}
                 disabled={disabled}
                 onClick={() => onChange(options.filter((o) => o !== opt))}
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 ${FOCUS_RING}`}
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-navy-400 transition-colors hover:bg-danger-50 hover:text-danger-600 disabled:opacity-50 ${FOCUS_RING}`}
               >
                 <Icon className="h-3 w-3"><path d="M18 6 6 18M6 6l12 12" /></Icon>
               </button>
@@ -182,7 +181,7 @@ function OptionsEditor({
           <Icon className="h-3.5 w-3.5">{icons.plus}</Icon> Add
         </button>
       </div>
-      <p className="text-[11px] text-[#9AA0AC]">
+      <p className="text-[11px] text-navy-500">
         Press Enter or type a comma to add more than one at a time.
       </p>
     </div>
@@ -209,10 +208,10 @@ function TypeSelector({
           return (
             <label
               key={t.value}
-              className={`inline-flex h-10 cursor-pointer items-center rounded-[8px] border px-3.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0E4D3A] ${
+              className={`inline-flex h-10 cursor-pointer items-center rounded-[8px] border px-3.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-700 ${
                 selected
-                  ? "border-[#0E4D3A] bg-[#0E4D3A]/5 text-[#0E4D3A]"
-                  : "border-[#D8DAE0] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                  ? "border-brand-600 bg-brand-600/5 text-brand-700"
+                  : "border-navy-300 bg-white text-navy-700 hover:bg-navy-50"
               }`}
             >
               <input
@@ -298,9 +297,9 @@ function AddFieldForm({
     <form
       onSubmit={(e) => void submit(e)}
       noValidate
-      className="space-y-5 rounded-[12px] border border-[#E5E7EA] bg-[#FAFAFA] p-5 shadow-sm"
+      className="space-y-5 rounded-[12px] border border-navy-200 bg-navy-50 p-5 shadow-sm"
     >
-      <h3 className="text-sm font-bold text-[#1A1C21]">New Field</h3>
+      <h3 className="text-sm font-bold text-navy-900">New Field</h3>
 
       <div className="space-y-1.5">
         <label htmlFor={`${uid}-label`} className={labelClass}>Display label</label>
@@ -313,14 +312,14 @@ function AddFieldForm({
           onChange={(e) => setLabel(e.target.value)}
           aria-invalid={labelMissing || undefined}
           aria-describedby={`${uid}-key`}
-          className={`${inputClass} ${labelMissing ? "border-red-400" : ""}`}
+          className={`${inputClass} ${labelMissing ? "border-danger-600" : ""}`}
         />
         {labelMissing ? (
-          <p className="text-[11px] text-red-600">Enter a display label for this field.</p>
+          <p className="text-[11px] text-danger-600">Enter a display label for this field.</p>
         ) : (
-          <p id={`${uid}-key`} className="text-[11px] text-[#9AA0AC]">
+          <p id={`${uid}-key`} className="text-[11px] text-navy-500">
             Key used in data:{" "}
-            <code className="font-mono text-[#6B7080]">{keyPreview || "—"}</code>
+            <code className="font-mono text-navy-500">{keyPreview || "—"}</code>
           </p>
         )}
       </div>
@@ -332,22 +331,22 @@ function AddFieldForm({
           <span className={labelClass}>Options</span>
           <OptionsEditor options={options} onChange={setOptions} disabled={submitting} />
           {optionsMissing && (
-            <p className="text-[11px] text-red-600">Add at least one option for the dropdown.</p>
+            <p className="text-[11px] text-danger-600">Add at least one option for the dropdown.</p>
           )}
         </div>
       )}
 
-      <label className="flex h-6 cursor-pointer items-center gap-2 text-sm text-[#3A3E4A]">
+      <label className="flex h-6 cursor-pointer items-center gap-2 text-sm text-navy-700">
         <input
           type="checkbox"
           checked={required}
           onChange={(e) => setRequired(e.target.checked)}
-          className="h-4 w-4 rounded border-[#D8DAE0] accent-[#0E4D3A]"
+          className="h-4 w-4 rounded border-navy-300 accent-brand-700"
         />
         Required field
       </label>
 
-      <div className="flex flex-wrap gap-2 border-t border-[#E5E7EA] pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-navy-200 pt-4">
         <button type="submit" disabled={submitting} className={accentButton}>
           {submitting ? "Adding…" : "Add Field"}
         </button>
@@ -424,16 +423,16 @@ function FieldRow({
   const moveLabel = `Move ${displayName}`;
 
   return (
-    <li className={`px-4 py-4 ${field.is_active ? "" : "bg-gray-50"}`}>
+    <li className={`px-4 py-4 ${field.is_active ? "" : "bg-navy-50"}`}>
       <div className="flex items-start gap-3">
         {/* Reorder */}
-        <div className="flex flex-col pt-0.5">
+        <div className={`${reorderGroup} pt-0.5`}>
           <button
             type="button"
             aria-label={`${moveLabel} up`}
             disabled={busy || isFirst}
             onClick={() => onMove(-1)}
-            className={`flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-700 disabled:opacity-30 ${FOCUS_RING}`}
+            className={reorderButton}
           >
             <Icon className="h-4 w-4">{icons.up}</Icon>
           </button>
@@ -442,7 +441,7 @@ function FieldRow({
             aria-label={`${moveLabel} down`}
             disabled={busy || isLast}
             onClick={() => onMove(1)}
-            className={`flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-700 disabled:opacity-30 ${FOCUS_RING}`}
+            className={reorderButton}
           >
             <Icon className="h-4 w-4">{icons.down}</Icon>
           </button>
@@ -451,24 +450,24 @@ function FieldRow({
         {/* Summary */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-sm font-semibold ${field.is_active ? "text-[#1A1C21]" : "text-[#6B7080]"}`}>
+            <span className={`text-sm font-semibold ${field.is_active ? "text-navy-900" : "text-navy-500"}`}>
               {displayName}
             </span>
-            <span className="rounded-full bg-[#EDF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#3B6FE0]">
+            <span className="rounded-full bg-info-50 px-2 py-0.5 text-[11px] font-semibold text-info-600">
               {FIELD_TYPE_LABELS[field.field_type as FieldType] ?? field.field_type}
             </span>
             {field.is_required && (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+              <span className="rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-semibold text-warning-600">
                 Required
               </span>
             )}
             {!field.is_active && (
-              <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+              <span className="rounded-full bg-navy-200 px-2 py-0.5 text-[11px] font-semibold text-navy-600">
                 Hidden
               </span>
             )}
           </div>
-          <p className="mt-1 truncate text-xs text-[#9AA0AC]">
+          <p className="mt-1 truncate text-xs text-navy-500">
             <code className="font-mono">{field.field_name}</code>
             {isDropdown && currentOptions.length > 0 && (
               <> · {currentOptions.join(", ")}</>
@@ -484,7 +483,7 @@ function FieldRow({
               onClick={startEdit}
               disabled={busy}
               aria-label={`Edit ${displayName}`}
-              className={secondaryButton}
+              className={rowButton}
             >
               <Icon className="h-3.5 w-3.5">{icons.pencil}</Icon> Edit
             </button>
@@ -493,7 +492,7 @@ function FieldRow({
               disabled={busy}
               aria-label={`${field.is_active ? "Hide" : "Show"} ${displayName}`}
               onClick={() => void onSave({ is_active: !field.is_active })}
-              className={secondaryButton}
+              className={rowButton}
             >
               {field.is_active ? "Hide" : "Show"}
             </button>
@@ -506,7 +505,7 @@ function FieldRow({
         <form
           onSubmit={(e) => void save(e)}
           noValidate
-          className="ml-9 mt-4 space-y-5 rounded-[12px] border border-[#E5E7EA] bg-[#FAFAFA] p-5"
+          className="ml-9 mt-4 space-y-5 rounded-[12px] border border-navy-200 bg-navy-50 p-5"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -518,18 +517,18 @@ function FieldRow({
                 maxLength={100}
                 onChange={(e) => setLabel(e.target.value)}
                 aria-invalid={(showErrors && !labelTrimmed) || undefined}
-                className={`${inputClass} ${showErrors && !labelTrimmed ? "border-red-400" : ""}`}
+                className={`${inputClass} ${showErrors && !labelTrimmed ? "border-danger-600" : ""}`}
               />
               {showErrors && !labelTrimmed && (
-                <p className="text-[11px] text-red-600">Enter a display label for this field.</p>
+                <p className="text-[11px] text-danger-600">Enter a display label for this field.</p>
               )}
             </div>
-            <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-[#3A3E4A]">
+            <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-navy-700">
               <input
                 type="checkbox"
                 checked={required}
                 onChange={(e) => setRequired(e.target.checked)}
-                className="h-4 w-4 rounded border-[#D8DAE0] accent-[#0E4D3A]"
+                className="h-4 w-4 rounded border-navy-300 accent-brand-700"
               />
               Required field
             </label>
@@ -540,16 +539,16 @@ function FieldRow({
               <span className={labelClass}>Options</span>
               <OptionsEditor options={options} onChange={setOptions} disabled={busy} />
               {showErrors && optionsMissing && (
-                <p className="text-[11px] text-red-600">Add at least one option for the dropdown.</p>
+                <p className="text-[11px] text-danger-600">Add at least one option for the dropdown.</p>
               )}
             </div>
           )}
 
-          <p className="text-[11px] text-[#9AA0AC]">
+          <p className="text-[11px] text-navy-500">
             Key <code className="font-mono">{field.field_name}</code> and type cannot be changed after creation.
           </p>
 
-          <div className="flex flex-wrap gap-2 border-t border-[#E5E7EA] pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-navy-200 pt-4">
             <button type="submit" disabled={!canSave} className={accentButton}>
               {busy ? "Saving…" : "Save Changes"}
             </button>
@@ -591,7 +590,7 @@ function FieldPanel({ entityType, fields, busy, onSave, onAdd }: FieldPanelProps
     <Panel
       title={title}
       subtitle={subtitle}
-      status={<span className="text-xs font-semibold text-[#6B7080]">{activeCount} active</span>}
+      status={<span className="text-xs font-semibold text-navy-500">{activeCount} active</span>}
     >
       <div className="space-y-4">
         <AddFieldForm
@@ -601,11 +600,11 @@ function FieldPanel({ entityType, fields, busy, onSave, onAdd }: FieldPanelProps
         />
 
         {fields.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed border-[#D8DAE0] px-4 py-6 text-center text-sm text-[#6B7080]">
+          <p className="rounded-[10px] border border-dashed border-navy-300 px-4 py-6 text-center text-sm text-navy-500">
             No fields yet. Add your first field to start collecting this information.
           </p>
         ) : (
-          <ul className="divide-y divide-[#F0F0F3] rounded-[12px] border border-[#E5E7EA]">
+          <ul className="divide-y divide-navy-100 rounded-[12px] border border-navy-200">
             {fields.map((field, i) => (
               <FieldRow
                 key={field.id}

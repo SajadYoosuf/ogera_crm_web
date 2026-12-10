@@ -25,7 +25,7 @@ export default function ProductsFieldsSettingsTab() {
 
   return (
     <div className="space-y-5">
-      <div role="tablist" aria-label="Field list" className="inline-flex flex-wrap gap-1 rounded-[10px] border border-[#E5E7EA] bg-white p-1">
+      <div role="tablist" aria-label="Field list" className="inline-flex flex-wrap gap-1 rounded-control bg-navy-100/80 p-1">
         {([
           { key: "contact", label: "Contact" },
           { key: "product", label: "Product" },
@@ -38,8 +38,8 @@ export default function ProductsFieldsSettingsTab() {
               role="tab"
               aria-selected={selected}
               onClick={() => setFieldsList(opt.key)}
-              className={`h-8 rounded-[7px] px-3.5 text-[13px] font-semibold transition-colors ${
-                selected ? "bg-[#0E4D3A] text-white" : "text-[#3A3E4A] hover:bg-[#F3F3F5]"
+              className={`tap min-h-8 rounded-[7px] px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40 ${
+                selected ? "bg-white text-navy-900 shadow-xs" : "text-navy-600 hover:text-navy-900"
               }`}
             >
               {opt.label}

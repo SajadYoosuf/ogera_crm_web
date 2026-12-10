@@ -26,7 +26,7 @@ import {
   type WhatsAppConfig,
   type WhatsAppStatus,
 } from "@/features/whatsapp/api/config";
-import { ErrorBlock, Panel, Spinner, Toast, errorText } from "./ui";
+import { ErrorBlock, Panel, Spinner, Toast, errorText, rowDangerButton, rowButton, rowPrimaryButton } from "./ui";
 import { waAccent, waInput, waSecondary } from "./waControls";
 
 const DIGITS = /^\d{5,50}$/;
@@ -34,14 +34,14 @@ const OPTIONAL_DIGITS = /^\d{0,50}$/;
 const API_VERSION = /^v\d{1,2}\.\d{1,2}$/;
 
 const inputClass = waInput;
-const labelClass = "mb-1 block text-xs font-semibold text-[#3A3E4A]";
-const hintClass = "mt-1 text-xs text-[#6B7080]";
-const errorClass = "mt-1 text-xs font-medium text-rose-600";
+const labelClass = "mb-1.5 block text-[13px] font-medium text-navy-700";
+const hintClass = "mt-1 text-xs text-navy-500";
+const errorClass = "mt-1 text-xs font-medium text-danger-600";
 
 const STATUS_BADGE: Record<WhatsAppStatus, { label: string; className: string }> = {
-  connected: { label: "Connected", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
-  error: { label: "Connection error", className: "bg-rose-50 text-rose-700 border-rose-200" },
-  disconnected: { label: "Not connected", className: "bg-gray-100 text-gray-600 border-gray-200" },
+  connected: { label: "Connected", className: "bg-success-50 text-success-600 border-success-200" },
+  error: { label: "Connection error", className: "bg-danger-50 text-danger-700 border-danger-200" },
+  disconnected: { label: "Not connected", className: "bg-navy-100 text-navy-600 border-navy-200" },
 };
 
 type Draft = {
@@ -168,7 +168,7 @@ export default function WhatsAppTab() {
     <div className="space-y-5">
       {notice && <Toast message={notice.text} tone={notice.tone} />}
       {!canEdit && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
           You can view these settings but not change them.
         </p>
       )}
@@ -180,16 +180,16 @@ export default function WhatsAppTab() {
       >
         {config.configured ? (
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <div><dt className="text-xs text-[#6B7080]">Number</dt><dd className="font-semibold text-[#1A1C21]">{config.display_phone_number ?? "—"}</dd></div>
-            <div><dt className="text-xs text-[#6B7080]">Verified name</dt><dd className="font-semibold text-[#1A1C21]">{config.verified_name ?? "—"}</dd></div>
-            <div><dt className="text-xs text-[#6B7080]">Quality rating</dt><dd className="font-semibold text-[#1A1C21]">{config.quality_rating ?? "—"}</dd></div>
-            <div><dt className="text-xs text-[#6B7080]">Last checked</dt><dd className="font-semibold text-[#1A1C21]">{formatWhen(config.last_checked_at)}</dd></div>
+            <div><dt className="text-xs text-navy-500">Number</dt><dd className="font-semibold text-navy-900">{config.display_phone_number ?? "—"}</dd></div>
+            <div><dt className="text-xs text-navy-500">Verified name</dt><dd className="font-semibold text-navy-900">{config.verified_name ?? "—"}</dd></div>
+            <div><dt className="text-xs text-navy-500">Quality rating</dt><dd className="font-semibold text-navy-900">{config.quality_rating ?? "—"}</dd></div>
+            <div><dt className="text-xs text-navy-500">Last checked</dt><dd className="font-semibold text-navy-900">{formatWhen(config.last_checked_at)}</dd></div>
           </dl>
         ) : (
-          <p className="text-sm text-[#5B5F6B]">Enter your WhatsApp Business details below and save to connect.</p>
+          <p className="text-sm text-navy-600">Enter your WhatsApp Business details below and save to connect.</p>
         )}
         {config.last_error && config.status === "error" && (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{config.last_error}</p>
+          <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{config.last_error}</p>
         )}
         {config.configured && canEdit && (
           <div className="flex flex-wrap items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
@@ -201,12 +201,12 @@ export default function WhatsAppTab() {
             </button>
             {confirm === "disconnect" ? (
               <span className="flex items-center gap-2 text-xs">
-                <span className="text-red-700">Delete the saved credentials?</span>
-                <button type="button" disabled={busy !== ""} onClick={() => void disconnect()} className="inline-flex min-h-11 items-center rounded-md bg-red-600 px-3 font-semibold text-white md:min-h-8 md:px-2.5">Disconnect</button>
-                <button type="button" onClick={() => setConfirm("")} className="inline-flex min-h-11 items-center rounded-md border border-gray-300 px-3 md:min-h-8 md:px-2.5">Cancel</button>
+                <span className="text-danger-700">Delete the saved credentials?</span>
+                <button type="button" disabled={busy !== ""} onClick={() => void disconnect()} className={rowDangerButton}>Disconnect</button>
+                <button type="button" onClick={() => setConfirm("")} className={rowButton}>Cancel</button>
               </span>
             ) : (
-              <button type="button" disabled={busy !== ""} onClick={() => setConfirm("disconnect")} className="ml-auto inline-flex min-h-11 items-center text-xs font-semibold text-red-700 hover:underline md:min-h-8">Disconnect</button>
+              <button type="button" disabled={busy !== ""} onClick={() => setConfirm("disconnect")} className="ml-auto inline-flex min-h-11 items-center text-xs font-semibold text-danger-700 hover:underline md:min-h-8">Disconnect</button>
             )}
           </div>
         )}
@@ -261,7 +261,7 @@ export default function WhatsAppTab() {
           {canEdit && (
             <div className="flex items-center gap-3">
               <button type="submit" className={waAccent} disabled={!canSave}>{busy === "save" ? "Saving…" : "Save"}</button>
-              {tokenMissing && <span className="text-xs text-[#6B7080]">Enter the access token to save.</span>}
+              {tokenMissing && <span className="text-xs text-navy-500">Enter the access token to save.</span>}
             </div>
           )}
         </form>
@@ -273,29 +273,29 @@ export default function WhatsAppTab() {
             <div>
               <p className={labelClass}>Callback URL</p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <code data-testid="wa-webhook-url" className="block min-w-0 flex-1 break-all rounded-lg bg-[#F6F6F8] px-3 py-2 text-xs text-[#1A1C21]">{config.webhook_url}</code>
+                <code data-testid="wa-webhook-url" className="block min-w-0 flex-1 break-all rounded-lg bg-navy-50 px-3 py-2 text-xs text-navy-900">{config.webhook_url}</code>
                 <button type="button" className={`${waSecondary} w-full sm:w-auto`} onClick={() => copy(config.webhook_url ?? "", "Callback URL")}>Copy</button>
               </div>
             </div>
             <div>
               <p className={labelClass}>Verify token</p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <code data-testid="wa-verify-token" className="block min-w-0 flex-1 break-all rounded-lg bg-[#F6F6F8] px-3 py-2 text-xs text-[#1A1C21]">{config.verify_token}</code>
+                <code data-testid="wa-verify-token" className="block min-w-0 flex-1 break-all rounded-lg bg-navy-50 px-3 py-2 text-xs text-navy-900">{config.verify_token}</code>
                 <button type="button" className={`${waSecondary} w-full sm:w-auto`} onClick={() => copy(config.verify_token ?? "", "Verify token")}>Copy</button>
               </div>
               {canEdit && (confirm === "rotate" ? (
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="basis-full text-amber-800 sm:basis-auto">Meta will reject the webhook until you paste the new token there.</span>
-                  <button type="button" disabled={busy !== ""} onClick={() => void rotate()} className="inline-flex min-h-11 items-center rounded-md bg-[#0E4D3A] px-3 font-semibold text-white md:min-h-8 md:px-2.5">Generate</button>
-                  <button type="button" onClick={() => setConfirm("")} className="inline-flex min-h-11 items-center rounded-md border border-gray-300 px-3 md:min-h-8 md:px-2.5">Cancel</button>
+                  <span className="basis-full text-warning-600 sm:basis-auto">Meta will reject the webhook until you paste the new token there.</span>
+                  <button type="button" disabled={busy !== ""} onClick={() => void rotate()} className={rowPrimaryButton}>Generate</button>
+                  <button type="button" onClick={() => setConfirm("")} className={rowButton}>Cancel</button>
                 </p>
               ) : (
-                <button type="button" onClick={() => setConfirm("rotate")} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-[#0E4D3A] hover:underline md:min-h-8">Generate a new verify token</button>
+                <button type="button" onClick={() => setConfirm("rotate")} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand-700 hover:underline md:min-h-8">Generate a new verify token</button>
               ))}
             </div>
           </div>
         ) : (
-          <p className="text-sm text-[#5B5F6B]">Save your credentials to get the callback URL and verify token.</p>
+          <p className="text-sm text-navy-600">Save your credentials to get the callback URL and verify token.</p>
         )}
       </Panel>
     </div>

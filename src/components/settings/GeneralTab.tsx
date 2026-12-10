@@ -54,32 +54,32 @@ function ImageUpload({ label, hint, currentUrl, onUpload, onRemove, busy }: Imag
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-5">
       {/* Preview box */}
       <div
-        className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#E5E7EA] bg-[#F7F7F9] transition-colors hover:border-[#0E4D3A]/40"
+        className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-navy-200 bg-navy-50 transition-colors hover:border-brand-600/40"
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
       >
         {displayUrl ? (
           <Image src={displayUrl} alt={label} fill className="object-contain p-2" unoptimized />
         ) : (
-          <span className="text-[11px] font-medium text-[#9AA0AC] text-center px-2">No image</span>
+          <span className="text-[11px] font-medium text-navy-500 text-center px-2">No image</span>
         )}
         {busy && (
           <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/70">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#0E4D3A] border-t-transparent" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
           </div>
         )}
       </div>
 
       {/* Controls */}
       <div className="flex flex-col gap-2">
-        <p className="text-[13px] font-semibold text-[#1A1C21]">{label}</p>
-        <p className="text-xs text-[#9AA0AC]">{hint}</p>
+        <p className="text-[13px] font-semibold text-navy-900">{label}</p>
+        <p className="text-xs text-navy-500">{hint}</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E7EA] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F4F5F7] disabled:opacity-50 transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-xs font-semibold text-navy-700 hover:bg-navy-50 disabled:opacity-50 transition-colors"
           >
             <Icon className="h-3.5 w-3.5">{icons.upload}</Icon>
             {displayUrl ? "Replace" : "Upload"}
@@ -89,7 +89,7 @@ function ImageUpload({ label, hint, currentUrl, onUpload, onRemove, busy }: Imag
               type="button"
               disabled={busy}
               onClick={() => void onRemove()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E7EA] bg-white px-3 text-xs font-semibold text-[#B42323] hover:bg-red-50 disabled:opacity-50 transition-colors"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-xs font-semibold text-[#B42323] hover:bg-danger-50 disabled:opacity-50 transition-colors"
             >
               Remove
             </button>
@@ -214,7 +214,7 @@ export default function GeneralTab() {
   if (!company) return <Spinner />;
 
   const FIELD = "crm-input";
-  const LABEL = "text-xs font-semibold text-[#4B5060]";
+  const LABEL = "text-[13px] font-medium text-navy-700";
 
   return (
     <div className="space-y-5">
@@ -231,7 +231,7 @@ export default function GeneralTab() {
             onRemove={handleLogoRemove}
             busy={logoBusy}
           />
-          <div className="border-t border-[#F0F0F4]" />
+          <div className="border-t border-navy-100" />
           <ImageUpload
             label="Authorized Signature"
             hint="PNG or JPEG · max 2 MB · transparent background works best"

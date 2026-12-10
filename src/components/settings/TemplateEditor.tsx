@@ -28,8 +28,8 @@ import { waAccent, waInput, waSecondary, waTextarea } from "./waControls";
 
 const inputClass = waInput;
 const areaClass = waTextarea;
-const labelClass = "mb-1 block text-xs font-semibold text-[#3A3E4A]";
-const hintClass = "mt-1 text-xs text-[#6B7080]";
+const labelClass = "mb-1.5 block text-[13px] font-medium text-navy-700";
+const hintClass = "mt-1 text-xs text-navy-500";
 
 const BUTTON_LABEL: Record<TemplateButtonType, string> = {
   QUICK_REPLY: "Quick reply", URL: "Visit website", PHONE_NUMBER: "Call phone number", COPY_CODE: "Copy code",
@@ -148,13 +148,13 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
       onSubmit={(e) => { e.preventDefault(); if (canSave) onSave(inputFromForm(f), false); }}
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-[15px] font-bold text-[#1A1C21]">{template ? `Edit ${template.name}` : "New template"}</h3>
+        <h3 className="text-[15px] font-bold text-navy-900">{template ? `Edit ${template.name}` : "New template"}</h3>
         <button type="button" className={waSecondary} onClick={onCancel}>Back to templates</button>
       </div>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700">{error}</p>}
       {template && !template.can_submit && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
           This template is already with Meta. Saving sends your changes for a new review, and it cannot be used until Meta approves it again.
         </p>
       )}
@@ -172,10 +172,10 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
               <div>
                 <label htmlFor="tpl-language" className={labelClass}>Language</label>
                 {isEdit ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F3F3F5] px-3 py-2 text-sm text-[#1A1C21]">
-                    <svg className="size-3.5 shrink-0 text-[#6B7080]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <div className="flex items-center gap-2 rounded-xl border border-navy-200 bg-navy-50 px-3 py-2 text-sm text-navy-900">
+                    <svg className="size-3.5 shrink-0 text-navy-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     <span>{LANGUAGES.find((l) => l.code === f.language)?.label ?? f.language}</span>
-                    <span className="ml-auto text-xs text-[#6B7080]">{f.language}</span>
+                    <span className="ml-auto text-xs text-navy-500">{f.language}</span>
                   </div>
                 ) : (
                   <select id="tpl-language" className={inputClass} value={f.language} onChange={(e) => set("language", e.target.value)}>
@@ -188,8 +188,8 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
               <div className="sm:col-span-2">
                 <label htmlFor="tpl-category" className={labelClass}>Category</label>
                 {isEdit ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F3F3F5] px-3 py-2 text-sm text-[#1A1C21]">
-                    <svg className="size-3.5 shrink-0 text-[#6B7080]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <div className="flex items-center gap-2 rounded-xl border border-navy-200 bg-navy-50 px-3 py-2 text-sm text-navy-900">
+                    <svg className="size-3.5 shrink-0 text-navy-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     <span>{f.category === "MARKETING" ? "Marketing" : f.category === "UTILITY" ? "Utility" : f.category === "AUTHENTICATION" ? "Authentication" : f.category}</span>
                   </div>
                 ) : (
@@ -242,20 +242,20 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
                       type="button"
                       disabled={uploading}
                       onClick={() => fileInputRef.current?.click()}
-                      className="shrink-0 rounded-xl border border-[#0E4D3A] px-3 py-2 text-xs font-semibold text-[#0E4D3A] hover:bg-[#0E4D3A]/5 disabled:opacity-50"
+                      className="shrink-0 rounded-xl border border-brand-600 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-600/5 disabled:opacity-50"
                     >
                       {uploading ? "Uploading…" : "Upload file"}
                     </button>
                     {f.headerMediaUrl && !f.headerMediaUrl.startsWith("http") ? (
                       /* Uploaded file — show filename badge + clear button */
-                      <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F6FAF8] px-3 py-2">
-                        <span className="flex-1 truncate text-xs text-[#0E4D3A] font-medium">
+                      <div className="flex flex-1 items-center gap-2 rounded-xl border border-navy-200 bg-brand-50 px-3 py-2">
+                        <span className="flex-1 truncate text-xs text-brand-700 font-medium">
                           {f.headerMediaUrl.split("/").pop()}
                         </span>
                         <button
                           type="button"
                           onClick={() => { setUploadError(""); set("headerMediaUrl", ""); }}
-                          className="text-[#6B7280] hover:text-rose-600 text-xs leading-none"
+                          className="text-[#6B7280] hover:text-danger-600 text-xs leading-none"
                           title="Remove"
                         >✕</button>
                       </div>
@@ -269,13 +269,13 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
                       />
                     )}
                   </div>
-                  {uploadError && <p className="text-xs font-semibold text-rose-700">{uploadError}</p>}
+                  {uploadError && <p className="text-xs font-semibold text-danger-700">{uploadError}</p>}
                   {f.headerType === "image" && f.headerMediaUrl && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={f.headerMediaUrl.startsWith("/") ? `${MEDIA_ORIGIN}${f.headerMediaUrl}` : f.headerMediaUrl}
                       alt="Header preview"
-                      className="max-h-24 rounded-lg border border-[#E5E7EA] object-contain"
+                      className="max-h-24 rounded-lg border border-navy-200 object-contain"
                     />
                   )}
                   <p className={hintClass}>
@@ -298,18 +298,18 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
           <Panel title="Message">
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label htmlFor="tpl-body" className="text-xs font-semibold text-[#3A3E4A]">Body</label>
-                <button type="button" className="inline-flex min-h-11 items-center text-xs font-semibold text-[#0E4D3A] hover:underline md:min-h-8" onClick={addBodyVariable}>Add variable</button>
+                <label htmlFor="tpl-body" className="text-xs font-semibold text-navy-700">Body</label>
+                <button type="button" className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-700 hover:underline md:min-h-8" onClick={addBodyVariable}>Add variable</button>
               </div>
               <textarea id="tpl-body" rows={6} className={areaClass} value={f.body} maxLength={TEMPLATE_LIMITS.body} onChange={(e) => set("body", e.target.value)} />
               <p className={hintClass}>{f.body.length}/{TEMPLATE_LIMITS.body}. Use {"{{1}}"}, {"{{2}}"}, … for names, order numbers and so on, in order with no gaps.</p>
             </div>
             {bodyVars.length > 0 && (
-              <fieldset className="space-y-2 rounded-xl border border-[#E5E7EA] p-3">
-                <legend className="px-1 text-xs font-semibold text-[#3A3E4A]">Sample values: Meta reviews the template with these</legend>
+              <fieldset className="space-y-2 rounded-xl border border-navy-200 p-3">
+                <legend className="px-1 text-xs font-semibold text-navy-700">Sample values: Meta reviews the template with these</legend>
                 {bodyVars.map((n, i) => (
                   <div key={n} className="flex items-center gap-2">
-                    <span className="w-12 shrink-0 text-xs text-[#6B7080]">{`{{${n}}}`}</span>
+                    <span className="w-12 shrink-0 text-xs text-navy-500">{`{{${n}}}`}</span>
                     <input aria-label={`Sample for {{${n}}}`} className={inputClass} value={f.bodySamples[i] ?? ""}
                       onChange={(e) => set("bodySamples", bodyVars.map((_, k) => (k === i ? e.target.value : f.bodySamples[k] ?? "")))} />
                   </div>
@@ -325,10 +325,10 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
 
           <Panel title="Buttons (optional)" subtitle={`Up to ${TEMPLATE_LIMITS.buttons}. Quick replies must come first; at most ${TEMPLATE_LIMITS.urlButtons} website buttons and one phone button.`}>
             {f.buttons.map((b, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-[#E5E7EA] p-3">
+              <div key={i} className="space-y-2 rounded-xl border border-navy-200 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#3A3E4A]">Button {i + 1}: {BUTTON_LABEL[b.type]}</span>
-                  <button type="button" aria-label={`Remove button ${i + 1}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-red-700 hover:underline md:min-h-8"
+                  <span className="text-xs font-semibold text-navy-700">Button {i + 1}: {BUTTON_LABEL[b.type]}</span>
+                  <button type="button" aria-label={`Remove button ${i + 1}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-danger-700 hover:underline md:min-h-8"
                     onClick={() => set("buttons", f.buttons.filter((_, n) => n !== i))}>Remove</button>
                 </div>
                 <input aria-label={`Button ${i + 1} text`} className={inputClass} placeholder="Button text" value={b.text} maxLength={TEMPLATE_LIMITS.buttonText}
@@ -364,13 +364,13 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
         <aside aria-label="Preview" className="lg:sticky lg:top-24 lg:self-start">
           <Panel title="Preview" subtitle="How it looks on WhatsApp, with your sample values.">
             <div className="rounded-xl bg-[#E7F1EC] p-3">
-              <div className="max-w-full space-y-1 rounded-lg bg-white p-3 text-[13px] text-[#1A1C21] shadow-sm">
+              <div className="max-w-full space-y-1 rounded-lg bg-white p-3 text-[13px] text-navy-900 shadow-sm">
                 {f.headerType === "text" && previewHeader && <p className="font-bold">{previewHeader}</p>}
                 {f.headerType && f.headerType !== "text" && (
-                  <p className="rounded-md bg-[#F0F0F3] px-2 py-6 text-center text-xs text-[#6B7080]">{f.headerType} header</p>
+                  <p className="rounded-md bg-navy-100 px-2 py-6 text-center text-xs text-navy-500">{f.headerType} header</p>
                 )}
                 <p data-testid="tpl-preview-body" className="whitespace-pre-wrap break-words">{previewBody || "Your message appears here."}</p>
-                {f.footer && <p className="text-xs text-[#6B7080]">{f.footer}</p>}
+                {f.footer && <p className="text-xs text-navy-500">{f.footer}</p>}
               </div>
               {f.buttons.filter((b) => b.text.trim()).map((b, i) => (
                 <p key={i} className="mt-1 rounded-lg bg-white px-3 py-2 text-center text-[13px] font-semibold text-[#0E7BC4] shadow-sm">{b.text}</p>

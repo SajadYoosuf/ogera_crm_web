@@ -22,7 +22,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { createEnum, listEnum, updateEnum, type EnumValue } from "@/lib/api/settings";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
-import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton } from "@/components/settings/ui";
+import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton, fieldInput, fieldLabel } from "@/components/settings/ui";
 import { COLOR_BADGE } from "@/features/leads/components/FollowupCard";
 import {
   STATUS_COLORS,
@@ -50,9 +50,9 @@ const FORM_KEYS: (keyof Form)[] = [
 const STATUS_VALUES: TaskStatusValue[] = ["todo", "inprogress", "completed"];
 const STATUS_DEFAULT_LABEL: Record<TaskStatusValue, string> = { todo: "To do", inprogress: "In progress", completed: "Completed" };
 
-const field = "h-10 w-full rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-sm text-[#1A1C21] focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100 disabled:bg-[#F7F7F9]";
-const labelCls = "mb-1 block text-xs font-semibold text-[#4B5060]";
-const hintCls = "mt-1 text-xs text-[#9AA0AC]";
+const field = fieldInput;
+const labelCls = `mb-1.5 block ${fieldLabel}`;
+const hintCls = "mt-1 text-xs text-navy-500";
 
 function toForm(s: FollowupSettings): Form {
   return Object.fromEntries(FORM_KEYS.map((k) => [k, s[k]])) as Form;
@@ -137,7 +137,7 @@ export default function FollowupsSettingsTab() {
   return (
     <div className="space-y-5 pb-24">
       {!saved.stored && (
-        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p role="status" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-600">
           These are the built-in defaults. Saving needs the follow-up settings table, which your administrator sets up once.
         </p>
       )}
@@ -170,9 +170,9 @@ export default function FollowupsSettingsTab() {
               const on = form.reminder_mode === value;
               return (
                 <button key={value} type="button" role="radio" aria-checked={on} onClick={() => set("reminder_mode", value)}
-                  className={`rounded-xl border p-3 text-left transition-colors ${on ? "border-[#0E4D3A] bg-[#F0F9F4]" : "border-[#E1E1E6] hover:bg-[#F7F7F9]"}`}>
-                  <span className="block text-sm font-semibold text-[#1A1C21]">{title}</span>
-                  <span className="mt-0.5 block text-xs text-[#6B7080]">{text}</span>
+                  className={`rounded-xl border p-3 text-left transition-colors ${on ? "border-brand-600 bg-brand-50" : "border-navy-200 hover:bg-navy-50"}`}>
+                  <span className="block text-sm font-semibold text-navy-900">{title}</span>
+                  <span className="mt-0.5 block text-xs text-navy-500">{text}</span>
                 </button>
               );
             })}
@@ -236,7 +236,7 @@ export default function FollowupsSettingsTab() {
       <ActivityTypesPanel />
 
       {/* Sticky save bar */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-[#E5E7EA] bg-white/95 px-3 py-3 shadow-[0_-4px_16px_rgba(16,24,40,0.06)] backdrop-blur sm:px-4">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-navy-200 bg-white/95 px-3 py-3 shadow-[0_-4px_16px_rgba(16,24,40,0.06)] backdrop-blur sm:px-4">
         {notice && <div className="w-full sm:mr-auto sm:w-auto"><Toast message={notice.text} tone={notice.tone} /></div>}
         {dirty && (
           <button type="button" className={`${secondaryButton} flex-1 sm:flex-none`} disabled={busy} onClick={() => { setForm(toForm(saved)); setNotice(null); }}>
@@ -253,12 +253,12 @@ export default function FollowupsSettingsTab() {
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3">
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:min-h-9">
       <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0 transition-colors ${checked ? "bg-[#0E4D3A]" : "bg-[#D5D8DE]"}`}>
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0 transition-colors after:absolute after:-inset-y-[10px] after:-inset-x-1 after:content-[''] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${checked ? "bg-brand-600" : "bg-navy-300"}`}>
         <span aria-hidden="true" className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0"}`} />
       </button>
-      <span className="text-sm text-[#1A1C21]">{label}</span>
+      <span className="text-sm text-navy-900">{label}</span>
     </label>
   );
 }
@@ -307,9 +307,9 @@ function RenameRow({ row, category, onSaved }: { row: EnumValue; category: "task
         {busy ? "Saving…" : "Rename"}
       </button>
       {category === "activity_type" && !row.locked && (
-        <button type="button" className={`${secondaryButton} h-9 text-rose-600`} disabled={busy} onClick={() => void save({ is_active: false })}>Hide</button>
+        <button type="button" className={`${secondaryButton} h-9 text-danger-600`} disabled={busy} onClick={() => void save({ is_active: false })}>Hide</button>
       )}
-      {error && <p role="alert" className="w-full text-xs text-rose-600">{error}</p>}
+      {error && <p role="alert" className="w-full text-xs text-danger-600">{error}</p>}
     </div>
   );
 }
@@ -325,16 +325,16 @@ function TaskStatusesPanel({ colors, onColor }: { colors: Record<TaskStatusValue
   const canEdit = useCanEditOptions();
   return (
     <Panel title="Task statuses" subtitle="Rename and recolour. The three statuses themselves are fixed.">
-      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
       {rows === null ? <Spinner /> : (
         <ul className="space-y-3">
           {STATUS_VALUES.map((status) => {
             const row = rows.find((r) => r.value === status);
             return (
-              <li key={status} className="space-y-2 rounded-xl border border-[#EFEFF2] p-3">
+              <li key={status} className="space-y-2 rounded-xl border border-navy-100 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${COLOR_BADGE[colors[status]]}`}>{row?.label ?? STATUS_DEFAULT_LABEL[status]}</span>
-                  <code className="text-[11px] text-[#9AA0AC]">{status}</code>
+                  <code className="text-[11px] text-navy-500">{status}</code>
                 </div>
                 {!canEdit ? null : row ? <RenameRow row={row} category="task_status" onSaved={() => void reload()} /> : (
                   <p className={hintCls}>Renaming is available once your administrator has set up task statuses.</p>
@@ -343,7 +343,7 @@ function TaskStatusesPanel({ colors, onColor }: { colors: Record<TaskStatusValue
                   {STATUS_COLORS.map((c) => (
                     <button key={c} type="button" role="radio" aria-checked={colors[status] === c} aria-label={c}
                       onClick={() => onColor(status, c)}
-                      className={`h-7 rounded-full px-2.5 text-[11px] font-semibold capitalize ${COLOR_BADGE[c]} ${colors[status] === c ? "ring-2 ring-[#0E4D3A] ring-offset-1" : ""}`}>
+                      className={`tap h-7 rounded-full px-3 text-[11px] font-semibold capitalize ${COLOR_BADGE[c]} ${colors[status] === c ? "ring-2 ring-brand-600 ring-offset-1" : ""}`}>
                       {c}
                     </button>
                   ))}
@@ -383,12 +383,12 @@ function ActivityTypesPanel() {
 
   return (
     <Panel title="Activity types" subtitle="Used for activities, follow-ups and “Done via”. Locked types can be renamed but not hidden.">
-      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
       {rows === null ? <Spinner /> : (
         <ul className="space-y-2">
           {rows.map((row) => (
             <li key={row.id}>
-              {canEdit ? <RenameRow row={row} category="activity_type" onSaved={() => void reload()} /> : <span className="text-sm text-[#1A1C21]">{row.label}</span>}
+              {canEdit ? <RenameRow row={row} category="activity_type" onSaved={() => void reload()} /> : <span className="text-sm text-navy-900">{row.label}</span>}
             </li>
           ))}
         </ul>
@@ -396,7 +396,7 @@ function ActivityTypesPanel() {
       {canEdit && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input aria-label="New activity type" placeholder="New activity type" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className={`${field} h-9 flex-1 min-w-40`} />
         <button type="submit" className={`${accentButton} h-9`} disabled={busy || !name.trim()}>{busy ? "Adding…" : "Add"}</button>
-        {addError && <p role="alert" className="w-full text-xs text-rose-600">{addError}</p>}
+        {addError && <p role="alert" className="w-full text-xs text-danger-600">{addError}</p>}
       </form>}
     </Panel>
   );
