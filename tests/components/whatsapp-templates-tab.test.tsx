@@ -33,7 +33,7 @@ const tpl = (id: number, name: string, extra: Partial<WhatsAppTemplate> = {}): W
   meta_template_id: null, rejection_reason: null, quality_score: null, submission_error: null,
   last_submitted_at: null, created_at: "2026-11-25T00:00:00Z", updated_at: null,
   body_variable_count: 1, header_variable_count: 0, can_edit: true, can_submit: true,
-  sample_values: { body: ["Anu"], header: [] }, ...extra,
+  sample_values: { body: ["Anu"], header: [] }, is_welcome: false, ...extra,
 });
 
 const draft = tpl(1, "welcome_draft");
