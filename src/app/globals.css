@@ -249,18 +249,30 @@ html, body { height: 100%; }
 /* One knob for the whole app's scale: every rem-based size (text-sm, text-base, spacing, control heights) follows it.
    15px keeps Inter crisp and dense enough for tables, while px-based sizes (text-[13px]) stay as written. */
 html { font-size: 15px; }
+/* Touch screens (phones, tablets): back to 16px, so the kit's min-h-11 tap targets are a true 44px instead of 41px.
+   Mouse-driven desktops keep the denser 15px scale. */
+@media (pointer: coarse) {
+  html { font-size: 16px; }
+  /* iOS Safari zooms the whole page when a field with text under 16px gets focus. !important because the
+     kit and .crm-* classes set text-sm on fields; this only raises the size, on touch screens. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
 body { margin: 0; background: var(--white); color: var(--text); font-family: var(--font-sans); font-optical-sizing: auto; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-button, input, select, textarea { font: inherit; }
+/* In @layer base, so text-* utilities on a field or button still set its size. */
+@layer base { button, input, select, textarea { font: inherit; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 /* Legacy form classes, restyled to the Theme 1 tokens. New code should use the components in
-   src/components/ui (Input, Select, Textarea, Field), which add labels, hints and error wiring. */
+   src/components/ui (Input, Select, Textarea, Field), which add labels, hints and error wiring.
+   In @layer components so a utility on the same element wins: `crm-input pl-9` must really get the
+   36px left padding that leaves room for a search icon. Unlayered, these rules beat every utility. */
+@layer components {
 .crm-field-label {
   @apply flex flex-col gap-1.5 text-xs font-medium text-navy-700;
 }
 
 .crm-input {
-  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
+  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-select {
@@ -268,7 +280,7 @@ button, input, select, textarea { font: inherit; }
 }
 
 .crm-textarea {
-  @apply w-full rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
+  @apply w-full rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-section {
@@ -277,6 +289,7 @@ button, input, select, textarea { font: inherit; }
 
 .crm-section-title {
   @apply text-sm font-semibold text-navy-800;
+}
 }
 
 /* ── Login (matches the Login — Desktop design) ───────────────────────── */
@@ -1025,4 +1038,13 @@ button, input, select, textarea { font: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   .perf-grow { animation: none; }
+}
+
+/* Touch screens: tablets get the same 44px tap targets as phones. The kit shrinks controls to 36px from the sm
+   breakpoint for mouse users; on a coarse pointer (a finger) that shrink is undone. .tap / .tap-square are hooks
+   set by the shared kit (Button, fields, menus, segmented control, pager, FilterSelect, top bar). Unlayered and
+   last in the file, so it wins over Tailwind's utilities and the .crm-* field classes above. */
+@media (pointer: coarse) {
+  .tap, .crm-input, .crm-select { min-height: 2.75rem; }
+  .tap-square { min-height: 2.75rem; min-width: 2.75rem; }
 }

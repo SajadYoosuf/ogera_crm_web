@@ -46,7 +46,7 @@ export function Checkbox({ label, description, checked, onCheckedChange, disable
         checked={checked}
         disabled={disabled}
         onCheckedChange={(next) => onCheckedChange(next === true)}
-        className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-navy-300 bg-white shadow-xs outline-none transition-colors hover:border-navy-400 focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:cursor-not-allowed disabled:bg-navy-50 data-[state=checked]:border-brand-800/70 data-[state=checked]:bg-brand-gradient data-[state=checked]:shadow-brand data-[state=indeterminate]:border-brand-800/70 data-[state=indeterminate]:bg-brand-gradient"
+        className="relative mt-0.5 flex size-[18px] shrink-0 items-center after:absolute after:-inset-[13px] after:content-[''] justify-center rounded-[5px] border border-navy-300 bg-white shadow-xs outline-none transition-colors hover:border-navy-400 focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:cursor-not-allowed disabled:bg-navy-50 data-[state=checked]:border-brand-800/70 data-[state=checked]:bg-brand-gradient data-[state=checked]:shadow-brand data-[state=indeterminate]:border-brand-800/70 data-[state=indeterminate]:bg-brand-gradient"
       >
         <C.Indicator className="text-white">
           {checked === "indeterminate" ? <span className="block h-0.5 w-2 rounded bg-white" /> : <UiIcon name="check" className="size-3.5" />}
@@ -104,7 +104,7 @@ export function SegmentedControl({ label, value, onValueChange, options, classNa
         <TG.Item
           key={option.value}
           value={option.value === "" ? EMPTY_SEGMENT : option.value}
-          className="flex min-h-10 flex-1 items-center sm:min-h-8 justify-center whitespace-nowrap rounded-[10px] px-2 text-sm sm:px-3.5 font-medium text-navy-600 outline-none transition-[background-color,color,box-shadow] duration-150 hover:text-navy-900 focus-visible:ring-[3px] focus-visible:ring-brand-600/35 data-[state=on]:bg-white data-[state=on]:text-navy-900 data-[state=on]:shadow-card sm:flex-none"
+          className="tap flex min-h-11 flex-1 items-center sm:min-h-8 justify-center whitespace-nowrap rounded-[10px] px-2 text-sm sm:px-3.5 font-medium text-navy-600 outline-none transition-[background-color,color,box-shadow] duration-150 hover:text-navy-900 focus-visible:ring-[3px] focus-visible:ring-brand-600/35 data-[state=on]:bg-white data-[state=on]:text-navy-900 data-[state=on]:shadow-card sm:flex-none"
         >
           {option.label}
         </TG.Item>

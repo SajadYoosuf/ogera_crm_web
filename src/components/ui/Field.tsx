@@ -13,7 +13,7 @@ export function useFieldIds(id?: string) {
 
 /** Classes shared by Input, Select and Textarea. Errors use a red border and ring, never colour alone: the message sits under the field. */
 export const CONTROL_BASE =
-  "w-full rounded-control border bg-white text-sm text-navy-800 shadow-xs outline-none " +
+  "tap w-full rounded-control border bg-white text-sm text-navy-800 shadow-xs outline-none " +
   "transition-[border-color,box-shadow] duration-150 placeholder:text-navy-500 " +
   "disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500 disabled:shadow-none";
 

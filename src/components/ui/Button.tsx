@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cn } from "./cn";
 import { UiIcon, type UiIconName } from "./icons";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+/** danger is the quiet outlined button for a row; destructive is the solid one that confirms a delete or reject. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "destructive";
 export type ButtonSize = "sm" | "md" | "lg";
 
 /**
@@ -11,7 +12,7 @@ export type ButtonSize = "sm" | "md" | "lg";
  * Loading keeps the button's width and blocks clicks, and announces itself to screen readers.
  */
 const BASE =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium " +
+  "tap inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium " +
   "transition-[background-color,border-color,color,box-shadow] duration-150 " +
   "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-offset-white " +
   "disabled:cursor-not-allowed aria-busy:cursor-progress";
@@ -29,6 +30,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger:
     "border-danger-200 bg-white text-danger-600 shadow-xs hover:border-danger-600/40 hover:bg-danger-50 active:bg-danger-50 " +
     "focus-visible:ring-danger-600/30 disabled:border-navy-100 disabled:text-navy-400 disabled:shadow-none",
+  destructive:
+    "border-danger-600 bg-danger-600 text-white shadow-xs hover:border-danger-700 hover:bg-danger-700 active:bg-danger-700 " +
+    "focus-visible:ring-danger-600/30 disabled:border-danger-200 disabled:bg-danger-200 disabled:shadow-none",
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -91,7 +95,7 @@ export type IconButtonProps = Omit<ButtonProps, "children" | "leadingIcon" | "tr
 /** A square, icon-only button. 44px on phones, 40px (or 32px for `sm`) on larger screens. */
 export function IconButton({ label, icon, variant = "ghost", size = "md", className, ...rest }: IconButtonProps) {
   return (
-    <Button {...rest} variant={variant} aria-label={label} title={label} className={cn("px-0!", size === "sm" ? "size-9 sm:size-8" : "size-11 sm:size-10", className)}>
+    <Button {...rest} variant={variant} aria-label={label} title={label} className={cn("tap-square px-0!", size === "sm" ? "size-9 sm:size-8" : "size-11 sm:size-10", className)}>
       <UiIcon name={icon} className="size-[18px]" />
     </Button>
   );
