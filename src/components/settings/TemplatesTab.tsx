@@ -87,7 +87,10 @@ export default function TemplatesTab() {
       const saved = editing === "new" ? await createTemplate(token, input) : await updateTemplate(token, editing.id, input);
       if (thenSubmit) await submitTemplate(token, saved.id);
       setEditing(null);
-      setNotice({ text: thenSubmit ? "Sent to Meta for review." : "Draft saved.", tone: "ok" });
+      // A template already at Meta is re-reviewed by the backend on every save.
+      const atMeta = editing !== "new" && !editing.can_submit;
+      const text = thenSubmit ? "Sent to Meta for review." : atMeta ? "Saved and sent to Meta for a new review." : "Draft saved.";
+      setNotice({ text, tone: "ok" });
       await load();
     } catch (caught) {
       setFormError(errorText(caught, "The template could not be saved."));

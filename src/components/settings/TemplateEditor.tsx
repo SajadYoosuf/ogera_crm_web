@@ -177,18 +177,12 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
               </div>
               <div>
                 <label htmlFor="tpl-language" className={labelClass}>Language</label>
-                {isEdit ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EA] bg-[#F3F3F5] px-3 py-2 text-sm text-[#1A1C21]">
-                    <svg className="size-3.5 shrink-0 text-[#6B7080]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <span>{LANGUAGES.find((l) => l.code === f.language)?.label ?? f.language}</span>
-                    <span className="ml-auto text-xs text-[#6B7080]">{f.language}</span>
-                  </div>
-                ) : (
-                  <select id="tpl-language" className={inputClass} value={f.language} onChange={(e) => set("language", e.target.value)}>
-                    {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-                    {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
-                  </select>
-                )}
+                {/* Locked once the template is at Meta, but still a real labelled control. */}
+                <select id="tpl-language" className={inputClass} value={f.language} disabled={isEdit}
+                  onChange={(e) => set("language", e.target.value)}>
+                  {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                  {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
+                </select>
                 {isEdit && <p className={hintClass}>Language cannot be changed after a template is created.</p>}
               </div>
               <div className="sm:col-span-2">

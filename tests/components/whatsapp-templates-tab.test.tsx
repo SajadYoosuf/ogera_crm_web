@@ -84,10 +84,10 @@ describe("TemplatesTab list", () => {
   it("filters by status and by name", async () => {
     render(<TemplatesTab />);
     await screen.findByText("welcome_draft");
-    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
+    fireEvent.change(screen.getByLabelText("Filter by status"), { target: { value: "APPROVED" } });
     expect(screen.queryByText("welcome_draft")).toBeNull();
     expect(screen.getByText("order_update")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.change(screen.getByLabelText("Filter by status"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Search templates"), { target: { value: "PROMO" } });
     expect(screen.getByText("promo")).toBeTruthy();
     expect(screen.queryByText("order_update")).toBeNull();
