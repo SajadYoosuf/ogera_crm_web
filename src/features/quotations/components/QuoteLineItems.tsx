@@ -42,7 +42,7 @@ function calcTotals(items: QuotationItemCreate[]) {
 
 const CELL = "px-3 py-2 text-sm text-navy-900";
 const INPUT =
-  "w-full rounded-md border border-navy-200 bg-white px-2 py-1.5 text-sm text-navy-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500";
+  "h-11 w-full rounded-control border border-navy-200 bg-white px-2.5 text-base text-navy-900 shadow-xs outline-none hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 sm:h-9 sm:text-sm disabled:bg-navy-50 disabled:text-navy-500";
 
 // ── Product picker (dropdown that lists the catalogue, filters as you type) ──
 
@@ -100,10 +100,10 @@ export function QuoteLineItems(props: Props) {
       })),
     );
     return (
-      <div className="overflow-x-auto rounded-xl border border-navy-200">
+      <div className="overflow-x-auto rounded-card border border-navy-200/70 bg-white shadow-card">
         <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="bg-navy-50 text-xs font-medium text-navy-700">
+            <tr className="border-b border-navy-100 bg-navy-50/70 text-[13px] font-medium text-navy-500">
               <th className="px-3 py-2 text-left">Product</th>
               <th className="px-3 py-2 text-right">Qty</th>
               <th className="px-3 py-2 text-right">Unit price</th>
@@ -173,16 +173,16 @@ export function QuoteLineItems(props: Props) {
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-xl border border-navy-200">
+      <div className="overflow-x-auto rounded-card border border-navy-200/70 bg-white shadow-card">
         <table className="w-full table-fixed border-collapse">
           <thead>
-            <tr className="bg-navy-50 text-xs font-medium text-navy-700">
+            <tr className="border-b border-navy-100 bg-navy-50/70 text-[13px] font-medium text-navy-500">
               <th className="px-3 py-2 text-left">Product</th>
               <th className="w-20 px-3 py-2 text-right">Qty</th>
-              <th className="w-28 px-3 py-2 text-right">Unit price</th>
-              <th className="w-28 px-3 py-2 text-right">Discount</th>
-              <th className="w-28 px-3 py-2 text-right">Line total</th>
-              <th className="w-10 px-2 py-2" />
+              <th className="w-36 px-3 py-2 text-right">Unit price</th>
+              <th className="w-32 px-3 py-2 text-right">Discount</th>
+              <th className="w-32 px-3 py-2 text-right">Line total</th>
+              <th className="w-14 px-2 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-navy-100">
@@ -248,7 +248,7 @@ export function QuoteLineItems(props: Props) {
                   <td className="px-3 py-2 text-right text-sm font-medium text-navy-900">
                     {formatRupees(lineTotal.toFixed(2))}
                   </td>
-                  <td className="px-3 py-2 text-center">
+                  <td className="px-2 py-2 text-center">
                     <button
                       type="button"
                       onClick={() => remove(line._key)}

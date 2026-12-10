@@ -134,14 +134,14 @@ export default function PhoneField({ value, onChange, required = true, label = "
     <div ref={rootRef} className="relative flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-medium text-navy-700">{label}{required && <span className="text-danger-600"> *</span>}</label>
 
-      <div className={`flex min-h-11 items-center rounded-control border bg-white shadow-xs transition-colors focus-within:ring-2 ${border}`}>
+      <div className={`flex min-h-11 items-center sm:min-h-9 rounded-control border bg-white shadow-xs transition-colors focus-within:ring-2 ${border}`}>
         <button
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={`Country: ${countryName(country)} +${getCountryCallingCode(country)}`}
           onClick={() => setOpen((previous) => !previous)}
-          className="flex min-h-11 shrink-0 items-center gap-2 rounded-l-control border-r border-navy-200 bg-navy-50 pl-3 pr-2.5 text-sm font-bold text-navy-700 transition-colors hover:bg-navy-100"
+          className="flex min-h-11 shrink-0 items-center gap-2 self-stretch rounded-l-control sm:min-h-0 border-r border-navy-200 bg-navy-50 pl-3 pr-2.5 text-sm font-medium text-navy-700 transition-colors hover:bg-navy-100"
         >
           <span className="h-4 w-6 overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgba(15,23,42,0.12)] [&>svg]:h-full [&>svg]:w-full">{Flag && <Flag title={countryName(country)} />}</span>
           <span>+{getCountryCallingCode(country)}</span>
@@ -158,8 +158,8 @@ export default function PhoneField({ value, onChange, required = true, label = "
           onFocus={() => setOpen(false)}
           onBlur={() => setTouched(true)}
           aria-invalid={state === "error"}
-          placeholder="Enter phone number"
-          className="h-11 min-w-0 flex-1 bg-transparent px-3 text-sm font-medium tracking-wide text-navy-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-navy-400"
+          placeholder="98765 43210"
+          className="h-11 min-w-0 flex-1 text-base sm:h-9 bg-transparent px-3 sm:text-sm font-medium tracking-wide text-navy-900 outline-none placeholder:font-normal placeholder:tracking-normal placeholder:text-navy-400"
         />
 
         <span className={`mr-3 shrink-0 text-[11px] font-bold tabular-nums ${state === "valid" ? "text-brand-700" : state === "error" ? "text-danger-600" : "text-navy-400"}`}>

@@ -9,6 +9,7 @@
  * the backend stores it in `notes`.
  */
 
+import { Input } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { apiCall } from "@/lib/api/auth";
@@ -33,9 +34,6 @@ type Props = {
 
 const SECTION = "rounded-card border border-navy-200/70 bg-white shadow-card p-5";
 const SECTION_TITLE = "mb-4 text-sm font-medium text-navy-900";
-const LABEL = "flex flex-col gap-1 text-xs font-medium text-navy-700";
-const FIELD =
-  "min-h-11 w-full rounded-control border border-navy-200 bg-white px-3 text-sm text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500 sm:min-h-9";
 const TEXTAREA =
   "min-h-[88px] w-full resize-y rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50";
 const PRIMARY =
@@ -163,22 +161,8 @@ export function QuotationForm({ contactId, leadId, existing, onSaved, onCancel }
       <div className={SECTION}>
         <h3 className={SECTION_TITLE}>Quote details</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-navy-700">Date</span>
-            <div className={`${FIELD} flex items-center text-navy-500`} aria-label="Quote date (auto-set by server)">
-              {todayISO()}
-            </div>
-          </div>
-          <label className={LABEL}>
-            Valid until
-            <input
-              type="date"
-              className={FIELD}
-              value={validUntil}
-              min={todayISO()}
-              onChange={(e) => setValidUntil(e.target.value)}
-            />
-          </label>
+          <Input label="Date" readOnly value={new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} hint="Set to today when the quote is saved." />
+          <Input label="Valid until" type="date" value={validUntil} min={todayISO()} onChange={(e) => setValidUntil(e.target.value)} hint="Optional. The last day the prices hold." />
         </div>
       </div>
 

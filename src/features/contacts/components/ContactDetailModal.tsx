@@ -226,7 +226,7 @@ function ContactDetails({ contact }: { contact: Contact }) {
       <DetailRow label="District" value={contact.district} />
       <DetailRow label="Address" value={contact.address} />
       <DetailRow label="Source" value={contact.source} />
-      <DetailRow label="Stage" value={contact.stage ? contact.stage.replace(/_/g, " ") : null} />
+      <DetailRow label="Stage" value={contact.stage ? contact.stage.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : null} />
       <DetailRow label="Assigned to" value={contact.assignedTo} />
       <DetailRow label="Created by" value={contact.createdBy} />
       <DetailRow label="Added" value={formatDateTime(contact.createdAt)} />

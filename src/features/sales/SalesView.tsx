@@ -74,7 +74,7 @@ export default function SalesView() {
               type="search"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder="Sale no., customer name or phone"
+              placeholder="Sale no., name or phone"
               leading={<UiIcon name="search" className="size-4" />}
               wrapperClassName="w-full sm:w-72"
             />
@@ -125,7 +125,7 @@ export default function SalesView() {
               </ul>
 
               <TableWrap className="hidden md:block">
-                <Table>
+                <Table className="[&_td]:px-3 [&_th]:px-3">
                   <THead>
                     <tr>
                       <Th>Sale no.</Th>
@@ -138,8 +138,8 @@ export default function SalesView() {
                       <Th align="right">Balance</Th>
                       <Th>Payment</Th>
                       <Th>Order</Th>
-                      <Th>Source</Th>
-                      <Th>Created by</Th>
+                      <Th className="hidden min-[1680px]:table-cell">Source</Th>
+                      <Th className="hidden min-[1680px]:table-cell">Created by</Th>
                     </tr>
                   </THead>
                   <tbody>
@@ -184,19 +184,19 @@ function SortButton({ label, active, dir, onClick, align = "left" }: { label: st
 
 function SaleRow({ row, showBranch, onOpen }: { row: SaleListItem; showBranch: boolean; onOpen: () => void }) {
   return (
-    <Tr interactive onClick={onOpen} className="align-top">
+    <Tr interactive onClick={onOpen}>
       <Td className="whitespace-nowrap font-medium text-navy-900"><Link href={`/dashboard/sales/${row.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{row.sale_no}</Link></Td>
       <Td className="whitespace-nowrap">{formatDate(row.sold_at.slice(0, 10))}</Td>
       <Td><div className="font-medium text-navy-900">{row.customer.name ?? "No name"}</div><div className="text-xs text-navy-500">{row.customer.phone}</div></Td>
       {showBranch ? <Td className="whitespace-nowrap">{row.branch.name}</Td> : null}
-      <Td className="max-w-[220px]"><span className="line-clamp-2">{row.items_summary || "—"}</span></Td>
+      <Td className="min-w-[140px] max-w-[200px]"><span className="block truncate" title={row.items_summary || undefined}>{row.items_summary || "—"}</span></Td>
       <Td align="right" className="whitespace-nowrap font-medium text-navy-900">{formatRupees(row.total_amount)}</Td>
       <Td align="right" className="whitespace-nowrap">{formatRupees(row.paid_amount)}</Td>
       <Td align="right" className="whitespace-nowrap">{formatRupees(row.balance_due)}</Td>
       <Td><PaymentStatusBadge status={row.payment_status} /></Td>
       <Td><OrderStatusBadge status={row.order_status} /></Td>
-      <Td><SaleSourceBadge source={row.source} /></Td>
-      <Td className="whitespace-nowrap">{row.created_by.name ?? "—"}</Td>
+      <Td className="hidden min-[1680px]:table-cell"><SaleSourceBadge source={row.source} /></Td>
+      <Td className="hidden whitespace-nowrap min-[1680px]:table-cell">{row.created_by.name ?? "—"}</Td>
     </Tr>
   );
 }

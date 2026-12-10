@@ -48,6 +48,11 @@ export function QuotationList({ contactId, newHref }: Props) {
   const columns = contactId ? 6 : 7;
 
   return (
+    <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
+      {newHref && <Link href={newHref} className={buttonClass("primary")}>New quote</Link>}
+    </div>
     <Card padded={false} accent className="overflow-visible">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -56,7 +61,6 @@ export function QuotationList({ contactId, newHref }: Props) {
         </div>
         <div className="flex items-center gap-2">
           <IconButton label="Refresh" icon="refresh" variant="secondary" onClick={reload} />
-          {newHref && <Link href={newHref} className={buttonClass("primary")}>New quote</Link>}
         </div>
       </div>
 
@@ -87,7 +91,7 @@ export function QuotationList({ contactId, newHref }: Props) {
                   const detailHref = `/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`;
                   return (
                     <Tr key={q.id} interactive>
-                      <Td className="font-mono text-xs font-medium text-navy-900">{q.quote_no}</Td>
+                      <Td className="whitespace-nowrap font-medium tabular-nums text-navy-900">{q.quote_no}</Td>
                       {!contactId && <Td className="text-navy-900">{q.contact_name}</Td>}
                       <Td><QuoteStatusBadge status={q.status} /></Td>
                       <Td align="right" className="font-medium text-navy-900">{formatRupees(q.total_amount)}</Td>
@@ -124,5 +128,6 @@ export function QuotationList({ contactId, newHref }: Props) {
         </div>
       )}
     </Card>
+    </div>
   );
 }

@@ -63,7 +63,7 @@ export default function NewQuotationFromListPage() {
                 </button>
               }
             />
-            <div className="w-full rounded-card border border-navy-200/70 bg-white shadow-card p-5 sm:p-6">
+            <div className="w-full">
               {/* key resets the line items when the contact changes, so one contact's products are not kept for another. */}
               <QuotationForm
                 key={contact.id}

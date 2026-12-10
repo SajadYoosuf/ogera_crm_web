@@ -24,9 +24,9 @@ export default function ContactStagedProducts({ items, onAdd, onRemove }: Props)
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-semibold text-navy-700">Products · {items.length}</span>
+        <span className="text-[13px] font-medium text-navy-700">Products · {items.length}</span>
         <button type="button" onClick={() => setPicking(true)}
-          className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
+          className="inline-flex h-8 items-center rounded-control border border-navy-200 bg-white px-3 text-[13px] font-medium text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50">
           Add product
         </button>
       </div>
@@ -36,7 +36,7 @@ export default function ContactStagedProducts({ items, onAdd, onRemove }: Props)
           No products yet. The products you add here are attached when the contact is saved.
         </p>
       ) : (
-        <ul className="divide-y divide-[#F0F0F3] rounded-[8px] border border-navy-100">
+        <ul className="divide-y divide-navy-100 rounded-[8px] border border-navy-100">
           {items.map((item) => (
             <li key={item.product_id} className="flex items-start justify-between gap-3 px-3 py-2.5">
               <div className="min-w-0">

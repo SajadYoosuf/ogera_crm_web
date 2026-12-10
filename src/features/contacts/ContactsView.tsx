@@ -135,7 +135,7 @@ export default function ContactsView() {
         {/* Page actions live here, not in the top bar: the top bar is for search, alerts and the account on every page. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-navy-500">
-            {isLoading && !total ? "Loading contacts…" : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
+            {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
           </p>
           <div className="flex items-center gap-2">
             {(canImportContacts || canExportContacts || canAssignContacts) && (

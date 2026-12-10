@@ -13,12 +13,12 @@ export type TabItem = { value: string; label: ReactNode; count?: number; content
 export function Tabs({ items, value, onValueChange, defaultValue, className }: { items: TabItem[]; value?: string; onValueChange?: (value: string) => void; defaultValue?: string; className?: string }) {
   return (
     <TB.Root value={value} onValueChange={onValueChange} defaultValue={defaultValue ?? items[0]?.value} className={className}>
-      <TB.List className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-navy-200)]">
+      <TB.List className="flex gap-0.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shadow-[inset_0_-1px_0_var(--color-navy-200)]">
         {items.map((item) => (
           <TB.Trigger
             key={item.value}
             value={item.value}
-            className="relative flex min-h-11 shrink-0 items-center gap-2 px-3 text-sm font-medium text-navy-500 outline-none transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:content-[''] hover:text-navy-800 focus-visible:rounded-t-md focus-visible:ring-[3px] focus-visible:ring-brand-600/35 data-[state=active]:text-navy-900 data-[state=active]:after:bg-brand-gradient sm:min-h-10"
+            className="relative flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-sm font-medium text-navy-500 outline-none transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:content-[''] hover:text-navy-800 focus-visible:rounded-t-md focus-visible:ring-[3px] focus-visible:ring-brand-600/35 data-[state=active]:text-navy-900 data-[state=active]:after:bg-brand-gradient sm:min-h-10"
           >
             {item.label}
             {item.count !== undefined && <span className="rounded-full bg-navy-100 px-1.5 text-xs tabular-nums text-navy-600">{item.count}</span>}

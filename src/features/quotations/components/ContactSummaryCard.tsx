@@ -19,7 +19,7 @@ type Props = {
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-navy-500">{label}</dt>
+      <dt className="text-[13px] text-navy-500">{label}</dt>
       <dd className="mt-0.5 break-words text-sm text-navy-900">{value || "—"}</dd>
     </div>
   );
@@ -30,7 +30,7 @@ export function ContactSummaryCard({ name, phone, district, address, branchName,
     <section className="rounded-card border border-navy-200/70 bg-white shadow-card p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-navy-500">Quote for </p>
+          <p className="text-[13px] text-navy-500">Quote for </p>
           <h2 className="mt-0.5 truncate text-lg font-bold text-navy-900">{name}</h2>
           {typeLabel && <span className="mt-1 inline-block rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-brand-700">{typeLabel}</span>}
         </div>

@@ -102,10 +102,10 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
 
       {/* Header meta row */}
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-navy-200/70 bg-white shadow-card p-5">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
           <div className={DL}>
             <dt className={DT}>Quote #</dt>
-            <dd className={`${DD} font-mono`}>{quote.quote_no}</dd>
+            <dd className={`${DD} whitespace-nowrap tabular-nums`}>{quote.quote_no}</dd>
           </div>
           <div className={DL}>
             <dt className={DT}>Status</dt>

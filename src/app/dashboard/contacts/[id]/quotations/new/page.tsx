@@ -49,7 +49,7 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         <div className="space-y-5">
-          {loadError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{loadError}</p>}
+          {loadError && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{loadError}</p>}
 
           {!contact && !loadError && <SpinnerRow label="Loading contact…" />}
 
@@ -64,7 +64,7 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
             />
           )}
 
-          <div className="w-full rounded-xl border border-[#E5E7EA] bg-white p-5 sm:p-6">
+          <div className="w-full">
             <QuotationForm
               contactId={contactId}
               onSaved={handleSaved}

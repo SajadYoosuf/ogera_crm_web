@@ -25,8 +25,16 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
 
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <Spinner size="lg" />
+      <div className="flex flex-1 flex-col">
+        <header className={PAGE_TOP_BAR_SINGLE}>
+          <div className={PAGE_TOP_BAR_TITLE}>
+            <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Quotation</h1>
+          </div>
+          <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
+        </header>
+        <div className="flex flex-1 items-center justify-center py-16">
+          <Spinner size="lg" />
+        </div>
       </div>
     );
   }

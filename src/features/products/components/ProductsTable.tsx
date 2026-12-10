@@ -43,7 +43,7 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 function formatMoney(value: string | null): string {
   if (value === null || value === "") return "—";
   const n = Number(value);
-  return Number.isNaN(n) ? value : n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return Number.isNaN(n) ? value : `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
 function formatListValue(type: string, value: string | number | boolean | null): string {
@@ -193,8 +193,8 @@ export default function ProductsTable({ token, canManage }: { token: string; can
                     <Tr key={item.id}>
                       <Td className="font-medium text-navy-900">{item.name}</Td>
                       <Td className="text-navy-500">{item.sku || "—"}</Td>
-                      <Td align="right" className="text-navy-900">{formatMoney(item.price)}</Td>
-                      <Td align="right" className="text-navy-500">{formatMoney(item.offer_price)}</Td>
+                      <Td align="right" className="font-medium tabular-nums text-navy-900">{formatMoney(item.price)}</Td>
+                      <Td align="right" className="tabular-nums text-navy-500">{formatMoney(item.offer_price)}</Td>
                       {item.list_fields.map((f) => <Td key={f.field_name}>{formatListValue(f.field_type, f.value)}</Td>)}
                       <Td><StatusPill tone={item.is_active ? "success" : "neutral"}>{item.is_active ? "Active" : "Inactive"}</StatusPill></Td>
                       {canManage && (

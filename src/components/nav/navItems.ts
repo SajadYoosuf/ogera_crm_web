@@ -58,5 +58,7 @@ export function visibleNavItems(user: { role?: string } | null | undefined): Nav
 }
 
 export function isActivePath(pathname: string, href: string): boolean {
+  // A contact's quotations live under /dashboard/contacts/:id/quotations but belong to Quotations in the menu.
+  if (/^\/dashboard\/contacts\/[^/]+\/quotations/.test(pathname)) return href === "/dashboard/quotations";
   return href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 }

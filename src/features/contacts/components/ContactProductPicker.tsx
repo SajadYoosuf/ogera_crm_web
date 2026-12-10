@@ -97,12 +97,12 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
         className="flex max-h-[90dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
       >
         <div className="shrink-0 border-b border-navy-100 px-6 py-4">
-          <h2 id="contact-product-picker-title" className="text-[17px] font-bold text-navy-900">Add product</h2>
+          <h2 id="contact-product-picker-title" className="text-[17px] font-semibold text-navy-900">Add product</h2>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-navy-700">Search products</span>
+            <span className="mb-1.5 block text-xs font-medium text-navy-700">Search products</span>
             <input
               type="search" value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Name or SKU"
@@ -141,7 +141,7 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
 
           <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-navy-700">Quantity</span>
+              <span className="mb-1.5 block text-xs font-medium text-navy-700">Quantity</span>
               <input
                 type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
                 aria-invalid={parsedQuantity === null}
@@ -149,7 +149,7 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-navy-700">Notes <span className="font-normal text-navy-400">(optional)</span></span>
+              <span className="mb-1.5 block text-xs font-medium text-navy-700">Notes <span className="font-normal text-navy-400">(optional)</span></span>
               <input
                 type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
                 className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
@@ -165,7 +165,7 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
 
         <div className="flex shrink-0 justify-end gap-2 border-t border-navy-100 px-6 py-4">
           <button type="button" onClick={onCancel} disabled={saving}
-            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
+            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-medium text-navy-700 hover:bg-navy-100 disabled:opacity-50">
             Cancel
           </button>
           <button type="button" onClick={() => void save()} disabled={!canSave}
