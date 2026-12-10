@@ -37,13 +37,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Settings tab visibility", () => {
-  it("staff see Account only; managers add Integrations, WhatsApp and Follow-ups; admins see all eight", () => {
+  it("staff see Account only; managers add Integrations, WhatsApp languages and Follow-ups; admins see every tab", () => {
     const staff = { role: "sales_executive", permissions: { leads: "cru", company: "", team: "", integrations: "", lead_statuses: "" } };
     const manager = { role: "manager", permissions: { leads: "crud", company: "", team: "", integrations: "ru", lead_statuses: "" } };
     const admin = { role: "admin", permissions: { leads: "crud", company: "crud", team: "crud", integrations: "crud", lead_statuses: "crud" } };
     expect(visibleSettingsTabs(staff).map((t) => t.key)).toEqual(["general", "account"]);
-    expect(visibleSettingsTabs(manager).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_sources", "branches", "districts", "products_fields", "pipeline_stages", "followups"]);
-    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "integrations", "whatsapp", "templates", "lead_statuses", "lead_sources", "branches", "districts", "products_fields", "pipeline_stages", "followups", "roles"]);
+    expect(visibleSettingsTabs(manager).map((t) => t.key)).toEqual(["general", "account", "integrations", "templates", "lead_sources", "branches", "districts", "whatsapp_languages", "products_fields", "pipeline_stages", "followups"]);
+    expect(visibleSettingsTabs(admin).map((t) => t.key)).toEqual(["general", "account", "integrations", "templates", "lead_statuses", "lead_sources", "branches", "districts", "whatsapp_languages", "products_fields", "pipeline_stages", "followups", "roles"]);
   });
 });
 

@@ -15,6 +15,8 @@ export default defineConfig({
       "server-only": path.resolve(root, "tests/stubs/server-only.ts"),
       // `next/font/google` requires the Next.js compiler pipeline.
       "next/font/google": path.resolve(root, "tests/stubs/next-font-google.ts"),
+      // `next/font/local` (src/lib/auth-fonts.ts) needs the same treatment.
+      "next/font/local": path.resolve(root, "tests/stubs/next-font-local.ts"),
     },
   },
   test: {
