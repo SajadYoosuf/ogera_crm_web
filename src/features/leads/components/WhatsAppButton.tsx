@@ -5,12 +5,14 @@
  *
  * Shows a green button. On click, calls POST /leads/{id}/send-whatsapp.
  * Disables itself after a successful send (the lead already has a message).
+ * Errors (e.g. no welcome template configured) show in a centred ErrorPopup.
  */
 
 import { useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { sendLeadWhatsApp } from "@/features/leads/api/leads";
+import ErrorPopup from "@/components/ErrorPopup";
 
 type Props = {
   leadId: number;
@@ -40,7 +42,8 @@ export default function WhatsAppButton({ leadId, alreadySent, onSent }: Props) {
   }
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
+    <>
+      {error && <ErrorPopup message={error} onDismiss={() => setError("")} />}
       <button
         onClick={handle}
         disabled={sent || sending}
@@ -58,7 +61,6 @@ export default function WhatsAppButton({ leadId, alreadySent, onSent }: Props) {
         </svg>
         {sending ? "Sending…" : sent ? "Sent" : "WhatsApp"}
       </button>
-      {error && <span className="text-xs text-red-500">{error}</span>}
-    </div>
+    </>
   );
 }
