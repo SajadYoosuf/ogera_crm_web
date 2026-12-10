@@ -33,7 +33,9 @@ import {
   type ExpenseCategory,
   type ExpenseStatus,
 } from "@/features/expenses/api/expenses";
-import { dmSans, sora } from "@/lib/auth-fonts";
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { Button, Card, DateField, EmptyState, ErrorState, Modal, Pager, SegmentedControl, Select, Skeleton, StatusPill, Table, TableWrap, Td, Textarea, Th, THead, Tr, type StatusTone } from "@/components/ui";
 
 const PAGE_SIZE = 10;
 
@@ -45,11 +47,26 @@ const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
   other: "Other",
 };
 
-const STATUS_STYLE: Record<ExpenseStatus, string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-  approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  rejected: "border-rose-200 bg-rose-50 text-rose-700",
+const STATUS_TONE: Record<ExpenseStatus, StatusTone> = {
+  pending: "warning",
+  approved: "success",
+  rejected: "danger",
 };
+
+/** The claim's state, the rejection note and who reviewed it: shared by the table and the phone cards. */
+function ClaimStatus({ expense }: { expense: Expense }) {
+  return (
+    <>
+      <StatusPill tone={STATUS_TONE[expense.status]} className="capitalize">{expense.status}</StatusPill>
+      {expense.status === "rejected" && expense.rejection_reason && (
+        <p className="mt-1 max-w-[260px] truncate text-xs text-danger-600" title={expense.rejection_reason}>Note: {expense.rejection_reason}</p>
+      )}
+      {expense.status !== "pending" && expense.reviewed_by_name && (
+        <p className="mt-0.5 text-xs text-navy-500">by {expense.reviewed_by_name}</p>
+      )}
+    </>
+  );
+}
 
 const STATUS_TABS: { value: ExpenseStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -156,16 +173,6 @@ export default function ExpensesPage() {
       .catch(() => setEmployees([]));
   }, [token]);
 
-  // Escape closes the reject modal, unless a reject request is already running.
-  useEffect(() => {
-    if (!rejectTarget) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isRejecting) setRejectTarget(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [rejectTarget, isRejecting]);
-
   /** Approve saves the decision right away. The row is refreshed, and no notification is sent. */
   async function handleApprove(expense: Expense) {
     if (!token) {
@@ -223,249 +230,155 @@ export default function ExpensesPage() {
     setPage(1);
   }
 
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const to = Math.min(page * PAGE_SIZE, total);
   const hasFilters = statusFilter !== "all" || employeeId !== "" || dateFrom !== "" || dateTo !== "";
 
+  const actionsFor = (expense: Expense, full = false) => {
+    const isActing = actingId === expense.id;
+    if (expense.status !== "pending") return <span className="text-[13px] text-navy-500">Reviewed</span>;
+    return (
+      <div className={full ? "grid grid-cols-2 gap-2 sm:ml-auto sm:max-w-xs" : "flex justify-end gap-2"}>
+        <Button variant="primary" size={full ? "md" : "sm"} onClick={() => void handleApprove(expense)} disabled={isActing}>{isActing ? "Saving…" : "Approve"}</Button>
+        <Button variant="danger" size={full ? "md" : "sm"} onClick={() => openReject(expense)} disabled={isActing}>Reject</Button>
+      </div>
+    );
+  };
+
   return (
-    <div className={`${dmSans.variable} ${sora.variable} flex min-h-full flex-col font-[family-name:var(--font-dm-sans)] text-[#1A1C21]`}>
-      <header className="flex h-[72px] shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EA] bg-white px-7">
-        <h1 className="whitespace-nowrap font-[family-name:var(--font-sora)] text-xl font-bold tracking-[-0.01em] text-[#1A1C21]">Expense Claims</h1>
+    <div className="flex min-h-full flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Expense claims</h1>
+        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
+          <NavbarUserSection />
+        </div>
       </header>
 
-      <div className="flex flex-col gap-3.5 px-7 pb-6 pt-[22px]">
-        <p className="text-[13.5px] leading-normal text-[#6B7080]">
+      <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
+        <p className="text-sm text-navy-500">
           Fuel and other expenses submitted by field staff. Approve a claim, or reject it with a note the employee will receive.
         </p>
 
-        <section aria-label="Expense claims" className="flex flex-col overflow-hidden rounded-[18px] border border-[#E5E7EA] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          {/* Top filter: status tabs */}
-          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-2 border-b border-[#EFEFF2] p-4">
-            {STATUS_TABS.map((tab) => {
-              const active = statusFilter === tab.value;
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => { setStatusFilter(tab.value); setPage(1); }}
-                  className={`h-9 rounded-[8px] px-3.5 text-[13px] font-medium ${active ? "bg-[#0E4D3A] text-white" : "border border-[#DEE1E5] bg-white text-[#4B5060] hover:bg-[#F7F8F9]"}`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Employee and date filters */}
-          <div className="flex flex-wrap items-end gap-3 border-b border-[#EFEFF2] p-4">
-            <label className="flex min-w-[180px] flex-col gap-1 text-[12.5px] font-medium text-[#4B5060]">
-              Employee
-              <select
-                value={employeeId}
-                onChange={(event) => { setEmployeeId(event.target.value); setPage(1); }}
-                className="h-[38px] rounded-[8px] border border-[#DEE1E5] bg-[#F7F8F9] px-2.5 text-[13.5px] text-[#1A1C21] outline-none focus:border-[#0E4D3A]"
-              >
+        <Card padded={false} accent aria-label="Expense claims" className="flex min-w-0 flex-col">
+          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4">
+            <SegmentedControl
+              label="Filter by status"
+              value={statusFilter}
+              onValueChange={(value) => { setStatusFilter(value as ExpenseStatus | "all"); setPage(1); }}
+              options={STATUS_TABS}
+              className="sm:w-fit"
+            />
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
+              <Select label="Employee" value={employeeId} onChange={(event) => { setEmployeeId(event.target.value); setPage(1); }} wrapperClassName="col-span-2 sm:w-56">
                 <option value="">All employees</option>
-                {employees.map((employee) => (
-                  <option key={employee.id} value={employee.id}>{employee.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#4B5060]">
-              From
-              <input
-                type="date"
-                value={dateFrom}
-                max={dateTo || undefined}
-                onChange={(event) => { setDateFrom(event.target.value); setPage(1); }}
-                className="h-[38px] rounded-[8px] border border-[#DEE1E5] bg-[#F7F8F9] px-2.5 text-[13.5px] text-[#1A1C21] outline-none focus:border-[#0E4D3A]"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[12.5px] font-medium text-[#4B5060]">
-              To
-              <input
-                type="date"
-                value={dateTo}
-                min={dateFrom || undefined}
-                onChange={(event) => { setDateTo(event.target.value); setPage(1); }}
-                className="h-[38px] rounded-[8px] border border-[#DEE1E5] bg-[#F7F8F9] px-2.5 text-[13.5px] text-[#1A1C21] outline-none focus:border-[#0E4D3A]"
-              />
-            </label>
-            {hasFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="h-[38px] rounded-[8px] px-3 text-[13px] font-medium text-[#0E4D3A] hover:bg-[#F1F2F4]"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-
-          {actionError && <p role="alert" className="border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">{actionError}</p>}
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-[#F7F7F9] text-left text-[13px] text-[#4B5060]">
-                  <th scope="col" className="px-4 py-3 font-medium">Name</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Category</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Price</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Submitted</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Status</th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expenses.map((expense) => {
-                  const isPending = expense.status === "pending";
-                  const isActing = actingId === expense.id;
-                  return (
-                    <tr key={expense.id} className="border-t border-[#EFEFF2]">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-[#1A1C21]">{expense.employee_name ?? "Unknown employee"}</div>
-                        <div className="max-w-[240px] truncate text-xs text-[#8A8F9C]" title={expense.title}>{expense.title}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[#3A3E4A]">{CATEGORY_LABEL[expense.category] ?? expense.category}</td>
-                      <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums text-[#1A1C21]">{formatInr(expense.amount)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[#6B7080]">{formatDate(expense.created_at)}</td>
-                      <td className="px-3 py-3">
-                        <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLE[expense.status]}`}>
-                          {expense.status}
-                        </span>
-                        {expense.status === "rejected" && expense.rejection_reason && (
-                          <p className="mt-1 max-w-[260px] truncate text-xs text-rose-700" title={expense.rejection_reason}>
-                            Note: {expense.rejection_reason}
-                          </p>
-                        )}
-                        {!isPending && expense.reviewed_by_name && (
-                          <p className="mt-0.5 text-xs text-[#8A8F9C]">by {expense.reviewed_by_name}</p>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        {isPending ? (
-                          <div className="flex justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleApprove(expense)}
-                              disabled={isActing}
-                              className="h-9 rounded-[8px] bg-[#0E4D3A] px-3.5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                            >
-                              {isActing ? "Saving…" : "Approve"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openReject(expense)}
-                              disabled={isActing}
-                              className="h-9 rounded-[8px] border border-rose-200 bg-white px-3.5 text-[13px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-                            >
-                              Reject
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[13px] text-[#8A8F9C]">Reviewed</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
-            {isLoading && expenses.length === 0 && (
-              <p className="px-4 py-10 text-center text-sm text-[#6B7080]">Loading expense claims…</p>
-            )}
-            {!isLoading && expenses.length === 0 && (
-              <p className="px-4 py-10 text-center text-sm text-[#6B7080]">
-                {loadError || (hasFilters ? "No expense claims match these filters." : "No expense claims yet.")}
-              </p>
-            )}
-            {loadError && expenses.length > 0 && <p role="alert" className="px-4 py-3 text-center text-sm text-rose-700">{loadError}</p>}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFF2] px-4 py-3.5">
-            <p className="text-sm text-[#3A3E4A]">Showing {from} to {to} of {total} claims</p>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-[13px] font-medium text-[#3A3E4A] hover:bg-[#F7F8F9] disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="px-2 text-[13px] text-[#4B5060]">Page {page} of {pages}</span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                disabled={page >= pages}
-                className="h-9 rounded-[8px] bg-[#0E4D3A] px-3.5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-40"
-              >
-                Next
-              </button>
+                {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
+              </Select>
+              <DateField label="From" placeholder="Any day" value={dateFrom} max={dateTo || undefined} onChange={(next) => { setDateFrom(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-44" />
+              <DateField label="To" placeholder="Any day" value={dateTo} min={dateFrom || undefined} onChange={(next) => { setDateTo(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-44" />
+              {hasFilters && <Button variant="ghost" onClick={clearFilters} className="col-span-2 sm:col-span-1">Clear filters</Button>}
             </div>
           </div>
-        </section>
+
+          {actionError && <p role="alert" className="border-b border-danger-200 bg-danger-50 px-4 py-2.5 text-sm text-danger-700">{actionError}</p>}
+
+          {loadError && expenses.length === 0 && !isLoading ? (
+            <div className="p-4"><ErrorState title="Couldn't load expense claims" description={loadError} onRetry={() => setReloadKey((key) => key + 1)} /></div>
+          ) : !isLoading && expenses.length === 0 ? (
+            <EmptyState
+              title={hasFilters ? "No expense claims match these filters." : "No expense claims yet."}
+              description={hasFilters ? "Try another status, employee or date range." : "Claims appear here when field staff submit them from the app."}
+              action={hasFilters ? <Button onClick={clearFilters}>Clear filters</Button> : undefined}
+            />
+          ) : (
+            <>
+              {/* Phones and tablets: one card per claim with full-width Approve and Reject */}
+              <ul className="divide-y divide-navy-100 xl:hidden" aria-busy={isLoading}>
+                {isLoading && expenses.length === 0
+                  ? Array.from({ length: 3 }, (_, i) => <li key={i} className="space-y-2.5 px-4 py-4"><Skeleton className="h-4 w-36" /><Skeleton className="h-3.5 w-48" /><Skeleton className="h-10 w-full" /></li>)
+                  : expenses.map((expense) => (
+                    <li key={expense.id} className="space-y-3 px-4 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-medium text-navy-900">{expense.employee_name ?? "Unknown employee"}</p>
+                          <p className="truncate text-[13px] text-navy-500" title={expense.title}>{expense.title}</p>
+                        </div>
+                        <p className="shrink-0 text-[15px] font-semibold tabular-nums text-navy-900">{formatInr(expense.amount)}</p>
+                      </div>
+                      <p className="text-[13px] text-navy-600">{CATEGORY_LABEL[expense.category] ?? expense.category} · {formatDate(expense.created_at)}</p>
+                      <div><ClaimStatus expense={expense} /></div>
+                      {expense.status === "pending" && actionsFor(expense, true)}
+                    </li>
+                  ))}
+              </ul>
+
+              {/* 1280px and up: the table. It needs ~920px of content width, which tablets (and 1024px screens with the sidebar) lack. */}
+              <TableWrap className="hidden xl:block">
+                <Table className="min-w-[760px]" aria-busy={isLoading}>
+                  <THead>
+                    <tr>
+                      <Th>Name</Th>
+                      <Th>Category</Th>
+                      <Th align="right">Amount</Th>
+                      <Th>Submitted</Th>
+                      <Th>Status</Th>
+                      <Th align="right">Action</Th>
+                    </tr>
+                  </THead>
+                  <tbody>
+                    {isLoading && expenses.length === 0
+                      ? Array.from({ length: 4 }, (_, i) => <Tr key={i}><Td colSpan={6}><Skeleton className="h-8" /></Td></Tr>)
+                      : expenses.map((expense) => (
+                        <Tr key={expense.id} className="align-top">
+                          <Td>
+                            <div className="font-medium text-navy-900">{expense.employee_name ?? "Unknown employee"}</div>
+                            <div className="max-w-[240px] truncate text-xs text-navy-500" title={expense.title}>{expense.title}</div>
+                          </Td>
+                          <Td className="whitespace-nowrap">{CATEGORY_LABEL[expense.category] ?? expense.category}</Td>
+                          <Td align="right" className="whitespace-nowrap font-medium tabular-nums text-navy-900">{formatInr(expense.amount)}</Td>
+                          <Td className="whitespace-nowrap text-navy-500">{formatDate(expense.created_at)}</Td>
+                          <Td><ClaimStatus expense={expense} /></Td>
+                          <Td align="right" className="whitespace-nowrap">{actionsFor(expense)}</Td>
+                        </Tr>
+                      ))}
+                  </tbody>
+                </Table>
+              </TableWrap>
+              {loadError && expenses.length > 0 && <p role="alert" className="px-4 py-3 text-center text-sm text-danger-700">{loadError}</p>}
+            </>
+          )}
+
+          {total > 0 && <Pager page={page} pageSize={PAGE_SIZE} total={total} noun="claims" onPage={setPage} label="Expense claims pagination" />}
+        </Card>
       </div>
 
-      {/* Reject modal: the note is required and is sent to the employee. */}
-      {rejectTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => { if (!isRejecting) setRejectTarget(null); }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reject-title"
-            className="w-full max-w-md rounded-[18px] bg-white p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="reject-title" className="font-[family-name:var(--font-sora)] text-lg font-bold text-[#1A1C21]">Reject claim</h2>
-            <p className="mt-1 text-sm text-[#6B7080]">
-              {rejectTarget.title} · {formatInr(rejectTarget.amount)} · {rejectTarget.employee_name ?? "Employee"}
-            </p>
-
-            <label htmlFor="reject-note" className="mt-4 block text-[13px] font-medium text-[#4B5060]">
-              Rejection note <span className="text-rose-600">*</span>
-            </label>
-            <textarea
-              id="reject-note"
-              value={rejectNote}
-              onChange={(event) => setRejectNote(event.target.value)}
-              maxLength={500}
-              rows={4}
-              autoFocus
-              placeholder="For example: bill photo is unreadable, or the claim is over the daily limit."
-              className="mt-1.5 w-full rounded-[8px] border border-[#DEE1E5] bg-[#F7F8F9] p-2.5 text-sm text-[#1A1C21] outline-none focus:border-[#0E4D3A]"
-            />
-            <p className="mt-1 text-right text-xs text-[#8A8F9C]">{rejectNote.length}/500</p>
-
-            {rejectError && <p role="alert" className="mt-2 text-sm text-rose-700">{rejectError}</p>}
-
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setRejectTarget(null)}
-                disabled={isRejecting}
-                className="h-10 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-medium text-[#3A3E4A] hover:bg-[#F7F8F9] disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmReject()}
-                disabled={isRejecting}
-                className="h-10 rounded-[8px] bg-rose-600 px-4 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-              >
-                {isRejecting ? "Rejecting…" : "Reject claim"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Reject: the note is required and is sent to the employee. */}
+      <Modal
+        open={!!rejectTarget}
+        onClose={() => setRejectTarget(null)}
+        busy={isRejecting}
+        size="sm"
+        title="Reject claim"
+        description={rejectTarget ? `${rejectTarget.title} · ${formatInr(rejectTarget.amount)} · ${rejectTarget.employee_name ?? "Employee"}` : undefined}
+        footer={<>
+          <Button onClick={() => setRejectTarget(null)} disabled={isRejecting}>Cancel</Button>
+          <Button variant="destructive" onClick={() => void handleConfirmReject()} disabled={isRejecting}>{isRejecting ? "Rejecting…" : "Reject claim"}</Button>
+        </>}
+      >
+        <Textarea
+          id="reject-note"
+          label="Rejection note"
+          required
+          data-autofocus
+          value={rejectNote}
+          onChange={(event) => setRejectNote(event.target.value)}
+          maxLength={500}
+          rows={4}
+          placeholder="For example: bill photo is unreadable, or the claim is over the daily limit."
+          hint={`${rejectNote.length}/500. The employee receives this note.`}
+          aria-invalid={rejectError ? true : undefined}
+        />
+        {rejectError && <p role="alert" className="mt-3 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-700">{rejectError}</p>}
+      </Modal>
     </div>
   );
 }

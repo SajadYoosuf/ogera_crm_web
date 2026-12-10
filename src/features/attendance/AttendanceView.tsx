@@ -7,16 +7,18 @@ import { listAttendance, type AttendanceRow, type AttendanceStatus } from "@/lib
 import { ApiError } from "@/lib/api/auth";
 import { parseApiDate } from "@/lib/date-time";
 import { isHeadRole } from "@/lib/shared/roles";
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { Card, DateField, EmptyState, ErrorState, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, type StatusTone } from "@/components/ui";
 
-const SORA = { fontFamily: "'Sora', 'DM Sans', sans-serif" };
 const FULL_FIELD_DAY_MINUTES = 9 * 60;
 
 const todayIst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
-const STATUS: Record<AttendanceStatus, { label: string; pill: string; dot: string }> = {
-  active: { label: "On field", pill: "bg-[#EAF8EF] text-[#17703F]", dot: "bg-[#2DB565]" },
-  checked_out: { label: "Checked out", pill: "bg-[#F0F0F3] text-[#4B5060]", dot: "bg-[#9AA0AC]" },
-  absent: { label: "Absent", pill: "bg-[#FDECEC] text-[#B42323]", dot: "bg-[#B42323]" },
+const STATUS: Record<AttendanceStatus, { label: string; tone: StatusTone }> = {
+  active: { label: "On field", tone: "success" },
+  checked_out: { label: "Checked out", tone: "neutral" },
+  absent: { label: "Absent", tone: "danger" },
 };
 
 const formatTime = (value: string | null) => {
@@ -33,27 +35,38 @@ const formatDuration = (minutes: number | null) => {
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
 
-function StatusPill({ status }: { status: AttendanceStatus }) {
+function AttendancePill({ status }: { status: AttendanceStatus }) {
   const style = STATUS[status];
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${style.pill}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
-      {style.label}
-    </span>
-  );
+  return <StatusPill tone={style.tone}>{style.label}</StatusPill>;
 }
 
-function FieldTime({ minutes }: { minutes: number | null }) {
+/**
+ * Minutes on the field. The server only sends a duration after check-out, so for someone still out
+ * it is the time since check-in, marked "so far".
+ */
+function fieldMinutes(row: { status: AttendanceStatus; checkin_at: string | null; duration_minutes: number | null }, now: number) {
+  if (row.duration_minutes !== null || row.status !== "active") return { minutes: row.duration_minutes, running: false };
+  const since = parseApiDate(row.checkin_at)?.getTime();
+  if (since === undefined || since > now) return { minutes: null, running: false };
+  return { minutes: Math.floor((now - since) / 60000), running: true };
+}
+
+/** Time on field as text plus a bar against a full 9-hour day. The text carries the meaning; the bar is decoration. */
+function FieldTime({ minutes, running = false, compact = false }: { minutes: number | null; running?: boolean; compact?: boolean }) {
   const width = minutes === null ? 0 : Math.min(100, (minutes / FULL_FIELD_DAY_MINUTES) * 100);
   return (
     <div className="flex items-center gap-3">
-      <span className="w-28 shrink-0 font-semibold tabular-nums text-[#1A1C21]">{formatDuration(minutes)}</span>
-      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-[#EFEFF2]" aria-hidden="true">
-        <span className="block h-full rounded-full bg-[#0E7A4F]" style={{ width: `${width}%` }} />
+      <span className={`${compact ? "" : "w-32"} shrink-0 font-medium tabular-nums text-navy-900`}>
+        {formatDuration(minutes)}{running && <span className="font-normal text-navy-500"> so far</span>}
+      </span>
+      <span className={`h-1.5 ${compact ? "flex-1" : "w-24"} overflow-hidden rounded-full bg-navy-100`} aria-hidden="true">
+        <span className="block h-full rounded-full bg-brand-gradient" style={{ width: `${width}%` }} />
       </span>
     </div>
   );
 }
+
+const CHEVRON = <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>;
 
 export default function AttendanceView() {
   const { token, user, isLoading } = useAuth();
@@ -63,6 +76,14 @@ export default function AttendanceView() {
   const [rows, setRows] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Bumped by "Try again" to run the load once more for the same date. */
+  const [attempt, setAttempt] = useState(0);
+  // Ticks once a minute so "so far" times keep counting while the page is open.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!isLoading && user && !allowed) router.replace("/dashboard");
@@ -78,127 +99,143 @@ export default function AttendanceView() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token, date, allowed]);
+  }, [token, date, allowed, attempt]);
 
   const summary = useMemo(() => {
     const count = (status: AttendanceStatus) => rows.filter((row) => row.status === status).length;
     return [
-      { label: "Sales executives", value: rows.length },
-      { label: "On field now", value: count("active") },
-      { label: "Checked out", value: count("checked_out") },
-      { label: "Absent", value: count("absent") },
+      { label: "Sales executives", value: rows.length, dot: "bg-navy-400" },
+      { label: "On field now", value: count("active"), dot: "bg-success-600" },
+      { label: "Checked out", value: count("checked_out"), dot: "bg-navy-300" },
+      { label: "Absent", value: count("absent"), dot: "bg-danger-600" },
     ];
   }, [rows]);
 
   if (isLoading || !user || !allowed) return null;
 
   const openRoute = (row: AttendanceRow) => router.push(`/dashboard/field-map?userId=${row.employee_id}&date=${date}`);
+  const retry = () => { setLoading(true); setAttempt((n) => n + 1); };
+  const isToday = date === todayIst();
 
   return (
-    <main className="flex min-h-full flex-col gap-5 bg-[#F3F6F4] px-4 pb-6 pt-5 text-[#1A1C21] sm:px-6 lg:px-7">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold leading-8 tracking-[-0.01em] text-[#0E4D3A]" style={SORA}>Attendance</h1>
-          <p className="mt-0.5 text-[13px] text-[#6B7080]">Who checked in, when they were on the field, and where they were.</p>
+    <div className="flex min-h-full flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Attendance</h1>
         </div>
-        <label className="flex items-center gap-2 text-[12.5px] font-semibold text-[#4B5060]">
-          Date
-          <input
-            type="date"
-            value={date}
-            max={todayIst()}
-            onChange={(event) => { setDate(event.target.value); setLoading(true); }}
-            className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-2.5 text-[13.5px] font-medium text-[#1A1C21] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E7A4F]"
-          />
-        </label>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
+          <NavbarUserSection />
+        </div>
       </header>
 
-      {error && <div role="alert" className="rounded-[10px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
+      <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <p className="text-sm text-navy-500">Who checked in, how long they were on the field, and where they went.</p>
+          <DateField
+            aria-label="Attendance date"
+            value={date}
+            max={todayIst()}
+            required
+            withWeekday
+            onChange={(next) => { if (next) { setDate(next); setLoading(true); } }}
+            wrapperClassName="w-full sm:w-52"
+          />
+        </div>
 
-      <section aria-label="Attendance summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[#E5E7EA] bg-[#EFEFF2] lg:grid-cols-4">
-        {summary.map((item) => (
-          <div key={item.label} className="bg-white px-5 py-4">
-            <p className="text-[12.5px] font-medium text-[#6B7080]">{item.label}</p>
-            <p className="mt-1 text-[26px] font-bold leading-8 tabular-nums text-[#0E4D3A]" style={SORA}>{loading ? "—" : item.value}</p>
+        <section aria-label="Attendance summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {summary.map((item) => (
+            <Card key={item.label} className="sm:p-4">
+              <p className="flex items-center gap-2 text-[13px] text-navy-500"><span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} />{item.label}</p>
+              {loading
+                ? <Skeleton className="mt-2 h-7 w-10" />
+                : <p className="mt-1 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums text-navy-900">{item.value}</p>}
+            </Card>
+          ))}
+        </section>
+
+        <Card padded={false} accent aria-label="Sales executives" className="flex min-w-0 flex-col">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-navy-100 px-4 py-3.5 sm:px-5">
+            <h2 className="text-[15px] font-semibold text-navy-900">Sales executives{isToday ? " today" : ""}</h2>
+            <p className="text-[13px] text-navy-500">Select someone to see that day&apos;s route on the map.</p>
           </div>
-        ))}
-      </section>
 
-      <section className="overflow-hidden rounded-[14px] border border-[#E5E7EA] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFF2] px-5 py-3.5">
-          <h2 className="text-[17px] font-bold text-[#0E4D3A]" style={SORA}>Sales executives</h2>
-          <p className="text-[12.5px] text-[#8A8F9C]">Select a row to see that day&apos;s route on the map</p>
-        </div>
+          {error ? (
+            <div className="p-4"><ErrorState title="Unable to load attendance" description={error} onRetry={retry} /></div>
+          ) : !loading && rows.length === 0 ? (
+            <EmptyState title="No sales executives on this list" description="Sales executives appear here once they are added to the team." />
+          ) : (
+            <>
+              {/* Phones: one card per person, the whole card opens the route */}
+              <ul className="divide-y divide-navy-100 xl:hidden" aria-busy={loading}>
+                {loading
+                  ? Array.from({ length: 4 }, (_, i) => <li key={i} className="space-y-2.5 px-4 py-4"><Skeleton className="h-4 w-36" /><Skeleton className="h-3.5 w-full" /></li>)
+                  : rows.map((row) => (
+                    <li key={row.employee_id}>
+                      <button type="button" onClick={() => openRoute(row)} aria-label={`${row.name}, ${STATUS[row.status].label}. Open route`}
+                        className="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors active:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand-600/35">
+                        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100">{initials(row.name)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate text-[15px] font-medium text-navy-900">{row.name}</span>
+                            <AttendancePill status={row.status} />
+                          </span>
+                          <span className="mt-1 block text-[13px] tabular-nums text-navy-500">In {formatTime(row.checkin_at)} · Out {formatTime(row.checkout_at)}</span>
+                          <span className="mt-2 block text-[13px]"><FieldTime {...fieldMinutes(row, now)} compact /></span>
+                        </span>
+                        <span className="mt-2.5 text-navy-400">{CHEVRON}</span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-[13.5px]">
-            <thead className="bg-[#F7F9F8] text-[12px] font-semibold text-[#8A8F9C]">
-              <tr>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Name</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Checked in</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Checked out</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Time on field</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Status</th>
-                <th scope="col" className="w-10 px-3 py-2.5"><span className="sr-only">Open route</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && Array.from({ length: 4 }, (_, index) => (
-                <tr key={`skeleton-${index}`} className="border-t border-[#EFEFF2]">
-                  <td colSpan={6} className="px-5 py-3.5">
-                    <div className="h-8 rounded-[8px] bg-[#F3F6F4] motion-safe:animate-pulse" />
-                  </td>
-                </tr>
-              ))}
-
-              {!loading && rows.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-14">
-                    <div className="flex flex-col items-center text-center">
-                      <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-[#F0F0F3] text-[#9AA0AC]" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="8" r="4" />
-                          <path d="M4 21a8 8 0 0 1 16 0" />
-                        </svg>
-                      </span>
-                      <p className="mt-4 text-[14px] font-semibold text-[#3A3E4A]">No sales executives on this list</p>
-                      <p className="mt-1 max-w-[280px] text-[12.5px] text-[#8A8F9C]">Sales executives appear here once they are added to the team.</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-
-              {!loading && rows.map((row) => (
-                <tr
-                  key={row.employee_id}
-                  tabIndex={0}
-                  onClick={() => openRoute(row)}
-                  onKeyDown={(event) => { if (event.key === "Enter") openRoute(row); }}
-                  className="group cursor-pointer border-t border-[#EFEFF2] text-[#3A3E4A] transition-colors hover:bg-[#F7FBF8] focus-visible:bg-[#F7FBF8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0E7A4F]"
-                >
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E4F1EA] text-[12px] font-bold text-[#0E4D3A]" aria-hidden="true">
-                        {initials(row.name)}
-                      </span>
-                      <span className="font-semibold text-[#1A1C21]">{row.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 tabular-nums">{formatTime(row.checkin_at)}</td>
-                  <td className="px-5 py-3 tabular-nums">{formatTime(row.checkout_at)}</td>
-                  <td className="px-5 py-3"><FieldTime minutes={row.duration_minutes} /></td>
-                  <td className="px-5 py-3"><StatusPill status={row.status} /></td>
-                  <td className="px-3 py-3 text-[#9AA0AC] group-hover:text-[#0E7A4F]">
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+              {/* Tablet and up: the table */}
+              <TableWrap className="hidden xl:block">
+                <Table aria-busy={loading}>
+                  <THead>
+                    <tr>
+                      <Th>Name</Th>
+                      <Th>Checked in</Th>
+                      <Th>Checked out</Th>
+                      <Th>Time on field</Th>
+                      <Th>Status</Th>
+                      <Th className="w-10"><span className="sr-only">Open route</span></Th>
+                    </tr>
+                  </THead>
+                  <tbody>
+                    {loading
+                      ? Array.from({ length: 4 }, (_, index) => (
+                        <Tr key={`skeleton-${index}`}><Td colSpan={6}><Skeleton className="h-8" /></Td></Tr>
+                      ))
+                      : rows.map((row) => (
+                        <Tr
+                          key={row.employee_id}
+                          interactive
+                          tabIndex={0}
+                          aria-label={`${row.name}. Open route`}
+                          onClick={() => openRoute(row)}
+                          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openRoute(row); } }}
+                          className="group focus-visible:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand-600/35"
+                        >
+                          <Td>
+                            <div className="flex items-center gap-3">
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 ring-1 ring-brand-100" aria-hidden="true">{initials(row.name)}</span>
+                              <span className="whitespace-nowrap font-medium text-navy-900">{row.name}</span>
+                            </div>
+                          </Td>
+                          <Td className="tabular-nums">{formatTime(row.checkin_at)}</Td>
+                          <Td className="tabular-nums">{formatTime(row.checkout_at)}</Td>
+                          <Td><FieldTime {...fieldMinutes(row, now)} /></Td>
+                          <Td><AttendancePill status={row.status} /></Td>
+                          <Td className="text-navy-400 transition-colors group-hover:text-brand-700">{CHEVRON}</Td>
+                        </Tr>
+                      ))}
+                  </tbody>
+                </Table>
+              </TableWrap>
+            </>
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }

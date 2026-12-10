@@ -20,7 +20,7 @@ const DEFAULT_FILTERS: TicketFilters = {
   date_to: "",
 };
 
-const PAGE_SIZE = 25;
+export const PAGE_SIZE = 25;
 
 export function useTicketsList() {
   const { token } = useAuth();

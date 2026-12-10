@@ -41,7 +41,7 @@ export default function TicketStatsWidget() {
         </Link>
       </div>
 
-      {loading ? (
+      {loading && !stats ? (
         <div className="flex gap-2.5">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-[76px] flex-1 animate-pulse rounded-control bg-navy-100" />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button, Checkbox, ErrorState, Modal, Select, Spinner, StatusPill, Textarea } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
 import type { Employee } from "@/lib/api/auth";
@@ -25,7 +26,7 @@ interface Props {
 
 const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
   { value: "open", label: "Open" },
-  { value: "in_progress", label: "In Progress" },
+  { value: "in_progress", label: "In progress" },
   { value: "pending", label: "Pending" },
   { value: "resolved", label: "Resolved" },
   { value: "closed", label: "Closed" },
@@ -63,25 +64,21 @@ function timeAgo(iso: string) {
 
 function CommentBubble({ comment }: { comment: TicketComment }) {
   return (
-    <div className={`flex gap-3 ${comment.is_internal ? "opacity-80" : ""}`}>
-      {/* Avatar */}
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E7F5EE] text-[11px] font-bold uppercase text-[#0E4D3A]">
+    <li className="flex gap-3">
+      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold uppercase text-brand-700 ring-1 ring-brand-100">
         {(comment.author_name ?? "?").slice(0, 2)}
-      </div>
-
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold text-[#1A1C21]">{comment.author_name ?? "Unknown"}</span>
-          {comment.is_internal && (
-            <span className="rounded-full bg-amber-100 px-2 py-[1px] text-[10px] font-semibold uppercase tracking-wide text-amber-700">Internal</span>
-          )}
-          <span className="text-[11px] text-[#8A8F9C]" title={formatTs(comment.created_at)}>{timeAgo(comment.created_at)}</span>
+          <span className="text-[13px] font-medium text-navy-900">{comment.author_name ?? "Unknown"}</span>
+          {comment.is_internal && <StatusPill tone="warning" dot={false} size="sm">Internal</StatusPill>}
+          <time dateTime={comment.created_at} className="text-xs text-navy-500" title={formatTs(comment.created_at)}>{timeAgo(comment.created_at)}</time>
         </div>
-        <div className={`rounded-xl px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#3A3E4A] ${comment.is_internal ? "bg-amber-50 ring-1 ring-amber-200" : "bg-[#F4FBF7] ring-1 ring-[#D1EDDF]"}`}>
+        <p className={`whitespace-pre-wrap break-words rounded-control px-3.5 py-2.5 text-sm leading-relaxed text-navy-700 ring-1 ring-inset ${comment.is_internal ? "bg-warning-50 ring-warning-200" : "bg-navy-50 ring-navy-100"}`}>
           {comment.body}
-        </div>
+        </p>
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -103,7 +100,6 @@ export default function TicketDetailModal({ ticketId, employees, onClose, onChan
   const [updatingAssignee, setUpdatingAssignee] = useState(false);
   const [inlineError, setInlineError] = useState("");
 
-  const backdropRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -180,224 +176,114 @@ export default function TicketDetailModal({ ticketId, employees, onClose, onChan
     }
   }
 
-  if (!ticketId) return null;
+  const closed = ticket?.status === "closed";
 
   return (
-    <div
-      ref={backdropRef}
-      className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4"
-      onClick={(e) => { if (e.target === backdropRef.current) onClose(); }}
+    <Modal
+      open={ticketId != null}
+      onClose={onClose}
+      size="lg"
+      title={ticket ? ticket.subject : loading ? "Loading ticket…" : "Ticket"}
+      description={ticket ? (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs">{ticket.ticket_number}</span>
+          {ticket.sla_breach && <span className="flex items-center gap-1.5 text-xs font-medium text-danger-600"><SlaBreachDot />SLA breached</span>}
+        </span>
+      ) : undefined}
+      footer={ticket && !loading && !closed ? (
+        <form onSubmit={(e) => void handleAddComment(e)} className="flex w-full flex-col gap-3">
+          <Textarea
+            ref={textareaRef}
+            aria-label="Reply or note"
+            rows={2}
+            value={commentBody}
+            onChange={(e) => setCommentBody(e.target.value)}
+            onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") void handleAddComment(e as unknown as React.FormEvent); }}
+            placeholder="Add a note or reply (Ctrl+Enter to post)"
+            className="min-h-[72px] resize-none"
+            error={commentError || undefined}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Checkbox label="Internal note" description="Not visible to the customer" checked={isInternal} onCheckedChange={setIsInternal} />
+            <Button variant="primary" type="submit" loading={submittingComment} disabled={!commentBody.trim()} className="ml-auto">Post</Button>
+          </div>
+        </form>
+      ) : undefined}
     >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ticket-detail-title"
-        className="flex max-h-[88vh] w-full max-w-[640px] flex-col rounded-2xl bg-white shadow-2xl"
-        style={{ animation: "ticketModalIn 0.18s ease-out" }}
-      >
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFF2] px-5 py-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {ticket && (
-              <>
-                <span className="text-xs font-semibold tracking-wide text-[#8A8F9C]">{ticket.ticket_number}</span>
-                {ticket.sla_breach && <SlaBreachDot />}
-              </>
-            )}
+      {loading && (
+        <div className="flex items-center justify-center py-16 text-brand-700"><Spinner className="size-7" /><span className="sr-only">Loading ticket</span></div>
+      )}
+
+      {fetchError && !loading && (
+        <ErrorState title="Could not load ticket" description={fetchError} />
+      )}
+
+      {ticket && !loading && (
+        <div className="flex flex-col gap-5">
+          {ticket.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-navy-600">{ticket.description}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <TicketStatusPill status={ticket.status} />
+            <TicketPriorityPill priority={ticket.priority} />
+            {ticket.category && <StatusPill dot={false}>{ticket.category}</StatusPill>}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#6B7080] hover:bg-[#F3F4F6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
-            aria-label="Close"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </div>
 
-        {/* Loading */}
-        {loading && (
-          <div className="flex flex-1 items-center justify-center">
-            <svg className="h-8 w-8 animate-spin text-[#0E4D3A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-label="Loading"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" /></svg>
-          </div>
-        )}
-
-        {/* Error */}
-        {fetchError && !loading && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-            <span className="text-[15px] font-semibold text-[#1A1C21]">Could not load ticket</span>
-            <p className="text-sm text-[#6B7080]">{fetchError}</p>
-          </div>
-        )}
-
-        {/* Content */}
-        {ticket && !loading && (
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <div className="flex-1 overflow-y-auto">
-              {/* Subject + meta */}
-              <div className="border-b border-[#EFEFF2] px-5 py-4">
-                <h2 id="ticket-detail-title" className="text-[17px] font-bold leading-snug text-[#1A1C21]">{ticket.subject}</h2>
-                {ticket.description && (
-                  <p className="mt-2 text-[13.5px] leading-relaxed text-[#4B5060]">{ticket.description}</p>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <TicketStatusPill status={ticket.status} />
-                  <TicketPriorityPill priority={ticket.priority} />
-                  {ticket.category && (
-                    <span className="rounded-[6px] bg-[#F3F4F6] px-2.5 py-[3px] text-xs font-semibold text-[#4B5060]">{ticket.category}</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Detail grid */}
-              <div className="border-b border-[#EFEFF2] px-5 py-4">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  {/* Contact */}
-                  <div>
-                    <dt className="text-xs font-semibold text-[#8A8F9C]">Contact</dt>
-                    <dd className="mt-0.5 font-medium text-[#1A1C21]">{ticket.contact_name ?? <span className="text-[#8A8F9C]">None</span>}</dd>
-                  </div>
-                  {/* Created */}
-                  <div>
-                    <dt className="text-xs font-semibold text-[#8A8F9C]">Created</dt>
-                    <dd className="mt-0.5 text-[#3A3E4A]">{formatDate(ticket.created_at)}</dd>
-                  </div>
-                  {/* Created by */}
-                  <div>
-                    <dt className="text-xs font-semibold text-[#8A8F9C]">Raised by</dt>
-                    <dd className="mt-0.5 font-medium text-[#1A1C21]">{ticket.created_by_name ?? <span className="text-[#8A8F9C]">—</span>}</dd>
-                  </div>
-                  {/* Resolved at */}
-                  {ticket.resolved_at && (
-                    <div>
-                      <dt className="text-xs font-semibold text-[#8A8F9C]">Resolved</dt>
-                      <dd className="mt-0.5 text-[#3A3E4A]">{formatDate(ticket.resolved_at)}</dd>
-                    </div>
-                  )}
-                </dl>
-
-                {/* Inline controls: status, priority, assignee */}
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-[#8A8F9C]">Status</span>
-                    <select
-                      value={ticket.status}
-                      onChange={(e) => void handleStatusChange(e.target.value as TicketStatus)}
-                      disabled={updatingStatus || ticket.status === "closed"}
-                      className="crm-input py-1.5 text-xs disabled:opacity-60"
-                      aria-label="Change status"
-                    >
-                      {STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-[#8A8F9C]">Priority</span>
-                    <select
-                      value={ticket.priority}
-                      onChange={(e) => void handlePriorityChange(e.target.value as TicketPriority)}
-                      disabled={updatingPriority || ticket.status === "closed"}
-                      className="crm-input py-1.5 text-xs disabled:opacity-60"
-                      aria-label="Change priority"
-                    >
-                      {PRIORITY_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                  {canManage && (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs font-semibold text-[#8A8F9C]">Assigned to</span>
-                      <select
-                        value={ticket.assignee_id != null ? String(ticket.assignee_id) : ""}
-                        onChange={(e) => void handleAssigneeChange(e.target.value)}
-                        disabled={updatingAssignee || ticket.status === "closed"}
-                        className="crm-input py-1.5 text-xs disabled:opacity-60"
-                        aria-label="Change assignee"
-                      >
-                        <option value="">Unassigned</option>
-                        {employees.map((emp) => (
-                          <option key={emp.id} value={String(emp.id)}>{emp.name}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-                {inlineError && <p role="alert" className="mt-2 text-xs text-red-600">{inlineError}</p>}
-              </div>
-
-              {/* Comment thread */}
-              <div className="px-5 py-4">
-                <h3 className="mb-4 text-[13px] font-bold uppercase tracking-wider text-[#8A8F9C]">
-                  Thread {ticket.comments.length > 0 && `· ${ticket.comments.length}`}
-                </h3>
-                {ticket.comments.length === 0 ? (
-                  <p className="text-[13px] text-[#8A8F9C]">No comments yet. Add the first note below.</p>
-                ) : (
-                  <div className="flex flex-col gap-5">
-                    {ticket.comments.map((c) => (
-                      <CommentBubble key={c.id} comment={c} />
-                    ))}
-                  </div>
-                )}
-              </div>
+          <dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-control border border-navy-100 bg-navy-50/50 p-3.5 text-sm min-[400px]:grid-cols-2">
+            <div>
+              <dt className="text-xs text-navy-500">Contact</dt>
+              <dd className="mt-0.5 font-medium text-navy-900">{ticket.contact_name ?? <span className="font-normal text-navy-400">None</span>}</dd>
             </div>
-
-            {/* Add comment — only when ticket is not closed */}
-            {ticket.status !== "closed" && (
-              <div className="shrink-0 border-t border-[#EFEFF2] px-5 py-4">
-                <form onSubmit={(e) => void handleAddComment(e)} className="flex flex-col gap-3">
-                  <textarea
-                    ref={textareaRef}
-                    rows={2}
-                    value={commentBody}
-                    onChange={(e) => setCommentBody(e.target.value)}
-                    onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") void handleAddComment(e as unknown as React.FormEvent); }}
-                    placeholder="Add a note or reply… (Ctrl+Enter to submit)"
-                    className="crm-input min-h-[72px] resize-none py-2.5 text-sm"
-                    aria-label="Comment body"
-                  />
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="flex cursor-pointer select-none items-center gap-2 text-[13px] text-[#4B5060]">
-                      <input
-                        type="checkbox"
-                        checked={isInternal}
-                        onChange={(e) => setIsInternal(e.target.checked)}
-                        className="h-4 w-4 rounded border-[#DEE1E5] accent-[#0E4D3A]"
-                      />
-                      Internal note (not visible to customer)
-                    </label>
-                    <button
-                      type="submit"
-                      disabled={submittingComment || !commentBody.trim()}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0E4D3A] px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#0B3E2F] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
-                    >
-                      {submittingComment ? (
-                        <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" /></svg>
-                      ) : (
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
-                      )}
-                      Post
-                    </button>
-                  </div>
-                  {commentError && <p role="alert" className="text-xs text-red-600">{commentError}</p>}
-                </form>
+            <div>
+              <dt className="text-xs text-navy-500">Created</dt>
+              <dd className="mt-0.5 text-navy-700">{formatDate(ticket.created_at)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-navy-500">Raised by</dt>
+              <dd className="mt-0.5 font-medium text-navy-900">{ticket.created_by_name ?? <span className="font-normal text-navy-400">—</span>}</dd>
+            </div>
+            {ticket.resolved_at && (
+              <div>
+                <dt className="text-xs text-navy-500">Resolved</dt>
+                <dd className="mt-0.5 text-navy-700">{formatDate(ticket.resolved_at)}</dd>
               </div>
             )}
-          </div>
-        )}
-      </section>
+          </dl>
 
-      <style>{`
-        @keyframes ticketModalIn {
-          from { opacity: 0; transform: scale(0.97); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          section[role=dialog] { animation: none !important; }
-        }
-      `}</style>
-    </div>
+          <div className={`grid grid-cols-1 gap-3 ${canManage ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            <Select label="Status" value={ticket.status} disabled={updatingStatus || closed} onChange={(e) => void handleStatusChange(e.target.value as TicketStatus)}>
+              {STATUS_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            </Select>
+            <Select label="Priority" value={ticket.priority} disabled={updatingPriority || closed} onChange={(e) => void handlePriorityChange(e.target.value as TicketPriority)}>
+              {PRIORITY_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            </Select>
+            {canManage && (
+              <Select label="Assigned to" value={ticket.assignee_id != null ? String(ticket.assignee_id) : ""} disabled={updatingAssignee || closed} onChange={(e) => void handleAssigneeChange(e.target.value)}>
+                <option value="">Unassigned</option>
+                {/* The assignee may be missing from the active-staff list (inactive, or not loaded yet). Show them
+                    anyway, or the native select would silently fall back to "Unassigned". */}
+                {ticket.assignee_id != null && !employees.some((emp) => emp.id === ticket.assignee_id) && (
+                  <option value={String(ticket.assignee_id)}>{ticket.assignee_name ?? `Employee #${ticket.assignee_id}`}</option>
+                )}
+                {employees.map((emp) => <option key={emp.id} value={String(emp.id)}>{emp.name}</option>)}
+              </Select>
+            )}
+          </div>
+          {closed && <p className="-mt-2 text-xs text-navy-500">This ticket is closed, so it can no longer be changed or replied to.</p>}
+          {inlineError && <p role="alert" className="-mt-2 text-sm text-danger-600">{inlineError}</p>}
+
+          <section aria-label="Conversation">
+            <h3 className="mb-3 text-sm font-semibold text-navy-900">
+              Conversation{ticket.comments.length > 0 && <span className="ml-1.5 font-normal text-navy-500">{ticket.comments.length}</span>}
+            </h3>
+            {ticket.comments.length === 0 ? (
+              <p className="text-sm text-navy-500">No replies yet.{closed ? "" : " Add the first note below."}</p>
+            ) : (
+              <ul className="flex flex-col gap-4">
+                {ticket.comments.map((c) => <CommentBubble key={c.id} comment={c} />)}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+    </Modal>
   );
 }

@@ -86,6 +86,32 @@ export type TicketAssignBody = {
   assignee_id: number | null;
 };
 
+// ── Server shape ──────────────────────────────────────────────────────────────
+
+/**
+ * What the backend actually sends (schemas/ticket.py TicketResponse). It names three fields differently
+ * from the UI's Ticket type, so every response goes through toTicket(). Without it the assignee, the
+ * SLA flag and "Raised by" are always empty.
+ */
+type TicketWire = Omit<Ticket, "assignee_id" | "created_by_name" | "sla_breach"> & {
+  assigned_to?: number | null;
+  assignee_id?: number | null;
+  creator_name?: string | null;
+  created_by_name?: string | null;
+  sla_breached?: boolean;
+  sla_breach?: boolean;
+};
+
+function toTicket(wire: TicketWire): Ticket {
+  const { assigned_to, creator_name, sla_breached, ...rest } = wire;
+  return {
+    ...rest,
+    assignee_id: wire.assignee_id ?? assigned_to ?? null,
+    created_by_name: wire.created_by_name ?? creator_name ?? null,
+    sla_breach: wire.sla_breach ?? sla_breached ?? false,
+  };
+}
+
 // ── API calls ─────────────────────────────────────────────────────────────────
 
 export function listTickets(
@@ -107,26 +133,32 @@ export function listTickets(
   });
   if (params.status) q.set("status", params.status);
   if (params.priority) q.set("priority", params.priority);
-  if (params.assignee_id) q.set("assignee_id", String(params.assignee_id));
+  // The backend filters by `assigned_to`. Note: it has no `search` parameter yet, so search is sent but ignored.
+  if (params.assignee_id) q.set("assigned_to", String(params.assignee_id));
   if (params.search) q.set("search", params.search);
   if (params.date_from) q.set("date_from", params.date_from);
   if (params.date_to) q.set("date_to", params.date_to);
-  return apiCall<TicketListResponse>(token, "GET", `/tickets?${q}`);
+  return apiCall<Omit<TicketListResponse, "items"> & { items: TicketWire[] }>(token, "GET", `/tickets?${q}`)
+    .then((page) => ({ ...page, items: page.items.map(toTicket) }));
 }
 
+/** The detail route has no comments; they come from /comments, fetched alongside. */
 export const getTicket = async (token: string, id: number): Promise<TicketDetail> => {
-  const ticket = await apiCall<TicketDetail>(token, "GET", `/tickets/${id}`);
-  return { ...ticket, comments: ticket.comments ?? [] };
+  const [ticket, comments] = await Promise.all([
+    apiCall<TicketWire & { comments?: TicketComment[] }>(token, "GET", `/tickets/${id}`),
+    listTicketComments(token, id).catch(() => null),
+  ]);
+  return { ...toTicket(ticket), comments: comments ?? ticket.comments ?? [] };
 };
 
 export const createTicket = (token: string, body: TicketCreate): Promise<Ticket> =>
-  apiCall<Ticket>(token, "POST", "/tickets", body);
+  apiCall<TicketWire>(token, "POST", "/tickets", body).then(toTicket);
 
 export const updateTicket = (token: string, id: number, body: TicketUpdate): Promise<Ticket> =>
-  apiCall<Ticket>(token, "PATCH", `/tickets/${id}`, body);
+  apiCall<TicketWire>(token, "PATCH", `/tickets/${id}`, body).then(toTicket);
 
 export const assignTicket = (token: string, id: number, body: TicketAssignBody): Promise<Ticket> =>
-  apiCall<Ticket>(token, "POST", `/tickets/${id}/assign`, body);
+  apiCall<TicketWire>(token, "POST", `/tickets/${id}/assign`, body).then(toTicket);
 
 export function listTicketComments(token: string, ticketId: number): Promise<TicketComment[]> {
   return apiCall<TicketComment[]>(token, "GET", `/tickets/${ticketId}/comments`);
