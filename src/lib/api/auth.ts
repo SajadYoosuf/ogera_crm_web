@@ -184,7 +184,46 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError("unknown", detail ?? "Something went wrong. Please try again.", status);
 }
 
+/*
+ * Lookup lists that change rarely (sources, branches, statuses, dropdown options, field definitions, the team)
+ * are asked for by almost every page. Each GET of one is reused for a few minutes, so moving between pages
+ * does not wait on the same small lists again. Any change made through the app (POST, PUT, PATCH, DELETE)
+ * empties the cache, so an edit in Settings shows at once. Keyed by the signed-in token, so users never share.
+ */
+const LOOKUPS: { pattern: RegExp; maxAgeMs: number }[] = [
+  { pattern: /^\/(lead-sources|branches|contacts\/partner-types|leads\/statuses|product-field-definitions)$/, maxAgeMs: 5 * 60_000 },
+  { pattern: /^\/(contact-field-definitions|product-field-definitions|settings\/enums)\/[a-z_]+$/, maxAgeMs: 5 * 60_000 },
+  { pattern: /^\/employees\?/, maxAgeMs: 60_000 },
+];
+const lookupCache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+/** Forget every cached lookup list (also done automatically after any change and on sign-out). */
+export function clearLookupCache(): void {
+  lookupCache.clear();
+}
+
 export async function request<T>(path: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    lookupCache.clear();
+    return send<T>(path, init, timeoutMs);
+  }
+  const rule = LOOKUPS.find((entry) => entry.pattern.test(path));
+  if (!rule) return send<T>(path, init, timeoutMs);
+  const auth = new Headers(init.headers).get("Authorization") ?? "";
+  const key = `${auth}|${path}`;
+  const hit = lookupCache.get(key);
+  if (!hit || Date.now() - hit.at > rule.maxAgeMs) {
+    const value = send<T>(path, init, timeoutMs);
+    lookupCache.set(key, { at: Date.now(), value });
+    // A failed request is not kept, so the next caller tries again.
+    value.catch(() => { if (lookupCache.get(key)?.value === value) lookupCache.delete(key); });
+  }
+  // Each caller gets its own copy, so one screen sorting or editing the list cannot change it for another.
+  return lookupCache.get(key)!.value.then((data) => structuredClone(data) as T);
+}
+
+async function send<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     throw new ApiError("offline", "You're offline. Check your internet connection and try again.");
   }

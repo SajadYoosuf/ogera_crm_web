@@ -10,15 +10,13 @@
  * - Polls every 60 seconds while the tab is visible.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api/auth";
-import { subscribeNotificationStream } from "./stream";
+import { getNotificationState, reloadNotifications, setNotificationState, subscribeNotifications } from "./notificationStore";
 import Spinner from "@/components/Spinner";
 import {
   dismissNotification,
-  listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
   purgeOldNotifications,
@@ -43,34 +41,16 @@ export default function NotificationBell({ align = "right" }: { align?: "left" |
   const { token } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<AppNotification[]>([]);
-  const [unread, setUnread] = useState(0);
-  const [error, setError] = useState("");
+  // The list and the live connection are shared by every bell in the tab (see notificationStore), so moving
+  // between pages keeps one connection open instead of reconnecting and refetching on each page.
+  const subscribe = useCallback((listener: () => void) => (token ? subscribeNotifications(token, listener) : () => undefined), [token]);
+  const { items, unread, error } = useSyncExternalStore(subscribe, getNotificationState, getNotificationState);
+  const setItems = (update: (current: AppNotification[]) => AppNotification[]) => setNotificationState((s) => ({ ...s, items: update(s.items) }));
+  const setUnread = (update: number | ((current: number) => number)) =>
+    setNotificationState((s) => ({ ...s, unread: typeof update === "function" ? update(s.unread) : update }));
   const [loading, setLoading] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
-
-  const load = useCallback(async () => {
-    if (!token) return;
-    try {
-      const data = await listNotifications(token);
-      setItems(data.items);
-      setUnread(data.unread_count);
-      setError("");
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Could not load notifications.");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  // Live: the server pushes each new notification over a stream, and the list refreshes on every push.
-  // onConnected reloads on each (re)connect, so anything sent while disconnected is picked up.
-  useEffect(() => {
-    if (!token) return;
-    const first = window.setTimeout(() => { void load(); }, 0);
-    const stop = subscribeNotificationStream(token, () => { void load(); }, () => { void load(); });
-    return () => { window.clearTimeout(first); stop(); };
-  }, [token, load]);
+  const load = useCallback(() => reloadNotifications().finally(() => setLoading(false)), []);
 
   // Close on outside click / Escape.
   useEffect(() => {
