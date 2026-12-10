@@ -59,7 +59,7 @@ function ImageUpload({ label, hint, currentUrl, onUpload, onRemove, busy }: Imag
         onDrop={handleDrop}
       >
         {displayUrl ? (
-          <Image src={displayUrl} alt={label} fill className="object-contain p-2" unoptimized />
+          <Image src={displayUrl} alt={label} fill className="object-contain p-2" unoptimized loading="eager" />
         ) : (
           <span className="text-[11px] font-medium text-[#9AA0AC] text-center px-2">No image</span>
         )}

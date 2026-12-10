@@ -418,3 +418,10 @@ export type ContactSalesResponse = {
 /** GET /contacts/{id}/sales — up to 50 sales for a contact, newest first. */
 export const getContactSales = (accessToken: string, contactId: number) =>
   authed<ContactSalesResponse>("GET", `/contacts/${contactId}/sales`, accessToken);
+
+/** POST /contacts/{id}/whatsapp-reply — send an approved template to start a conversation. */
+export const sendContactWhatsAppReply = (
+  accessToken: string,
+  contactId: number,
+  body: { template_name: string; template_params?: string[] },
+) => authed<{ sent: boolean }>("POST", `/contacts/${contactId}/whatsapp-reply`, accessToken, body);

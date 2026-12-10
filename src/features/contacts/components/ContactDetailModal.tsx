@@ -196,7 +196,14 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
         <div className="-mx-1 flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
             {telHref && <a href={telHref} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-navy-200 bg-white px-4 text-sm font-medium text-navy-800 shadow-card transition-colors hover:border-navy-300 hover:bg-navy-50 sm:min-h-9">{phoneIcon}Call</a>}
-            {contact.leadId ? <WhatsAppButton leadId={contact.leadId} alreadySent={false} /> : <Button disabled title="Only contacts converted from a lead can get a WhatsApp message">WhatsApp</Button>}
+            {contact.phone
+              ? <WhatsAppButton
+                  leadId={contact.leadId ?? undefined}
+                  contactId={contact.leadId ? undefined : contact.id}
+                  alreadySent={false}
+                />
+              : <Button disabled title="Contact has no phone number">WhatsApp</Button>
+            }
             {canEdit && <Button onClick={() => onEdit(contact)}>Edit</Button>}
             {canDelete && <Button variant="danger" className="ml-auto" onClick={() => onDelete(contact)}>Delete</Button>}
           </div>
