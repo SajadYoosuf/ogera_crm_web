@@ -87,20 +87,23 @@ export type SegmentOption = { value: string; label: ReactNode };
  * A short row of mutually exclusive choices that apply at once: a date range, a view. Faster than a dropdown for
  * three to five options because every choice is visible. Arrow keys move between them.
  */
+const EMPTY_SEGMENT = "__empty__";
+
 export function SegmentedControl({ label, value, onValueChange, options, className }: { label: string; value: string; onValueChange: (value: string) => void; options: SegmentOption[]; className?: string }) {
   return (
     <TG.Root
       type="single"
-      value={value}
+      value={value === "" ? EMPTY_SEGMENT : value}
       // Clicking the chosen segment again would clear it; one option must always stay chosen.
-      onValueChange={(next) => { if (next) onValueChange(next); }}
+      // An option whose value is "" (such as "All") is carried as a token, so its click is not mistaken for that clear.
+      onValueChange={(next) => { if (next) onValueChange(next === EMPTY_SEGMENT ? "" : next); }}
       aria-label={label}
       className={cn("inline-flex w-full gap-0.5 rounded-xl bg-navy-100/80 p-0.5 ring-1 ring-inset ring-navy-200/60 sm:w-auto", className)}
     >
       {options.map((option) => (
         <TG.Item
           key={option.value}
-          value={option.value}
+          value={option.value === "" ? EMPTY_SEGMENT : option.value}
           className="flex min-h-10 flex-1 items-center sm:min-h-8 justify-center whitespace-nowrap rounded-[10px] px-2 text-sm sm:px-3.5 font-medium text-navy-600 outline-none transition-[background-color,color,box-shadow] duration-150 hover:text-navy-900 focus-visible:ring-[3px] focus-visible:ring-brand-600/35 data-[state=on]:bg-white data-[state=on]:text-navy-900 data-[state=on]:shadow-card sm:flex-none"
         >
           {option.label}
