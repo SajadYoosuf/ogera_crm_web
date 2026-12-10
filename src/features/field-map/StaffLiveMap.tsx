@@ -1,326 +1,48 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import type { Map as LeafletMap } from "leaflet";
+import { Maximize2, Minus, Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { getDayTimeline, listLiveStaff, type DayTimeline, type LiveStaff, type RoutePoint, type StaffState, type TimelineEvent } from "@/lib/api/staff-locations";
-import { formatTime, MissingLocationAlert } from "./MissingLocationAlert";
+import { getDayTimeline, listLiveStaff, type DayTimeline, type LiveStaff } from "@/lib/api/staff-locations";
+import { DayPanel, TeamPanel } from "./FieldMapPanels";
+import { buildDay, coordKey, hasPosition, summarise, todayIst } from "./fieldMapModel";
+import { reverseGeocode, type Address } from "./geocode";
+import MapCanvas, { type FitRequest, type FocusRequest, type Insets, type LatLng } from "./MapCanvas";
+import { formatTime } from "./MissingLocationAlert";
 
-// ── constants ────────────────────────────────────────────────────────────────
-
-const STATE_STYLE: Record<StaffState, { color: string; opacity: number; label: string }> = {
-  moving: { color: "#16a34a", opacity: 1, label: "Moving" },
-  idle: { color: "#d97706", opacity: 1, label: "Idle" },
-  connection_lost: { color: "#9ca3af", opacity: 0.5, label: "Connection lost" },
-};
-
-const MISSING_STYLE = { color: "#dc2626", opacity: 1, label: "Location not received" };
-
-const memberStyle = (member: LiveStaff) =>
-  member.missingSince ? MISSING_STYLE : STATE_STYLE[member.state];
-
-const statusLine = (member: LiveStaff) =>
-  member.missingSince
-    ? `${MISSING_STYLE.label} since ${formatTime(member.missingSince)}`
-    : `${STATE_STYLE[member.state].label} · ${formatTime(member.recordedAt)}`;
-
-const EVENT_STYLE: Record<TimelineEvent["type"], { color: string; label: string }> = {
-  contact_added: { color: "#0d9488", label: "Contact added" },
-  lead_added: { color: "#7c3aed", label: "Lead added" },
-  field_visit: { color: "#ea580c", label: "Field visit" },
-  activity: { color: "#6b7280", label: "Activity" },
-};
-
-// ── date helpers ─────────────────────────────────────────────────────────────
-
-type ViewMode = "day" | "week" | "month";
-
-const todayIst = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-
-// Use local date parts to avoid UTC-offset problems
-const toLocalDate = (str: string): Date => {
-  const [y, m, d] = str.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-
-const fromLocalDate = (d: Date): string => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-};
-
-const addDays = (str: string, n: number): string => {
-  const d = toLocalDate(str);
-  d.setDate(d.getDate() + n);
-  return fromLocalDate(d);
-};
-
-function getWeekDays(dateStr: string): string[] {
-  const d = toLocalDate(dateStr);
-  const dow = d.getDay(); // 0=Sun
-  const offset = dow === 0 ? -6 : 1 - dow; // start on Monday
-  const mon = new Date(d);
-  mon.setDate(d.getDate() + offset);
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(mon);
-    day.setDate(mon.getDate() + i);
-    return fromLocalDate(day);
-  });
-}
-
-const WEEKDAY_LABELS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-function getMonthMeta(dateStr: string) {
-  const d = toLocalDate(dateStr);
-  const year = d.getFullYear();
-  const month = d.getMonth(); // 0-indexed
-  const dow = new Date(year, month, 1).getDay(); // 0=Sun
-  const offset = dow === 0 ? 6 : dow - 1; // Mon-start grid offset
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  return { year, month, offset, daysInMonth };
-}
-
-// ── reverse geocoding ────────────────────────────────────────────────────────
-
-// Coordinates rounded to ~11 m: GPS jitter on a standing phone does not trigger a new lookup.
-const coordKey = (lat: number, lng: number) => `${lat.toFixed(4)},${lng.toFixed(4)}`;
-
-// A resolved label for one coordinate. `text` is null when the lookup failed.
-type Address = { key: string; text: string | null };
-
-const geocodeCache = new Map<string, string>();
-let lastGeocodeFetch = 0;
-
-/**
- * Returns a street-level label ("Road, Area, Town"), or null when the lookup failed.
- * Failures are not cached, so they can be retried later.
+/*
+ * Field map. Large screens: the team list (or one person's day) in a panel beside a full-height map.
+ * Phones and tablets: a full-screen map with the same panel in a bottom sheet that rests at about 45% height
+ * and can be dragged or tapped open to nearly full height. The page itself never scrolls, so a finger on the
+ * map always moves the map.
  */
-async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
-  const key = coordKey(lat, lng);
-  if (geocodeCache.has(key)) return geocodeCache.get(key)!;
 
-  const wait = Math.max(0, 1100 - (Date.now() - lastGeocodeFetch));
-  if (wait) await new Promise<void>((r) => setTimeout(r, wait));
-  lastGeocodeFetch = Date.now();
+const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+const LARGE = "(min-width: 1024px)";
 
-  try {
-    // zoom=18 resolves to the nearest road/building rather than the whole village.
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18`,
-      { headers: { "Accept-Language": "en" } },
-    );
-    if (!res.ok) return null;
-    const data = await res.json() as { address?: Record<string, string>; display_name?: string };
-    const addr = data.address ?? {};
-    // Street first: the road is what distinguishes two pings in the same village.
-    const street = addr.road || addr.pedestrian || addr.path;
-    const area = addr.neighbourhood || addr.suburb || addr.village || addr.hamlet || addr.locality;
-    const town = addr.city || addr.town || addr.municipality || addr.county;
-    const parts = [street, area, town].filter((part): part is string => Boolean(part));
-    const unique = parts.filter((part, index) => parts.indexOf(part) === index);
-    const result =
-      unique.join(", ") ||
-      (data.display_name ?? "").split(",").slice(0, 3).join(",").trim();
-    geocodeCache.set(key, result);
-    return result;
-  } catch {
-    return null;
-  }
+function subscribeLarge(callback: () => void) {
+  const query = window.matchMedia(LARGE);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+/** Large screens get the side panel; phones and tablets the bottom sheet. Right on the first render (client only). */
+function useIsLarge() {
+  return useSyncExternalStore(subscribeLarge, () => window.matchMedia(LARGE).matches, () => true);
 }
 
-// ── timeline helpers ─────────────────────────────────────────────────────────
-
-type TimelineItem =
-  | { kind: "event"; data: TimelineEvent }
-  | { kind: "location"; data: RoutePoint };
-
-
-// ── utilities ────────────────────────────────────────────────────────────────
-
-const entityHref = (entityType: TimelineEvent["entity_type"]) =>
-  entityType === "contact" ? "/dashboard/contacts" : "/dashboard/leads";
-
-// ── DateNav sub-component ────────────────────────────────────────────────────
-
-function DateNav({
-  mode,
-  date,
-  onDate,
-  onMode,
-}: {
-  mode: ViewMode;
-  date: string;
-  onDate: (d: string) => void;
-  onMode: (m: ViewMode) => void;
-}) {
-  const today = todayIst();
-  const wdays = getWeekDays(date);
-  const { year, month, offset, daysInMonth } = getMonthMeta(date);
-
-  return (
-    <div className="space-y-2">
-      {/* Mode selector tabs */}
-      <div className="flex gap-0.5 rounded-[8px] bg-[#F3F6F4] p-0.5">
-        {(["day", "week", "month"] as ViewMode[]).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onMode(m)}
-            className={`flex-1 rounded-[6px] py-1 text-[11px] font-semibold capitalize transition-colors ${
-              mode === m
-                ? "bg-white text-[#1A1C21] shadow-sm"
-                : "text-[#6B7080] hover:text-[#1A1C21]"
-            }`}
-          >
-            {m}
-          </button>
-        ))}
-      </div>
-
-      {/* Week: 7-day strip with prev/next */}
-      {mode === "week" && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-1">
-            <button
-              type="button"
-              onClick={() => onDate(addDays(wdays[0], -7))}
-              aria-label="Previous week"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#6B7080] hover:bg-[#EAF4EF]"
-            >
-              ‹
-            </button>
-            <span className="truncate text-center text-[10.5px] font-semibold text-[#1A1C21]">
-              {toLocalDate(wdays[0]).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-              {" – "}
-              {toLocalDate(wdays[6]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-            </span>
-            <button
-              type="button"
-              onClick={() => onDate(addDays(wdays[0], 7))}
-              disabled={wdays[6] >= today}
-              aria-label="Next week"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#6B7080] hover:bg-[#EAF4EF] disabled:opacity-30"
-            >
-              ›
-            </button>
-          </div>
-          <div className="grid grid-cols-7 gap-0.5">
-            {WEEKDAY_LABELS.map((label) => (
-              <span key={label} className="text-center text-[9px] font-medium text-[#9CA3AF]">
-                {label}
-              </span>
-            ))}
-            {wdays.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => onDate(d)}
-                disabled={d > today}
-                className={`min-h-[28px] rounded-[5px] text-[11px] font-medium transition-colors ${
-                  d === date
-                    ? "bg-[#16a34a] text-white"
-                    : d > today
-                    ? "cursor-default text-[#D1D5DB]"
-                    : "text-[#1A1C21] hover:bg-[#EAF4EF]"
-                }`}
-              >
-                {toLocalDate(d).getDate()}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Month: calendar grid with prev/next */}
-      {mode === "month" && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-1">
-            <button
-              type="button"
-              onClick={() => onDate(fromLocalDate(new Date(year, month - 1, 1)))}
-              aria-label="Previous month"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#6B7080] hover:bg-[#EAF4EF]"
-            >
-              ‹
-            </button>
-            <span className="text-[11px] font-semibold text-[#1A1C21]">
-              {MONTH_NAMES[month]} {year}
-            </span>
-            <button
-              type="button"
-              onClick={() => onDate(fromLocalDate(new Date(year, month + 1, 1)))}
-              disabled={fromLocalDate(new Date(year, month + 1, 1)) > today}
-              aria-label="Next month"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[#6B7080] hover:bg-[#EAF4EF] disabled:opacity-30"
-            >
-              ›
-            </button>
-          </div>
-          <div className="grid grid-cols-7 gap-0.5">
-            {WEEKDAY_LABELS.map((label) => (
-              <span key={label} className="text-center text-[9px] font-medium text-[#9CA3AF]">
-                {label}
-              </span>
-            ))}
-            {Array.from({ length: offset }, (_, i) => <span key={`off-${i}`} />)}
-            {Array.from({ length: daysInMonth }, (_, i) => {
-              const d = fromLocalDate(new Date(year, month, i + 1));
-              const isToday = d === today;
-              const isFuture = d > today;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => onDate(d)}
-                  disabled={isFuture}
-                  className={`min-h-[26px] rounded-[5px] text-[11px] font-medium transition-colors ${
-                    d === date
-                      ? "bg-[#16a34a] text-white"
-                      : isToday
-                      ? "text-[#16a34a] ring-1 ring-[#16a34a]"
-                      : isFuture
-                      ? "cursor-default text-[#D1D5DB]"
-                      : "text-[#1A1C21] hover:bg-[#EAF4EF]"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── FitMap ───────────────────────────────────────────────────────────────────
-
-function FitMap({ points }: { points: [number, number][] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (points.length === 1) map.setView(points[0], 13);
-    else if (points.length > 1) map.fitBounds(points, { padding: [40, 40] });
-  }, [map, points]);
-  return null;
-}
-
-// ── main component ────────────────────────────────────────────────────────────
+const timelinePoints = (data: DayTimeline): LatLng[] => [
+  ...data.route.map((p) => [p.latitude, p.longitude] as LatLng),
+  ...data.events.flatMap((e) => (e.lat !== null && e.lng !== null ? [[e.lat, e.lng] as LatLng] : [])),
+];
 
 type Props = { initialUserId?: number | null; initialDate?: string | null };
 
 export default function StaffLiveMap({ initialUserId = null, initialDate = null }: Props) {
   const { token } = useAuth();
+  const large = useIsLarge();
+
   // Next keeps visited pages alive but hidden, and Leaflet cannot reattach to its container after being hidden.
   // So the map exists only while the page is shown: hiding unmounts it, showing builds a fresh one. The data is kept.
   const [mapShown, setMapShown] = useState(false);
@@ -329,40 +51,59 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
     setMapShown(true);
     return () => setMapShown(false);
   }, []);
+
   const [staff, setStaff] = useState<LiveStaff[]>([]);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(initialUserId);
   const [date, setDate] = useState(initialDate ?? todayIst());
-  const [viewMode, setViewMode] = useState<ViewMode>("day");
   const [timeline, setTimeline] = useState<DayTimeline | null>(null);
   const [loading, setLoading] = useState(true);
   const [timelineLoading, setTimelineLoading] = useState(initialUserId !== null);
   const [error, setError] = useState<string | null>(null);
+  const [dayError, setDayError] = useState<string | null>(null);
   const [staffAddresses, setStaffAddresses] = useState<Record<number, Address>>({});
   const [routeAddresses, setRouteAddresses] = useState<Record<string, Address>>({});
-  // Last coordinate key geocoded per staff member; a new key means they moved.
   const geocodedKeys = useRef<Map<number, string>>(new Map());
   const routeGeocodedKeys = useRef<Set<string>>(new Set());
   const geocodeQueue = useRef<Promise<void>>(Promise.resolve());
 
-  // Live staff polling (20s interval)
+  // The map moves only when asked: a new person or day, a tapped entry, or "Fit all".
+  const [fit, setFit] = useState<FitRequest>({ seq: 0, points: [] });
+  const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const requestFit = useCallback((points: LatLng[]) => { if (points.length) setFit((f) => ({ seq: f.seq + 1, points })); }, []);
+  const requestFocus = useCallback((point: LatLng) => setFocus((f) => ({ seq: (f?.seq ?? 0) + 1, point })), []);
+  const staffRef = useRef<LiveStaff[]>([]);
+  const fittedOnce = useRef(false);
+  const selectedRef = useRef<number | null>(initialUserId);
+  const [map, setMap] = useState<LeafletMap | null>(null);
+
+  // Live positions, every 20 seconds.
   useEffect(() => {
     if (!token) return;
     const loadLive = () =>
       listLiveStaff(token)
-        .then((data) => { setStaff(data); setError(null); })
-        .catch((caught) =>
-          setError(caught instanceof ApiError ? caught.message : "Unable to load staff locations."),
-        )
+        .then((data) => {
+          staffRef.current = data;
+          setStaff(data);
+          setError(null);
+          setUpdatedAt(new Date().toISOString());
+          // The first time positions arrive, show everyone (unless a person was opened from a link).
+          if (!fittedOnce.current && selectedRef.current === null) {
+            fittedOnce.current = true;
+            requestFit(data.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
+          }
+        })
+        .catch((caught) => setError(caught instanceof ApiError ? caught.message : "Unable to load staff locations."))
         .finally(() => setLoading(false));
     loadLive();
     const timer = window.setInterval(loadLive, 20_000);
     return () => window.clearInterval(timer);
-  }, [token]);
+  }, [token, requestFit]);
 
-  // Queue reverse geocoding for new staff with GPS
+  // Street names for live positions, one lookup at a time.
   useEffect(() => {
     for (const member of staff) {
-      if (member.latitude === null || member.longitude === null) continue;
+      if (!hasPosition(member)) continue;
       const { latitude, longitude, userId } = member;
       const key = coordKey(latitude, longitude);
       if (geocodedKeys.current.get(userId) === key) continue;
@@ -376,42 +117,34 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
     }
   }, [staff]);
 
-  // Day timeline
+  // The selected person's day.
   useEffect(() => {
     if (!token || selectedId === null) return;
     let cancelled = false;
     getDayTimeline(token, selectedId, date)
-      .then((data) => { if (!cancelled) { setTimeline(data); setError(null); } })
+      .then((data) => {
+        if (cancelled) return;
+        setTimeline(data);
+        setDayError(null);
+        const points = timelinePoints(data);
+        const member = staffRef.current.find((m) => m.userId === selectedId);
+        if (points.length) requestFit(points);
+        else if (member && hasPosition(member)) requestFit([[member.latitude, member.longitude]]);
+      })
       .catch((caught) => {
         if (!cancelled) {
           setTimeline(null);
-          setError(caught instanceof ApiError ? caught.message : "Unable to load the day timeline.");
+          setDayError(caught instanceof ApiError ? caught.message : "Unable to load the day timeline.");
         }
       })
       .finally(() => { if (!cancelled) setTimelineLoading(false); });
     return () => { cancelled = true; };
-  }, [token, selectedId, date]);
+  }, [token, selectedId, date, requestFit]);
 
-  const selectUser = (userId: number | null) => {
-    setSelectedId(userId);
-    setTimeline(null);
-    setTimelineLoading(userId !== null);
-  };
-
-  const handleDate = (day: string) => {
-    setDate(day);
-    setTimeline(null);
-    setTimelineLoading(selectedId !== null);
-  };
-
-  const missing = staff.filter((m) => m.missingSince);
-
-  const selected = staff.find((m) => m.userId === selectedId) ?? null;
-  const shownTimeline = selected ? timeline : null;
-
+  // Street names for the day's pings.
   useEffect(() => {
-    if (!shownTimeline) return;
-    for (const point of shownTimeline.route) {
+    if (!timeline) return;
+    for (const point of timeline.route) {
       const key = coordKey(point.latitude, point.longitude);
       if (routeGeocodedKeys.current.has(key)) continue;
       routeGeocodedKeys.current.add(key);
@@ -423,324 +156,202 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
         setRouteAddresses((prev) => ({ ...prev, [key]: { key, text } }));
       });
     }
-  }, [shownTimeline]);
+  }, [timeline]);
 
-  // The address shown for a staff member, only while it still matches their current position.
+  const [sheet, setSheet] = useState<"peek" | "full">("peek");
+
+  const selectUser = (userId: number | null) => {
+    selectedRef.current = userId;
+    setSelectedId(userId);
+    setTimeline(null);
+    setDayError(null);
+    setTimelineLoading(userId !== null);
+    setSheet("peek");
+    const member = staffRef.current.find((m) => m.userId === userId);
+    if (member && hasPosition(member)) requestFocus([member.latitude, member.longitude]);
+    if (userId === null) requestFit(staffRef.current.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
+  };
+
+  const handleDate = (day: string) => {
+    setDate(day);
+    setTimeline(null);
+    setTimelineLoading(selectedId !== null);
+  };
+
+  const selected = staff.find((m) => m.userId === selectedId) ?? null;
+  const entries = useMemo(() => (timeline ? buildDay(timeline) : []), [timeline]);
+  const summary = useMemo(() => (timeline && timeline.route.length + timeline.events.length > 0 ? summarise(timeline, entries) : null), [timeline, entries]);
+
   const staffAddress = (member: LiveStaff): Address | undefined => {
     const entry = staffAddresses[member.userId];
-    if (!entry || member.latitude === null || member.longitude === null) return undefined;
+    if (!entry || !hasPosition(member)) return undefined;
     return entry.key === coordKey(member.latitude, member.longitude) ? entry : undefined;
   };
 
-  // Text for an address entry; "Locating…" while a lookup is pending, a note when it failed.
-  const addressLabel = (entry: Address | undefined) =>
-    entry === undefined ? "Locating…" : entry.text ?? "Address unavailable";
+  const fitAll = () => {
+    if (selectedId !== null && timeline && timelinePoints(timeline).length) requestFit(timelinePoints(timeline));
+    else requestFit(staff.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
+  };
 
-  const routePoints = useMemo(
-    () =>
-      (shownTimeline?.route ?? []).map(
-        (p) => [p.latitude, p.longitude] as [number, number],
-      ),
-    [shownTimeline],
+  const focusEntry = (point: LatLng) => {
+    requestFocus(point);
+    if (!large) setSheet("peek");
+  };
+
+  // ── bottom sheet (phones and tablets) ──
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [workspaceH, setWorkspaceH] = useState(0);
+  useEffect(() => {
+    const el = workspaceRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWorkspaceH(entry.contentRect.height));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const fullH = Math.max(0, workspaceH - 56);
+  const peekH = Math.min(fullH, Math.max(232, Math.round(workspaceH * 0.44)));
+  const [drag, setDrag] = useState<{ startY: number; startOffset: number; offset: number; moved: boolean } | null>(null);
+  const restingOffset = sheet === "full" ? 0 : fullH - peekH;
+  const offset = drag ? drag.offset : restingOffset;
+
+  const onHandleDown = (e: ReactPointerEvent<HTMLElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag({ startY: e.clientY, startOffset: restingOffset, offset: restingOffset, moved: false });
+  };
+  const onHandleMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.startY;
+    setDrag({ ...drag, offset: Math.min(fullH - peekH, Math.max(0, drag.startOffset + dy)), moved: drag.moved || Math.abs(dy) > 6 });
+  };
+  const onHandleUp = () => {
+    if (!drag) return;
+    if (!drag.moved) setSheet((s) => (s === "full" ? "peek" : "full"));
+    else setSheet(drag.offset < (fullH - peekH) / 2 ? "full" : "peek");
+    setDrag(null);
+  };
+
+  const insets: Insets = large ? NO_INSETS : { top: 56, right: 56, bottom: peekH, left: 0 };
+
+  const panel = selectedId !== null ? (
+    <DayPanel
+      member={selected}
+      name={selected?.name ?? "Staff member"}
+      date={date}
+      onDate={handleDate}
+      onBack={() => selectUser(null)}
+      timeline={timeline}
+      loading={timelineLoading}
+      error={dayError}
+      entries={entries}
+      summary={summary}
+      memberAddress={selected ? staffAddress(selected) : undefined}
+      routeAddress={(lat, lng) => routeAddresses[coordKey(lat, lng)]}
+      onFocus={focusEntry}
+    />
+  ) : (
+    <TeamPanel staff={staff} loading={loading} error={error} onSelect={(id) => selectUser(id)} addressOf={staffAddress} />
   );
 
-  const mapPoints = useMemo(() => {
-    if (selected && routePoints.length) return routePoints;
-    return staff.flatMap((m) =>
-      m.latitude !== null && m.longitude !== null
-        ? [[m.latitude, m.longitude] as [number, number]]
-        : [],
-    );
-  }, [routePoints, selected, staff]);
-
-  // Merge sampled location pings + events into one chronological list
-  const mergedTimeline = useMemo<TimelineItem[]>(() => {
-    if (!shownTimeline) return [];
-    const locationItems: TimelineItem[] = shownTimeline.route.map((p) => ({ kind: "location", data: p }));
-    const eventItems: TimelineItem[] = shownTimeline.events.map((e) => ({
-      kind: "event",
-      data: e,
-    }));
-    return [...locationItems, ...eventItems].sort((a, b) => {
-      const ta = a.kind === "event" ? a.data.timestamp : a.data.recordedAt;
-      const tb = b.kind === "event" ? b.data.timestamp : b.data.recordedAt;
-      return ta < tb ? -1 : ta > tb ? 1 : 0;
-    });
-  }, [shownTimeline]); // addresses resolve into routeAddresses state which triggers re-render
-
-  const pinnedEvents = (shownTimeline?.events ?? []).filter(
-    (e) => e.lat !== null && e.lng !== null,
-  );
+  const control = "tap-square grid size-10 place-items-center bg-white text-navy-700 transition-colors hover:bg-navy-50 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/40";
 
   return (
-    <div className="flex flex-col gap-4">
-      <style>{`
-        @keyframes staff-pulse { 0%,100% { stroke-opacity: 1 } 50% { stroke-opacity: 0.25 } }
-        .staff-moving { animation: staff-pulse 1.6s ease-in-out infinite; }
-        .leaflet-popup-content-wrapper { border-radius: 10px !important; box-shadow: 0 4px 16px rgba(0,0,0,0.12) !important; padding: 0 !important; }
-        .leaflet-popup-content { margin: 10px 12px !important; }
-        .leaflet-popup-tip-container { margin-top: -1px; }
-      `}</style>
-
-      {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
-        </div>
+    <div ref={workspaceRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+      {large && (
+        <aside aria-label="Field staff" className="relative z-[2] flex w-[23rem] shrink-0 flex-col border-r border-navy-200/70 bg-white/95 shadow-[1px_0_0_rgb(17_42_70/4%)] xl:w-[25rem]">
+          {panel}
+        </aside>
       )}
 
-      <MissingLocationAlert staff={missing} onSelect={selectUser} />
-
-      <section className="grid min-h-[620px] overflow-hidden rounded-[18px] lg:h-[680px] border border-[#E5E7EA] bg-white lg:grid-cols-[280px_minmax(0,1fr)]">
-        {/* ── Sidebar ── */}
-        <aside className="order-2 overflow-y-auto border-t border-[#EFEFF2] lg:order-1 lg:flex lg:flex-col lg:overflow-hidden lg:border-r lg:border-t-0">
-
-          {/* Team locations header */}
-          <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-4">
-            <h2 className="text-[14.5px] font-bold text-[#1A1C21]">Team locations</h2>
-            <span className="text-[11.5px] text-[#8A8F9C]">{staff.length} staff</span>
-          </div>
-
-          {/* Staff list – min 100px tall, scrollable up to 260px on desktop */}
-          <div className="min-h-[100px] px-4 pb-2 lg:max-h-[260px] lg:overflow-y-auto lg:flex-shrink-0">
-            {loading && (
-              <p className="p-3 text-sm text-gray-500">Loading locations…</p>
-            )}
-            {!loading && staff.length === 0 && (
-              <p className="p-3 text-sm text-gray-500">
-                No field staff have reported a location yet.
-              </p>
-            )}
-            <div className="space-y-2">
-              {staff.map((member) => {
-                const style = memberStyle(member);
-                const active = member.userId === selectedId;
-                const address = staffAddress(member);
-                return (
-                  <button
-                    key={member.userId}
-                    type="button"
-                    onClick={() => selectUser(member.userId)}
-                    className={`flex w-full items-start gap-3 rounded-[10px] border p-3 text-left transition-colors ${
-                      active
-                        ? "border-[#BFE5D2] bg-[#EAF4EF]"
-                        : "border-[#EFEFF2] hover:border-[#BFE5D2] hover:bg-[#F7FBF8]"
-                    }`}
-                  >
-                    <span
-                      className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: style.color, opacity: style.opacity }}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13.5px] font-semibold text-[#1A1C21]">
-                        {member.name}
-                      </span>
-                      <span
-                        className={`block text-[11.5px] ${member.missingSince ? "font-semibold text-red-700" : "text-[#6B7080]"}`}
-                      >
-                        {statusLine(member)}
-                      </span>
-                      {member.latitude !== null && (
-                        <span
-                          className={`mt-0.5 block truncate text-[10.5px] ${address?.text ? "text-[#9CA3AF]" : "text-[#C4C9D4]"}`}
-                        >
-                          {addressLabel(address)}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Legend row */}
-          <div className="flex shrink-0 flex-wrap gap-3 border-t border-[#EFEFF2] px-4 py-3 text-[11.5px] text-[#6B7080]">
-            {[...Object.values(STATE_STYLE), MISSING_STYLE].map((style) => (
-              <span key={style.label} className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: style.color, opacity: style.opacity }}
-                />
-                {style.label}
-              </span>
-            ))}
-          </div>
-
-          {/* Selected staff day panel */}
-          {selected && (
-            <div className="border-t border-[#EFEFF2] px-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto overscroll-contain">
-              <h3 className="mb-3 text-[13.5px] font-bold text-[#1A1C21]">{selected.name}</h3>
-
-              <DateNav
-                mode={viewMode}
-                date={date}
-                onDate={handleDate}
-                onMode={setViewMode}
-              />
-
-              <div className="mt-3">
-                {timelineLoading && (
-                  <p className="text-xs text-gray-500">Loading timeline…</p>
-                )}
-                {!timelineLoading && shownTimeline && mergedTimeline.length === 0 && (
-                  <p className="text-xs text-gray-500">No activity logged on this day.</p>
-                )}
-                <ol className="space-y-1.5">
-                  {mergedTimeline.map((item, index) => {
-                    if (item.kind === "event") {
-                      const event = item.data;
-                      return (
-                        <li key={`event-${event.entity_id}-${index}`}>
-                          <Link
-                            href={entityHref(event.entity_type)}
-                            className="flex gap-2 rounded-[8px] border border-[#EFEFF2] p-2 text-xs hover:bg-[#F7FBF8]"
-                          >
-                            <span
-                              className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                              style={{ backgroundColor: EVENT_STYLE[event.type].color }}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-semibold text-[#1A1C21]">
-                                {formatTime(event.timestamp)} · {EVENT_STYLE[event.type].label}
-                              </span>
-                              <span className="block truncate text-[#6B7080]">{event.label}</span>
-                              {event.lat === null && (
-                                <span className="block text-[10.5px] text-[#9CA3AF]">No GPS match</span>
-                              )}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    }
-
-                    // Location ping
-                    const point = item.data;
-                    const key = coordKey(point.latitude, point.longitude);
-                    const address = routeAddresses[key];
-                    const stateStyle = STATE_STYLE[point.state as StaffState] ?? STATE_STYLE.idle;
-                    return (
-                      <li key={`loc-${point.recordedAt}-${index}`}>
-                        <div className="flex gap-2 rounded-[8px] border border-[#F0F4F2] bg-[#FAFCFB] p-2 text-xs">
-                          <span
-                            className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: stateStyle.color, opacity: stateStyle.opacity }}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-semibold text-[#1A1C21]">
-                              {formatTime(point.recordedAt)} · {stateStyle.label}
-                            </span>
-                            {address?.text ? (
-                              <span className="block truncate text-[#6B7080]">{address.text}</span>
-                            ) : (
-                              <span className="block text-[10.5px] text-[#C4C9D4]">{addressLabel(address)}</span>
-                            )}
-                          </span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            </div>
-          )}
-        </aside>
-
-        {/* ── Map ── */}
-        <div className="relative order-1 min-h-[430px] lg:order-2">
-          {mapShown && <MapContainer
-            center={[11.2588, 75.7804]}
-            zoom={9}
-            className="h-full min-h-[430px] w-full"
-          >
-            <TileLayer
-              attribution="&copy; OpenStreetMap contributors"
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      <div className="relative min-w-0 flex-1 bg-navy-100">
+        {mapShown && (
+          <div className="absolute inset-0">
+            <MapCanvas
+              staff={staff}
+              selectedId={selectedId}
+              onSelect={(id) => selectUser(id)}
+              route={timeline?.route ?? []}
+              events={timeline?.events ?? []}
+              fit={fit}
+              focus={focus}
+              insets={insets}
+              onReady={setMap}
             />
-            <FitMap points={mapPoints} />
+          </div>
+        )}
 
-            {/* Live staff markers */}
-            {staff
-              .filter((m) => m.latitude !== null && m.longitude !== null)
-              .map((member) => {
-                const style = memberStyle(member);
-                const address = staffAddress(member);
-                return (
-                  <CircleMarker
-                    key={member.userId}
-                    center={[member.latitude!, member.longitude!]}
-                    radius={member.userId === selectedId ? 11 : 8}
-                    pathOptions={{
-                      color: style.color,
-                      fillColor: style.color,
-                      fillOpacity: 0.85 * style.opacity,
-                      opacity: style.opacity,
-                      weight: member.userId === selectedId ? 4 : 2,
-                      className: !member.missingSince && member.state === "moving" ? "staff-moving" : undefined,
-                    }}
-                    eventHandlers={{ click: () => selectUser(member.userId) }}
-                  >
-                    <Popup>
-                      <div className="text-[12px]">
-                        <div className="font-semibold text-[#1A1C21]">{member.name}</div>
-                        <div className="text-[#6B7080]">
-                          {statusLine(member)}
-                        </div>
-                        {member.latitude !== null && (
-                          <div className="mt-1 text-[11px] text-[#9CA3AF]">{addressLabel(address)}</div>
-                        )}
-                      </div>
-                    </Popup>
-                  </CircleMarker>
-                );
-              })}
-
-            {/* Route polyline */}
-            {selected && routePoints.length > 1 && (
-              <Polyline
-                positions={routePoints}
-                pathOptions={{
-                  color: STATE_STYLE[selected.state].color,
-                  weight: 4,
-                  opacity: 0.7,
-                }}
-              />
-            )}
-
-            {/* Event pins with info popups */}
-            {pinnedEvents.map((event, index) => (
-              <CircleMarker
-                key={`event-${event.type}-${event.entity_id}-${index}`}
-                center={[event.lat!, event.lng!]}
-                radius={8}
-                pathOptions={{
-                  color: "#ffffff",
-                  fillColor: EVENT_STYLE[event.type].color,
-                  fillOpacity: 1,
-                  weight: 2.5,
-                }}
-              >
-                <Popup>
-                  <div className="min-w-[150px] text-[12px]">
-                    <div className="mb-1 flex items-center gap-1.5">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: EVENT_STYLE[event.type].color }}
-                      />
-                      <span className="font-semibold text-[#1A1C21]">
-                        {EVENT_STYLE[event.type].label}
-                      </span>
-                    </div>
-                    <div className="font-medium text-[#1A1C21]">{event.label}</div>
-                    <div className="mt-0.5 text-[11px] text-[#6B7080]">
-                      {formatTime(event.timestamp)}
-                    </div>
-                  </div>
-                </Popup>
-              </CircleMarker>
-            ))}
-          </MapContainer>}
+        {/* Live status, top left */}
+        <div className="pointer-events-none absolute left-3 top-3 z-[2] flex items-center gap-2 rounded-full border border-navy-200/80 bg-white/95 px-3 py-1.5 text-[12.5px] text-navy-700 shadow-card backdrop-blur" role="status">
+          <span aria-hidden="true" className="relative flex size-2">
+            <span className="absolute inset-0 animate-ping rounded-full bg-success-600 opacity-60 motion-reduce:animate-none" />
+            <span className="relative size-2 rounded-full bg-success-600" />
+          </span>
+          <span className="font-medium">Live</span>
+          {updatedAt && <span className="text-navy-500">· {formatTime(updatedAt)}</span>}
         </div>
-      </section>
+
+        {/* Zoom and fit, top right: 40px on a mouse, 44px on touch */}
+        <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">
+          <div className="flex flex-col divide-y divide-navy-100 overflow-hidden rounded-control border border-navy-200/80 shadow-card">
+            <button type="button" aria-label="Zoom in" onClick={() => map?.zoomIn()} className={control}><Plus aria-hidden="true" className="size-4" /></button>
+            <button type="button" aria-label="Zoom out" onClick={() => map?.zoomOut()} className={control}><Minus aria-hidden="true" className="size-4" /></button>
+          </div>
+          <button type="button" aria-label={selectedId !== null ? "Fit the day's route" : "Fit all staff"} title={selectedId !== null ? "Fit the day's route" : "Fit all staff"} onClick={fitAll} className={`${control} rounded-control border border-navy-200/80 shadow-card`}>
+            <Maximize2 aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+
+        {!large && (
+          <section
+            aria-label={selectedId !== null ? "Day details" : "Field staff"}
+            className={`absolute inset-x-0 bottom-0 z-[3] flex flex-col rounded-t-[20px] border-t border-navy-200/70 bg-white shadow-[0_-8px_30px_rgb(17_42_70/14%)] ${drag ? "" : "transition-transform duration-300 ease-out motion-reduce:transition-none"}`}
+            style={{ height: fullH, transform: `translateY(${offset}px)` }}
+          >
+            <button
+              type="button"
+              aria-label={sheet === "full" ? "Show more map" : "Show more of the list"}
+              aria-expanded={sheet === "full"}
+              onPointerDown={onHandleDown}
+              onPointerMove={onHandleMove}
+              onPointerUp={onHandleUp}
+              onPointerCancel={() => setDrag(null)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSheet((s) => (s === "full" ? "peek" : "full")); } }}
+              className="tap flex h-7 w-full shrink-0 touch-none cursor-grab items-center justify-center active:cursor-grabbing focus-visible:outline-none focus-visible:[&>span]:bg-brand-600"
+            >
+              <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-navy-200" />
+            </button>
+            {/* Only the part above the fold is reachable while resting; the rest scrolls once the sheet is open. */}
+            <div className="flex min-h-0 flex-col pb-[env(safe-area-inset-bottom)]" style={{ height: (sheet === "full" && !drag ? fullH : peekH) - 28 }}>
+              {panel}
+            </div>
+          </section>
+        )}
+      </div>
+
+      <style>{MAP_CSS}</style>
     </div>
   );
 }
+
+const MAP_CSS = `
+.fm-map .leaflet-container { font: inherit; background: #e1e8f0; }
+.fm-map .fm-tiles { filter: saturate(0.7) contrast(1.02); }
+.fm-map .leaflet-control-attribution { font-size: 10px; background: rgb(255 255 255 / 0.8); border-top-left-radius: 6px; }
+.fm-pin-wrap { background: none; border: 0; }
+.fm-pin { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 9999px;
+  background: #fff; border: 3px solid var(--c); color: #112a46; font-size: 12px; font-weight: 600; letter-spacing: 0.01em;
+  box-shadow: 0 2px 6px rgb(17 42 70 / 25%); transition: transform 150ms ease; }
+.fm-pin.fm-selected { border-width: 4px; font-size: 14px; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.9), 0 4px 14px rgb(17 42 70 / 35%); }
+.fm-pin.fm-connection_lost { opacity: 0.75; border-style: dashed; }
+.fm-pin.fm-moving::after { content: ""; position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid var(--c); animation: fm-ring 1.8s ease-out infinite; }
+.fm-pin { position: relative; }
+.leaflet-marker-icon:focus-visible .fm-pin, .leaflet-marker-icon:focus-visible .fm-event { outline: 3px solid #0e7a4f; outline-offset: 3px; }
+.leaflet-marker-icon:focus { outline: none; }
+.fm-event { display: block; width: 100%; height: 100%; border-radius: 9999px; background: var(--c); border: 3px solid #fff; box-shadow: 0 1px 4px rgb(17 42 70 / 35%); transform: scale(0.75); }
+.fm-map .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 8px 24px rgb(17 42 70 / 18%); }
+.fm-map .leaflet-popup-content { margin: 10px 14px; line-height: 1.35; }
+.fm-popup-kicker { font-size: 11.5px; font-weight: 600; margin: 0; }
+.fm-popup-title { font-size: 13.5px; font-weight: 600; color: #0a1b2e; margin: 2px 0 0; }
+.fm-popup-meta { font-size: 12px; color: #557392; margin: 2px 0 0; }
+@keyframes fm-ring { 0% { opacity: 0.7; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .fm-pin.fm-moving::after { animation: none; opacity: 0.4; } .fm-pin { transition: none; } }
+`;
