@@ -18,6 +18,7 @@
  */
 
 import { useState } from "react";
+import { DateField } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import {
@@ -272,7 +273,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <input type="date" aria-label="New due date" className={input} min={localDate(new Date())} value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateField aria-label="New due date" required min={localDate(new Date())} value={date} onChange={(next) => next && setDate(next)} wrapperClassName="w-44" />
             <input type="time" aria-label="New due time" className={input} value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
           <input aria-label="Reason" className={`${input} w-full`} maxLength={255} placeholder="Reason (optional), e.g. client travelling"

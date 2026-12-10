@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { pickDate } from "../helpers/pickDate";
+import { formatDateKey } from "@/components/ui/Calendar";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LeadTaskActions from "@/features/leads/components/LeadTaskActions";
 import { deleteLeadInteraction, reassignLeadTask, rescheduleLeadTask, updateInteraction, type Interaction } from "@/lib/api/interactions";
@@ -128,7 +130,7 @@ describe("LeadTaskActions calls", () => {
     const expected = new Date();
     expected.setDate(expected.getDate() + 3);
     const iso = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, "0")}-${String(expected.getDate()).padStart(2, "0")}`;
-    expect((screen.getByDisplayValue(iso) as HTMLInputElement).type).toBe("date");
+    expect(screen.getByRole("button", { name: `Due date: ${formatDateKey(iso, true)}` })).toBeTruthy();
   });
 
   it("hides Reschedule from staff when Settings turns it off", () => {
@@ -157,7 +159,7 @@ describe("LeadTaskActions calls", () => {
     const later = new Date();
     later.setDate(later.getDate() + 30);
     const laterDate = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, "0")}-${String(later.getDate()).padStart(2, "0")}`;
-    fireEvent.change(screen.getByLabelText("New due date"), { target: { value: laterDate } });
+    await pickDate("New due date", laterDate);
     fireEvent.change(screen.getByLabelText("New due time"), { target: { value: "14:30" } });
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "client travelling" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -165,10 +167,14 @@ describe("LeadTaskActions calls", () => {
     await waitFor(() => expect(rescheduleLeadTask).toHaveBeenCalledWith("tok", 5, 11, expected, "client travelling"));
   });
 
-  it("reschedule rejects a past time without calling the API", () => {
+  it("reschedule rejects a past time without calling the API", async () => {
     render(<LeadTaskActions task={task()} leadId={5} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
-    fireEvent.change(screen.getByLabelText("New due date"), { target: { value: "2020-01-01" } });
+    // The calendar does not offer past days, so the past moment is earlier today.
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    await pickDate("New due date", today);
+    fireEvent.change(screen.getByLabelText("New due time"), { target: { value: "00:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert").textContent).toContain("past");
     expect(rescheduleLeadTask).not.toHaveBeenCalled();

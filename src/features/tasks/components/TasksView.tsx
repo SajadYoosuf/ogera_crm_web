@@ -16,7 +16,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, DropdownMenu, EmptyState, ErrorState, Input, Modal, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone } from "@/components/ui";
+import { Button, Card, DateField, DropdownMenu, EmptyState, ErrorState, Input, Modal, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listAllEmployees } from "@/lib/api/employees";
@@ -327,13 +327,12 @@ export default function TasksView() {
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                <Input
-                  type="date"
+                <DateField
                   aria-label="Due date"
-                  title="Show tasks due on this day"
+                  placeholder="Any due date"
                   value={filters.dueDate}
-                  onChange={(e) => setParams({ date: e.target.value || null })}
-                  wrapperClassName="col-span-2 sm:col-span-1 sm:w-44"
+                  onChange={(next) => setParams({ date: next || null })}
+                  wrapperClassName="col-span-2 sm:col-span-1 sm:w-48"
                 />
                 <SelectMenu aria-label="Task type" placeholder="Type" value={filters.activityType || undefined} onValueChange={(v) => setParams({ type: v === ALL ? null : v })} options={withAll("types", activityOptions)} wrapperClassName="min-w-0 sm:w-40" />
                 <SelectMenu aria-label="Priority" placeholder="Priority" value={filters.priority || undefined} onValueChange={(v) => setParams({ priority: v === ALL ? null : v })} options={withAll("priorities", priorityOptions)} wrapperClassName="min-w-0 sm:w-40" />
@@ -367,7 +366,7 @@ export default function TasksView() {
                       </tr>
                     </THead>
                     <tbody>
-                      {isLoading ? (
+                      {isLoading && items.length === 0 ? (
                         <SkeletonRows columns={tableColumns.length + 1} />
                       ) : items.length === 0 ? (
                         <tr>

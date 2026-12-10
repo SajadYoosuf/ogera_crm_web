@@ -9,7 +9,7 @@
  * the backend stores it in `notes`.
  */
 
-import { Input } from "@/components/ui";
+import { DateField, Input } from "@/components/ui";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { apiCall } from "@/lib/api/auth";
@@ -162,7 +162,7 @@ export function QuotationForm({ contactId, leadId, existing, onSaved, onCancel }
         <h3 className={SECTION_TITLE}>Quote details</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Date" readOnly value={new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} hint="Set to today when the quote is saved." />
-          <Input label="Valid until" type="date" value={validUntil} min={todayISO()} onChange={(e) => setValidUntil(e.target.value)} hint="Optional. The last day the prices hold." />
+          <DateField label="Valid until" placeholder="No end date" value={validUntil} min={todayISO()} onChange={setValidUntil} hint="Optional. The last day the prices hold." />
         </div>
       </div>
 

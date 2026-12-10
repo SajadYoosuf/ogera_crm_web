@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickDate } from "../helpers/pickDate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TasksView from "@/features/tasks/components/TasksView";
 import { listLeadTasks, reassignLeadTask, updateInteraction, type LeadTask, type LeadTaskList } from "@/lib/api/interactions";
@@ -87,7 +88,7 @@ describe("TasksView", () => {
   it("picking a due date writes it to the URL and ignores a malformed one", async () => {
     render(<TasksView />);
     await screen.findByText("Ravi Kumar");
-    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2026-12-05" } });
+    await pickDate("Due date", "2026-12-05");
     expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?date=2026-12-05", { scroll: false });
   });
 

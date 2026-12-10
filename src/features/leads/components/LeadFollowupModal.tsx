@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Modal } from "@/components/ui";
+import { Button, DateField, Modal } from "@/components/ui";
 
 /**
  * LeadFollowupModal — schedule a future task on a lead or a contact.
@@ -250,16 +250,10 @@ export default function LeadFollowupModal(props: Props) {
 
           {/* Date & Time */}
           <div className="grid grid-cols-2 gap-3">
+            <DateField label="Due date" required value={date} min={today} onChange={(next) => next && setDate(next)} />
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-navy-700">
-                Due Date <span className="text-red-500">*</span>
-              </label>
-              <input type="date" min={today} value={date}
-                onChange={(e) => setDate(e.target.value)} className={inputCls} />
-            </div>
-            <div>
-              <label className="mb-1 block text-[13px] font-medium text-navy-700">Due Time</label>
-              <input type="time" value={time} placeholder={settings.default_due_time}
+              <label htmlFor="followup-due-time" className="mb-1.5 block text-[13px] font-medium leading-5 text-navy-700">Due time</label>
+              <input id="followup-due-time" type="time" value={time} placeholder={settings.default_due_time}
                 title={`Leave empty for ${settings.default_due_time}`}
                 onChange={(e) => setTime(e.target.value)} className={inputCls} />
             </div>
