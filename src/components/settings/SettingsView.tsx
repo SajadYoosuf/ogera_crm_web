@@ -30,8 +30,9 @@ import PipelineStagesTab from "./PipelineStagesTab";
 import { BranchesTab, DistrictsTab, LeadSourcesTab } from "./CatalogTabs";
 import FollowupsSettingsTab from "@/features/settings/components/FollowupsSettingsTab";
 import RolesTab from "./RolesTab";
+import WhatsAppLanguagesTab from "./WhatsAppLanguagesTab";
 
-export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "followups" | "products_fields" | "pipeline_stages" | "feature_access" | "roles";
+export type SettingsTabKey = "general" | "account" | "team" | "integrations" | "whatsapp" | "templates" | "lead_statuses" | "lead_sources" | "branches" | "districts" | "whatsapp_languages" | "followups" | "products_fields" | "pipeline_stages" | "feature_access" | "roles";
 
 type SectionItem = {
   key: SettingsTabKey;
@@ -79,19 +80,6 @@ const SECTIONS: SectionItem[] = [
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="2" y="3" width="20" height="14" rx="2" />
         <path d="M8 21h8M12 17v4" />
-      </svg>
-    ),
-  },
-
-  {
-    key: "whatsapp",
-    label: "WhatsApp",
-    description: "Business API connection",
-    headOnly: true,
-    icon: (
-      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z" />
-        <path d="M9 8.5c.3 2.6 2.4 5 5.5 6l1.2-1.3-2-1-.8.7c-.9-.4-1.6-1.2-2-2l.7-.8-1-2z" />
       </svg>
     ),
   },
@@ -155,6 +143,19 @@ const SECTIONS: SectionItem[] = [
       <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="10" r="3" />
         <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+      </svg>
+    ),
+  },
+
+  {
+    key: "whatsapp_languages",
+    label: "WhatsApp languages",
+    description: "Languages for WhatsApp templates",
+    headOnly: true,
+    icon: (
+      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" />
       </svg>
     ),
   },
@@ -290,6 +291,7 @@ export default function SettingsView() {
           {current === "lead_sources" && <LeadSourcesTab />}
           {current === "branches" && <BranchesTab />}
           {current === "districts" && <DistrictsTab />}
+          {current === "whatsapp_languages" && <WhatsAppLanguagesTab />}
           {current === "products_fields" && <ProductsFieldsSettingsTab />}
           {current === "pipeline_stages" && <PipelineStagesTab />}
           {current === "followups" && <FollowupsSettingsTab />}

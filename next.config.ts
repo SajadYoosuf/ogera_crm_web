@@ -22,6 +22,25 @@ function backendOrigin(): string {
 }
 
 /**
+ * Hosts that serve uploaded media (template header images, lead files). Templates store absolute
+ * URLs, so an image can come from a different host than the API this build talks to. Defaults to
+ * the production API host, and NEXT_PUBLIC_MEDIA_BASE_URL can override it.
+ */
+function mediaOrigins(): string {
+  const origins = new Set(["https://api.crm.ogera.biz"]);
+  // Media files are read from NEXT_PUBLIC_MEDIA_BASE_URL and uploaded to NEXT_PUBLIC_UPLOAD_BASE_URL.
+  for (const configured of [process.env.NEXT_PUBLIC_MEDIA_BASE_URL, process.env.NEXT_PUBLIC_UPLOAD_BASE_URL]) {
+    if (!configured) continue;
+    try {
+      origins.add(new URL(configured).origin);
+    } catch {
+      // Ignore a malformed value; the default host still applies.
+    }
+  }
+  return [...origins].join(" ");
+}
+
+/**
  * Content-Security-Policy. Next.js adds small inline scripts to every page, so script-src keeps
  * 'unsafe-inline' until a per-request nonce is set up (a follow-up). The other rules still block
  * framing, plugins, base-tag injection and any request to a host that is not listed here.
@@ -31,9 +50,9 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${backendOrigin()} https://*.tile.openstreetmap.org`,
+  `img-src 'self' data: blob: ${backendOrigin()} ${mediaOrigins()} https://*.tile.openstreetmap.org`,
   "font-src 'self' data:",
-  `connect-src 'self' ${backendOrigin()} https://nominatim.openstreetmap.org https://*.googleapis.com https://www.gstatic.com${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self' ${backendOrigin()} ${mediaOrigins()} https://nominatim.openstreetmap.org https://*.googleapis.com https://www.gstatic.com${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",

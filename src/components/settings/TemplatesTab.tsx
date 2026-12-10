@@ -86,7 +86,7 @@ export default function TemplatesTab() {
       const saved = editing === "new" ? await createTemplate(token, input) : await updateTemplate(token, editing.id, input);
       if (thenSubmit) await submitTemplate(token, saved.id);
       setEditing(null);
-      setNotice({ text: thenSubmit ? "Sent to Meta for review." : editing !== "new" && !editing.can_submit ? "Saved and sent to Meta for a new review." : "Draft saved.", tone: "ok" });
+      setNotice({ text: thenSubmit ? "Sent to Meta for review." : "Draft saved.", tone: "ok" });
       await load();
     } catch (caught) {
       setFormError(errorText(caught, "The template could not be saved."));
@@ -208,6 +208,7 @@ export default function TemplatesTab() {
                   )}
                 </div>
                 {t.rejection_reason && t.status === "REJECTED" && <p className="text-xs text-rose-700">Meta&apos;s reason: {t.rejection_reason}</p>}
+                {t.status === "REJECTED" && t.can_edit && !t.can_submit && canEdit && <p className="text-xs text-[#6B7080]">Edit the template to address the issue, then submit it again for review.</p>}
                 {t.submission_error && <p className="text-xs text-rose-700">Last error from Meta: {t.submission_error}</p>}
               </li>
             );

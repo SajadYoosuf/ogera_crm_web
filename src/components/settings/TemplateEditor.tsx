@@ -22,7 +22,7 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateInput,
 } from "@/features/whatsapp/api/templates";
-import { API_BASE_URL, MEDIA_ORIGIN } from "@/lib/api/auth";
+import { API_BASE_URL, MEDIA_ORIGIN, UPLOAD_API_BASE_URL } from "@/lib/api/auth";
 import { Panel } from "./ui";
 import { waAccent, waInput, waSecondary, waTextarea } from "./waControls";
 
@@ -116,8 +116,10 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
     setUploadError("");
     setUploading(true);
     try {
-      const { url } = await uploadTemplateMedia(token, file, API_BASE_URL);
-      set("headerMediaUrl", url);
+      const { url } = await uploadTemplateMedia(token, file, UPLOAD_API_BASE_URL);
+      // Upload goes to the backend in API_BASE_URL (local for testing), but the stored link
+      // uses MEDIA_ORIGIN (NEXT_PUBLIC_MEDIA_BASE_URL, production) so Meta and the preview can fetch it.
+      set("headerMediaUrl", url.startsWith("/") ? `${MEDIA_ORIGIN}${url}` : url);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
     } finally {
