@@ -8,7 +8,9 @@
  * so the modal reloads this list and the timeline.
  */
 
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { formatRupees } from "@/lib/shared/format";
 import { SpinnerRow } from "@/components/Spinner";
@@ -58,21 +60,21 @@ export default function ContactProductsSection({ contactId, refreshKey, onChange
   }, [contactId, token, refreshKey]);
 
   return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">Products · {lines.length}</h3>
+    <section aria-label="Products" className="min-w-0 rounded-card border border-navy-200/70 bg-white p-4 shadow-card sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+          Products of interest
+          {lines.length > 0 && <span className="rounded-full bg-navy-100 px-1.5 text-xs font-medium tabular-nums text-navy-600">{lines.length}</span>}
+        </h3>
         {canEdit && (
-          <button type="button" onClick={() => setShowPicker(true)}
-            className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
-            Attach product
-          </button>
+          <Button size="sm" onClick={() => setShowPicker(true)} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Attach product</Button>
         )}
       </div>
 
       {error && <p className="mb-2 text-sm text-danger-600">{error}</p>}
       {loading && <SpinnerRow label="Loading products…" />}
       {!loading && lines.length === 0 && (
-        <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-500">No products attached yet.</p>
+        <p className="rounded-control border border-dashed border-navy-200 px-4 py-5 text-center text-sm text-navy-500">No products yet. Attach the ones this contact is interested in.</p>
       )}
 
       {lines.length > 0 && (

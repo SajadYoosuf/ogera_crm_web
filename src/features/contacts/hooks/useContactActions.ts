@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useContactEditor } from "@/features/contacts/hooks/useContactEditor";
 import type { ContactFieldDefinition, LeadSource } from "@/features/contacts/api/contacts";
 import type { Contact } from "@/features/contacts/utils";
@@ -14,31 +14,14 @@ type Options = {
 };
 
 /**
- * Edit, delete and detail-modal state for one contact. The Contacts list and the Pipeline board both use it,
+ * Edit and delete state for one contact, and opening its page. The Contacts list and the Pipeline board both use it,
  * and render the dialogs with <ContactDialogs actions={...} lookups={...} />.
  */
 export function useContactActions({ leadSources, consumerFields, partnerFields, onChanged }: Options) {
   const editor = useContactEditor({ leadSources, onSaved: onChanged, consumerFields, partnerFields });
-  const [detailContact, setDetailContact] = useState<Contact | null>(null);
+  const router = useRouter();
+  // A contact opens as its own page, like a quote or a sale.
+  const openDetail = (contact: Contact) => router.push(`/dashboard/contacts/${contact.id}`);
 
-  const openDetail = (contact: Contact) => setDetailContact(contact);
-
-  // Any stage, activity or follow-up change happens inside the modal, so closing it reloads the screen.
-  const closeDetail = () => {
-    setDetailContact(null);
-    void onChanged();
-  };
-
-  const editFromDetail = (contact: Contact) => {
-    setDetailContact(null);
-    editor.openEditor(contact);
-  };
-
-  const deleteFromDetail = (contact: Contact) => {
-    setDetailContact(null);
-    editor.setFormError("");
-    editor.setDeleteTarget(contact);
-  };
-
-  return { ...editor, detailContact, openDetail, closeDetail, editFromDetail, deleteFromDetail };
+  return { ...editor, openDetail };
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
+import ContactRecord from "@/features/contacts/components/ContactRecord";
 import { getContactSales, type ContactSalesResponse } from "@/features/contacts/api/contacts";
 import type { Contact } from "@/features/contacts/utils";
 
@@ -67,22 +67,22 @@ function makeSalesResponse(overrides: Partial<ContactSalesResponse> = {}): Conta
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe("ContactDetailModal — Purchases tab button", () => {
+describe("ContactRecord — Purchases tab button", () => {
   it("renders the Purchases tab button", () => {
     mockGetContactSales.mockReturnValue(new Promise(() => {}));
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByRole("tab", { name: "Purchases" })).toBeTruthy();
   });
 
-  it("does not fetch sales on modal open (before tab is clicked)", () => {
+  it("does not fetch sales on page open (before tab is clicked)", () => {
     mockGetContactSales.mockReturnValue(new Promise(() => {}));
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     expect(mockGetContactSales).not.toHaveBeenCalled();
   });
 
   it("fetches sales only after the Purchases tab is clicked", async () => {
     mockGetContactSales.mockResolvedValue(makeSalesResponse());
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     expect(mockGetContactSales).not.toHaveBeenCalled();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
@@ -90,19 +90,19 @@ describe("ContactDetailModal — Purchases tab button", () => {
   });
 });
 
-describe("ContactDetailModal — Purchases tab content", () => {
+describe("ContactRecord — Purchases tab content", () => {
   beforeEach(() => {
     mockGetContactSales.mockResolvedValue(makeSalesResponse());
   });
 
   it("renders sale cards after clicking the tab", async () => {
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     expect(await screen.findByText("S-001")).toBeTruthy();
   });
 
   it("updates tab label to Purchases · N after data loads", async () => {
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: /^Purchases\s*1$/ })).toBeTruthy());
   });
@@ -110,22 +110,22 @@ describe("ContactDetailModal — Purchases tab content", () => {
   // Note: ContactSalesTab unmounts on tab switch (conditional rendering), so it fetches again
   // on remount. The no-re-fetch-within-same-mount guarantee is tested in contact-sales-tab.test.tsx.
   it("hides sales content when switching to another tab", async () => {
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     await screen.findByText("S-001");
 
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "History" }));
     expect(screen.queryByText("S-001")).toBeNull();
   });
 });
 
-describe("ContactDetailModal — Purchases tab empty state", () => {
+describe("ContactRecord — Purchases tab empty state", () => {
   it("shows empty state when the contact has no sales", async () => {
     mockGetContactSales.mockResolvedValue(
       makeSalesResponse({ summary: { total_count: 0, lifetime_value: "0.00", outstanding_balance: "0.00" }, items: [] }),
     );
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     expect(await screen.findByText("No purchases recorded yet.")).toBeTruthy();
   });
@@ -134,7 +134,7 @@ describe("ContactDetailModal — Purchases tab empty state", () => {
     mockGetContactSales.mockResolvedValue(
       makeSalesResponse({ summary: { total_count: 0, lifetime_value: "0.00", outstanding_balance: "0.00" }, items: [] }),
     );
-    render(<ContactDetailModal contact={makeContact()} onClose={vi.fn()} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<ContactRecord contact={makeContact()} onEdit={vi.fn()} onDelete={vi.fn()} />);
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Purchases" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: /^Purchases\s*0$/ })).toBeTruthy());
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { ShoppingBag } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
 
 /**
@@ -14,7 +15,7 @@ export default function SalePromptModal({ contactName, onCreate, onLater }: {
 }) {
   return (
     <Modal open onClose={onLater} size="sm" title={<>Create sale for {contactName}?</>} description="They are now at Won. Their products are ready to bill."
-      footer={<><Button onClick={onLater}>Later</Button><Button variant="primary" onClick={onCreate}>Create sale</Button></>}>
+      footer={<><Button onClick={onLater}>Later</Button><Button variant="primary" onClick={onCreate} leadingIcon={<ShoppingBag className="size-4" aria-hidden="true" />}>Create sale</Button></>}>
       <span className="sr-only">Choose Later to decide afterwards.</span>
     </Modal>
   );

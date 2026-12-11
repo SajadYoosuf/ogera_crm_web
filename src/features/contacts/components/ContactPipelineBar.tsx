@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * ContactPipelineBar — the pipeline stage bar in the contact header.
+ * ContactPipelineBar — the deal stage track on the dark band of the contact drawer. Each stage is a step;
+ * choosing one moves the contact there.
  *
  *   Stages   — GET /pipeline/stages?contact_type=… (the board columns for this contact's type)
  *   Current  — GET /contacts/{id}/stage (404 means no stage yet)
@@ -14,7 +15,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { useEnumOptions } from "@/hooks/useEnumOptions";
-import { Button, Modal, Textarea } from "@/components/ui";
+import { Button, Modal, RecordTrack, Textarea, type TrackStep } from "@/components/ui";
 import SelectField from "@/components/SelectField";
 import {
   getContactStage,
@@ -108,33 +109,40 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
     void move(stage);
   }
 
+  // Lost and Inactive are exits, shown after a gap; the rest are the road, in board order.
+  const ordered = [...stages].sort((x, y) => x.order_index - y.order_index);
+  const road = ordered.filter((stage) => !REASON_SLUGS.has(stage.slug));
+  const exits = ordered.filter((stage) => REASON_SLUGS.has(stage.slug));
+  const currentIndex = road.findIndex((stage) => stage.id === current?.stage_id);
+  const canChoose = canMove && !busy && !loading;
+  const steps: TrackStep[] = road.map((stage, index) => ({
+    key: String(stage.id),
+    label: stage.label,
+    state: index === currentIndex ? "current" : currentIndex >= 0 && index < currentIndex ? "done" : "todo",
+    onSelect: canChoose ? () => choose(stage) : undefined,
+  }));
+  const closed: TrackStep[] = exits.map((stage) => ({
+    key: String(stage.id),
+    label: stage.label,
+    state: stage.id === current?.stage_id ? "lost" : "todo",
+    onSelect: canChoose ? () => choose(stage) : undefined,
+  }));
+
   return (
     <div className="space-y-2">
-      <label className="flex max-w-sm flex-col gap-1">
-        <span className="text-xs font-semibold text-navy-700">Deal stage</span>
-        <select
-          aria-label="Deal stage"
-          value={current?.stage_id != null ? String(current.stage_id) : ""}
-          disabled={!canMove || busy || loading || stages.length === 0}
-          onChange={(e) => {
-            const stage = stages.find((item) => String(item.id) === e.target.value);
-            if (stage) choose(stage);
-          }}
-          className="h-10 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-900 outline-none transition-colors focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400"
-        >
-          {loading && <option value="">Loading deal stages…</option>}
-          {!loading && stages.length === 0 && <option value="">No deal stages for this contact type</option>}
-          {!loading && stages.length > 0 && current?.stage_id == null && <option value="">Select a stage</option>}
-          {stages.map((stage) => (
-            <option key={stage.id} value={String(stage.id)}>{stage.label}</option>
-          ))}
-        </select>
-      </label>
-      <p className="text-xs text-navy-500">
-        {current ? `Current stage: ${current.stage_name}` : "No stage set yet."}
-        {!canMove && " You can view the stage but not change it."}
-      </p>
-      {error && !reasonStage && <p role="alert" className="text-xs text-danger-600">{error}</p>}
+      {loading ? (
+        <p className="text-xs text-white/60">Loading deal stages…</p>
+      ) : stages.length === 0 ? (
+        <p className="text-xs text-white/60">No deal stages are set up for this contact type.</p>
+      ) : (
+        <RecordTrack label="Deal stage" steps={steps} closed={closed} disabled={!canChoose} />
+      )}
+      {!loading && (
+        <p className="text-xs text-white/55">
+          {busy ? "Moving…" : !current ? "No stage yet. Choose one to start." : canMove ? "Choose a stage to move this contact." : "You can see the stage but not change it."}
+        </p>
+      )}
+      {error && !reasonStage && <p role="alert" className="inline-block rounded-md bg-danger-600/90 px-2 py-1 text-xs text-white">{error}</p>}
       {reasonStage && (
         <LossReasonDialog
           stageLabel={reasonStage.label}

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Dialogs shared by the Contacts list and the Pipeline board: the contact detail modal, the add / edit
- * form and the delete confirmation. State and handlers come from `useContactActions`, so both screens
+ * Dialogs shared by the Contacts list, the Pipeline board and the contact page: the add / edit form and
+ * the delete confirmation. State and handlers come from `useContactActions`, so both screens
  * edit and delete a contact the same way.
  */
 
@@ -13,7 +13,6 @@ import PhoneField from "@/components/PhoneField";
 import SearchPicker from "@/components/SearchPicker";
 import SelectField from "@/components/SelectField";
 import { Button, Input, Modal, SegmentedControl, StatusPill, Textarea, UiIcon } from "@/components/ui";
-import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
 import ContactFieldInput from "@/features/contacts/components/ContactFieldInput";
 import type { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import type { useContactLookups } from "@/features/contacts/hooks/useContactLookups";
@@ -42,7 +41,6 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
   const {
     editor, closeEditor, updateForm, saveContact, searchReferral, sourceValue,
     deleteTarget, setDeleteTarget, deleteContact, isSaving, formError, selectedReferral, setSelectedReferral,
-    detailContact, closeDetail, editFromDetail, deleteFromDetail,
     stagedProducts, addStagedProduct, removeStagedProduct,
   } = actions;
   /** Bumped after an attach or detach on an existing contact, so its Products list reloads. */
@@ -86,13 +84,6 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
 
   return (
     <>
-      <ContactDetailModal
-        contact={detailContact}
-        onClose={closeDetail}
-        onEdit={editFromDetail}
-        onDelete={deleteFromDetail}
-      />
-
       <Modal
         open={Boolean(editor)}
         onClose={closeEditor}

@@ -1,24 +1,17 @@
 "use client";
 
 /**
- * ContactDetailModal — opened by clicking a contact row. Mirrors LeadDetailModal.
- *
- * Header (always visible): name, type, phone, branch, Delete. Under it: the pipeline bar.
- * Tabs:
- *   Details & Timeline — contact details, the Products attached to the contact (attach, edit, detach),
- *                        and the timeline
- *   Activity Log       — every logged activity, with New activity at the top right
- *   Follow-ups         — every scheduled task with status and priority, with New follow-up at the top right
- *   Quotations         — the contact's quotes, with New quote (opens the quote create page)
- *
- * The Follow-ups tab is read-only, the same as the lead modal's tab. Changing a follow-up is done
- * on the Tasks page.
+ * ContactRecord — the body of a contact's page (/dashboard/contacts/{id}), in the same shape as the quote
+ * and sale pages: a dark band with who they are, how to reach them and their deal stage (click a stage to
+ * move them), then the work on the left (history, activity, follow-ups, quotations, purchases) and the
+ * next step, details and products of interest on the right.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { CalendarClock, CalendarPlus, NotebookPen, Pencil, Phone, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { Button, Drawer, StatusPill, Tabs, type TabItem } from "@/components/ui";
+import { Button, ON_DARK_BUTTON, PersonChip, RECORD_BAND, RecordFacts, RecordPanel, Tabs, Tooltip, buttonClass, cn, type TabItem } from "@/components/ui";
 import { KIND_LABELS, type Contact } from "@/features/contacts/utils";
 import { isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
@@ -35,42 +28,20 @@ import WhatsAppButton from "@/features/leads/components/WhatsAppButton";
 import ContactSalesTab from "@/features/contacts/components/ContactSalesTab";
 import { QuotationList } from "@/features/quotations/components/QuotationList";
 
-type Tab = "details" | "activity" | "followups" | "quotations" | "purchases";
-
-const TAB_LABELS: Record<Tab, string> = {
-  details: "Details & Timeline",
-  activity: "Activity Log",
-  followups: "Follow-ups",
-  quotations: "Quotations",
-  purchases: "Purchases",
-};
+export type ContactTab = "history" | "activity" | "followups" | "quotations" | "purchases";
+type Tab = ContactTab;
 
 type Props = {
-  contact: Contact | null;
-  /** Tab to show when the dialog opens. Defaults to Details & Timeline. */
+  contact: Contact;
+  /** Tab to show first. Defaults to History. */
   initialTab?: Tab;
-  onClose: () => void;
-  /** Open the edit form for this contact (opens the existing editor modal). */
+  /** Open the edit form for this contact. */
   onEdit: (contact: Contact) => void;
-  /** Open the delete confirmation for this contact. */
+  /** Ask to delete this contact. */
   onDelete: (contact: Contact) => void;
 };
 
-export default function ContactDetailModal({ contact, initialTab, onClose, onEdit, onDelete }: Props) {
-  if (!contact) return null;
-  return (
-    <ContactDetailDialog
-      key={contact.id}
-      contact={contact}
-      initialTab={initialTab}
-      onClose={onClose}
-      onEdit={onEdit}
-      onDelete={onDelete}
-    />
-  );
-}
-
-function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }: Props & { contact: Contact }) {
+export default function ContactRecord({ contact, initialTab, onEdit, onDelete }: Props) {
   const { token, user } = useAuth();
   const canEdit = true; // every signed-in person edits the contacts they hold; the server checks ownership
   // Delete is for head roles only (admin / manager).
@@ -78,7 +49,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   const telHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : null;
   const { settings: followupSettings } = useFollowupSettings();
   const canCreateFollowup = isLeadHead(user) || followupSettings.allow_staff_create_followup;
-  const [tab, setTab] = useState<Tab>(initialTab ?? "details");
+  const [tab, setTab] = useState<Tab>(initialTab ?? "history");
   const [purchasesCount, setPurchasesCount] = useState<number | null>(null);
 
   const [logs, setLogs] = useState<Interaction[]>([]);
@@ -137,33 +108,23 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   }
 
   const contactName = contact.name || contact.phone;
-
-  const phoneIcon = <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>;
-  const kindTone = contact.kind === "partner" ? "brand" : contact.kind === "dealer" ? "warning" : "info";
-  const section = (title: string, action?: React.ReactNode) => (
+  const kindLabel = KIND_LABELS[contact.kind] ?? contact.kind;
+  const emptyBox = (text: string) => <p className="rounded-control border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">{text}</p>;
+  const toolbar = (text: string, action?: ReactNode) => (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h3 className="text-sm font-semibold text-navy-900">{title}</h3>
+      <p className="text-sm text-navy-500">{text}</p>
       {action}
     </div>
   );
-  const emptyBox = (text: string) => <p className="rounded-card border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">{text}</p>;
+  const openTasks = tasks.filter((t) => t.status !== "completed");
 
   const tabs: TabItem[] = [
-    {
-      value: "details", label: "Overview",
-      content: (
-        <div className="flex flex-col gap-6">
-          <section>{section("Details")}<ContactDetails contact={contact} /></section>
-          <ContactProductsSection contactId={contact.id} refreshKey={refreshKey} onChanged={refreshAll} canEdit={canEdit} />
-          <section>{section("Timeline")}<ContactTimeline contactId={contact.id} refreshKey={timelineKey} /></section>
-        </div>
-      ),
-    },
+    { value: "history", label: "History", content: <ContactTimeline contactId={contact.id} refreshKey={timelineKey} /> },
     {
       value: "activity", label: "Activity", count: logs.length,
       content: (
         <>
-          {section("Activity log", <Button size="sm" variant="primary" onClick={() => setShowLogModal(true)}>New activity</Button>)}
+          {toolbar("Calls, visits and messages, newest first.", <Button size="sm" onClick={() => setShowLogModal(true)} leadingIcon={<NotebookPen className="size-4" aria-hidden="true" />}>New activity</Button>)}
           {listsLoading && <SpinnerRow label="Loading activity…" />}
           {!listsLoading && logs.length === 0 && emptyBox("No activity logged yet.")}
           {logs.length > 0 && (
@@ -178,7 +139,7 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
       value: "followups", label: "Follow-ups", count: tasks.length,
       content: (
         <>
-          {section("Follow-ups", canCreateFollowup ? <Button size="sm" variant="primary" onClick={() => setShowFollowupModal(true)}>New follow-up</Button> : undefined)}
+          {toolbar("Planned calls and visits.", canCreateFollowup ? <Button size="sm" onClick={() => setShowFollowupModal(true)} leadingIcon={<CalendarPlus className="size-4" aria-hidden="true" />}>New follow-up</Button> : undefined)}
           {listsLoading && <SpinnerRow label="Loading follow-ups…" />}
           {!listsLoading && tasks.length === 0 && emptyBox("No follow-ups scheduled.")}
           {tasks.length > 0 && <ul className="space-y-3">{tasks.map((t) => <FollowupCard key={t.id} task={t} compact />)}</ul>}
@@ -190,27 +151,85 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
   ];
 
   return (
-    <>
-      <Drawer open onClose={onClose} size="lg" title={contactName}
-        description={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill tone={kindTone} dot={false} size="sm">{KIND_LABELS[contact.kind] ?? contact.kind}</StatusPill><span className="tabular-nums">{contact.phone}</span>{contact.branch && <span className="capitalize">· {contact.branch}</span>}</span>}>
-        <div className="-mx-1 flex flex-col gap-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {telHref && <a href={telHref} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-navy-200 bg-white px-4 text-sm font-medium text-navy-800 shadow-card transition-colors hover:border-navy-300 hover:bg-navy-50 sm:min-h-9">{phoneIcon}Call</a>}
-            {contact.leadId ? <WhatsAppButton leadId={contact.leadId} alreadySent={false} /> : <Button disabled title="Only contacts converted from a lead can get a WhatsApp message">WhatsApp</Button>}
-            {canEdit && <Button onClick={() => onEdit(contact)}>Edit</Button>}
-            {canDelete && <Button variant="danger" className="ml-auto" onClick={() => onDelete(contact)}>Delete</Button>}
+    <div className="space-y-4 sm:space-y-5">
+      {listsError && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{listsError}</p>}
+
+      {/* Header band */}
+      <section aria-label="Contact summary" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg sm:p-6", RECORD_BAND)}>
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            <p className="text-sm text-white/65">{kindLabel} contact{contact.source ? ` from ${contact.source}` : ""}</p>
+            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">{contact.name || <span className="italic text-white/70">Unnamed contact</span>}</h2>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/75">
+              <span className="tabular-nums">{contact.phone}</span>
+              {(contact.branch || contact.district) && <span className="capitalize">{[contact.branch, contact.district].filter(Boolean).join(", ")}</span>}
+              <span className="inline-flex items-center gap-1.5">Owner <PersonChip name={contact.assignedTo} className="text-white [&>span:first-child]:bg-white/15 [&>span:first-child]:text-white" /></span>
+            </div>
           </div>
-          <div className="rounded-card border border-navy-100 bg-navy-50/60 px-4 py-3">
-            <ContactPipelineBar contact={contact} canMove={canEdit} onMoved={refreshTimeline} />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {telHref && <a href={telHref} className={buttonClass("primary", "md")}><Phone className="size-4" aria-hidden="true" />Call</a>}
+            {contact.leadId
+              ? <WhatsAppButton leadId={contact.leadId} alreadySent={false} onDark />
+              : <Tooltip label="Only contacts that came from a lead can get the WhatsApp welcome message"><span tabIndex={0} className="inline-flex min-h-11 cursor-not-allowed items-center rounded-control border border-white/10 px-4 text-sm font-medium text-white/45 sm:min-h-9">Send WhatsApp</span></Tooltip>}
+            {canEdit && <Button className={ON_DARK_BUTTON} onClick={() => onEdit(contact)} leadingIcon={<Pencil className="size-4" aria-hidden="true" />}>Edit</Button>}
+            {canDelete && (
+              <Tooltip label="Delete contact">
+                <button type="button" aria-label={`Delete ${contactName}`} onClick={() => onDelete(contact)}
+                  className="inline-flex size-11 items-center justify-center rounded-control text-white/60 transition-colors hover:bg-danger-600/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:size-9">
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
+            )}
           </div>
-          {listsError && <p role="alert" className="text-sm text-danger-600">{listsError}</p>}
-          <Tabs items={tabs} value={tab} onValueChange={(value) => setTab(value as Tab)} />
         </div>
-      </Drawer>
+        <div className="mt-5 border-t border-white/10 pt-4">
+          <p className="mb-2 text-xs font-medium text-white/60">Deal stage</p>
+          <ContactPipelineBar contact={contact} canMove={canEdit} onMoved={refreshTimeline} />
+        </div>
+      </section>
+
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* Next step: first on phones, top of the side column on desktop */}
+        <section aria-label="Next step" className="relative overflow-hidden rounded-card border border-brand-600/30 bg-white p-4 shadow-card sm:p-5 lg:col-start-2 lg:row-start-1">
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+          <p className="text-xs font-medium text-brand-700">Next step</p>
+          {listsLoading ? (
+            <p className="mt-1 text-sm text-navy-500">Loading…</p>
+          ) : openTasks.length > 0 ? (
+            <>
+              <h2 className="mt-1 text-base font-semibold text-navy-900">{openTasks[0].title || typeLabel(openTasks[0].activity_type, openTasks[0].custom_label)}</h2>
+              <p className={cn("mt-1 flex items-center gap-1.5 text-sm", openTasks[0].is_overdue ? "font-medium text-danger-600" : "text-navy-600")}>
+                <CalendarClock className="size-4" aria-hidden="true" />
+                {openTasks[0].due_at ? `${openTasks[0].is_overdue ? "Was due" : "Due"} ${formatDateTime(openTasks[0].due_at)}` : "No due time"}
+              </p>
+              {openTasks.length > 1 && <p className="mt-1 text-xs text-navy-500">{openTasks.length - 1} more open {openTasks.length === 2 ? "follow-up" : "follow-ups"}</p>}
+            </>
+          ) : (
+            <>
+              <h2 className="mt-1 text-base font-semibold text-navy-900">No follow-up planned</h2>
+              <p className="mt-1 text-sm text-navy-600">Log what happened on the last call, then plan the next one.</p>
+            </>
+          )}
+          <div className="mt-4 grid gap-2">
+            <Button variant="primary" onClick={() => setShowLogModal(true)} leadingIcon={<NotebookPen className="size-4" aria-hidden="true" />}>Log activity</Button>
+            {canCreateFollowup && <Button onClick={() => setShowFollowupModal(true)} leadingIcon={<CalendarPlus className="size-4" aria-hidden="true" />}>Plan follow-up</Button>}
+          </div>
+        </section>
+
+        <section aria-label="Contact work" className="min-w-0 rounded-card border border-navy-200/70 bg-white px-4 pb-5 pt-2 shadow-card sm:px-5 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:self-start">
+          <Tabs items={tabs} value={tab} onValueChange={(value) => setTab(value as Tab)} />
+        </section>
+
+        <RecordPanel title="Details" className="lg:col-start-2"><ContactDetails contact={contact} /></RecordPanel>
+        <div className="lg:col-start-2 lg:self-start">
+          <ContactProductsSection contactId={contact.id} refreshKey={refreshKey} onChanged={refreshAll} canEdit={canEdit} />
+        </div>
+      </div>
 
       {showLogModal && <LeadActivityLogModal contactId={contact.id} contactName={contactName} onSaved={handleInteractionSaved} onCancel={() => setShowLogModal(false)} />}
       {showFollowupModal && <LeadFollowupModal contactId={contact.id} contactName={contactName} onSaved={handleInteractionSaved} onCancel={() => setShowFollowupModal(false)} />}
-    </>
+    </div>
   );
 }
 
@@ -218,29 +237,17 @@ function ContactDetailDialog({ contact, initialTab, onClose, onEdit, onDelete }:
 
 function ContactDetails({ contact }: { contact: Contact }) {
   return (
-    <dl className="rounded-card border border-navy-100 bg-white px-4">
-      <DetailRow label="Phone" value={contact.phone} />
-      <DetailRow label="Type" value={KIND_LABELS[contact.kind] ?? contact.kind} />
-      {contact.partnerType && <DetailRow label="Partner type" value={contact.partnerType.replace(/_/g, " ")} />}
-      <DetailRow label="Branch" value={contact.branch} />
-      <DetailRow label="District" value={contact.district} />
-      <DetailRow label="Address" value={contact.address} />
-      <DetailRow label="Tags" value={contact.tags && contact.tags.length > 0 ? contact.tags.join(", ") : null} />
-      <DetailRow label="Source" value={contact.source} />
-      <DetailRow label="Stage" value={contact.stage ? contact.stage.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : null} />
-      <DetailRow label="Assigned to" value={contact.assignedTo} />
-      <DetailRow label="Created by" value={contact.createdBy} />
-      <DetailRow label="Added" value={formatDateTime(contact.createdAt)} />
-    </dl>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-navy-100 py-2.5 text-sm last:border-0">
-      <dt className="shrink-0 text-navy-500">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-navy-900">{value || "—"}</dd>
-    </div>
+    <RecordFacts items={[
+      { label: "Type", value: KIND_LABELS[contact.kind] ?? contact.kind },
+      ...(contact.partnerType ? [{ label: "Partner type", value: <span className="capitalize">{contact.partnerType.replace(/_/g, " ")}</span> }] : []),
+      { label: "Branch", value: contact.branch && <span className="capitalize">{contact.branch}</span> },
+      { label: "District", value: contact.district },
+      { label: "Address", value: contact.address },
+      { label: "Source", value: contact.source },
+      { label: "Tags", value: contact.tags && contact.tags.length > 0 ? contact.tags.join(", ") : null },
+      { label: "Added by", value: contact.createdBy },
+      { label: "Added", value: formatDateTime(contact.createdAt) },
+    ]} />
   );
 }
 

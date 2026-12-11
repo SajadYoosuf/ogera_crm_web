@@ -438,3 +438,18 @@ export type ContactSalesResponse = {
 /** GET /contacts/{id}/sales — up to 50 sales for a contact, newest first. */
 export const getContactSales = (accessToken: string, contactId: number) =>
   authed<ContactSalesResponse>("GET", `/contacts/${contactId}/sales`, accessToken);
+
+/** GET /contacts/summary — counts for the Contacts summary strip, with the list's visibility. */
+export type ContactSummary = {
+  in_pipeline: number;
+  negotiating: number;
+  won_month: number;
+  added_month: number;
+  unassigned: number;
+  not_started: number;
+  total: number;
+};
+
+export function getContactSummary(accessToken: string): Promise<ContactSummary> {
+  return request<ContactSummary>("/contacts/summary", { headers: { Authorization: `Bearer ${accessToken}` } });
+}
