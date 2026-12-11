@@ -10,7 +10,7 @@
  *
  * Styling matches the Contacts screen: the shared top bar, an actions row (count + Manage + Add lead),
  * an accented Card with the toolbar, the shared Table with a sticky Action column, and the pill pager.
- * The lead detail view is a single centered modal (LeadModal / LeadDetailModal).
+ * A lead opens as its own page (/dashboard/leads/{id}); LeadModal is the add / edit form.
  *
  * DATA FLOW:
  *   useLeadsList()     — paginated list from GET /leads
@@ -24,8 +24,9 @@
  * Nothing about a tenant's statuses, sources, branches or staff is hardcoded here.
  */
 
+import { MessageCircle, Phone } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
@@ -40,34 +41,38 @@ import { isLeadConverted } from "@/features/leads/api/leads";
 import { createdAtClass, formatCreatedAt, formatCreatedAtFull, leadDisplayName } from "@/features/leads/leadDisplay";
 import BulkAssignModal from "@/features/leads/components/BulkAssignModal";
 import LeadsFilterMenu from "@/features/leads/components/LeadsFilterMenu";
+import { LeadSummaryStrip } from "@/features/leads/components/LeadSummaryStrip";
+import { OwnerPicker } from "@/features/leads/components/OwnerPicker";
 import LeadsMoreMenu from "@/features/leads/components/LeadsMoreMenu";
 import LeadImportModal from "@/features/leads/components/LeadImportModal";
 import LeadExportModal from "@/features/leads/components/LeadExportModal";
-import FilterSelect from "@/components/FilterSelect";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, EmptyState, ErrorState, Input, Modal, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, Modal, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, toast } from "@/components/ui";
 import { pageItems } from "@/lib/shared/pagination";
 import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
-import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, getLead, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption, type Lead } from "@/features/leads/api/leads";
+import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
 import LeadActionMenu from "@/features/leads/components/LeadActionMenu";
-import Spinner from "@/components/Spinner";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
-import LeadDetailModal from "@/features/leads/components/LeadDetailModal";
 import { listAllEmployees, type Employee } from "@/lib/api/employees";
 import { listBranches, listLeadSources, type BranchOption, type LeadSource } from "@/features/contacts/api/contacts";
 
-// ── WhatsApp cell: phone number + sent/not-sent indicator ─────────────────────
+// ── Phone line under the name: number, and whether the WhatsApp welcome went out ──
 
-function WhatsAppCell({ phone, sent }: { phone: string | null; sent: boolean }) {
+function PhoneLine({ phone, sent }: { phone: string | null; sent: boolean }) {
+  if (!phone) return <span className="text-navy-400">No phone</span>;
   return (
-    <div className="flex items-center gap-2">
-      <span className="truncate tabular-nums text-navy-700">{phone || <span className="text-navy-400">—</span>}</span>
-      {sent
-        ? <span title="WhatsApp sent"><StatusPill tone="success" size="sm">Sent</StatusPill></span>
-        : <span title="WhatsApp not sent"><StatusPill dot={false} size="sm">Not sent</StatusPill></span>}
-    </div>
+    <span className="inline-flex items-center gap-1.5">
+      <span className="tabular-nums">{phone}</span>
+      <span
+        title={sent ? "WhatsApp message sent" : "WhatsApp message not sent"}
+        className={`inline-flex items-center gap-0.5 rounded px-1 text-[11px] font-medium ${sent ? "bg-success-50 text-success-600" : "bg-navy-100 text-navy-500"}`}
+      >
+        <MessageCircle aria-hidden="true" className="size-3" />
+        <span className="sr-only">WhatsApp </span>{sent ? "Sent" : "Not sent"}
+      </span>
+    </span>
   );
 }
 
@@ -111,8 +116,6 @@ const PLUS_ICON = <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-/** Lower-priority columns: shown from xl up. Tablets hide them to keep the table readable; phones show the same details on the card. */
-const WIDE_ONLY_COLUMNS = new Set(["Tags", "Created by"]);
 
 export default function LeadsView() {
   const { token, user } = useAuth();
@@ -124,46 +127,20 @@ export default function LeadsView() {
   const canImport = canManage && can("leads", "import");
   const canCreate = can("leads", "create");
   const list = useLeadsList();
+  // Bumped after a change in a row, so the summary strip refetches its counts.
+  const [summaryKey, setSummaryKey] = useState(0);
   const [openLeadId, setOpenLeadId] = useState<number | null>(null);
-  const [detailLeadId, setDetailLeadId] = useState<number | null>(null);
-  const [preloadedLead, setPreloadedLead] = useState<Lead | null>(null);
-  const [loadingDetailId, setLoadingDetailId] = useState<number | null>(null);
-
-  async function openLeadDetail(leadId: number) {
-    if (!token) return;
-    setLoadingDetailId(leadId);
-    try {
-      const lead = await getLead(token, leadId);
-      setPreloadedLead(lead);
-      setDetailLeadId(leadId);
-    } catch {
-      setPreloadedLead(null);
-      setDetailLeadId(leadId);
-    } finally {
-      setLoadingDetailId(null);
-    }
-  }
-
-  // Deep link from a notification: /dashboard/leads?lead=42 opens that lead's detail.
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
+  // A lead opens as its own page, like a contact, quote or sale.
+  const openLeadDetail = (leadId: number) => router.push(`/dashboard/leads/${leadId}`);
+
+  // Old links (/dashboard/leads?lead=42, from notifications and other screens) go to the lead's page.
+  const searchParams = useSearchParams();
   const linkedLead = searchParams.get("lead");
   useEffect(() => {
     const id = Number(linkedLead);
-    if (!linkedLead || !Number.isInteger(id) || id <= 0) return;
-    // Deferred to a timer, as useLeadsList does, so the fetch starts after this effect has finished.
-    const timer = window.setTimeout(() => { void openLeadDetail(id); }, 0);
-    return () => window.clearTimeout(timer);
-    // openLeadDetail reads the token at call time; re-running on the link alone is intended.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkedLead]);
-  // The link is one-shot: once it has opened the detail, drop ?lead= from the URL. Otherwise coming back
-  // to this page later (back button, restored tab, refresh) would reopen that lead's detail by itself.
-  useEffect(() => {
-    if (linkedLead) router.replace(pathname);
-  }, [linkedLead, pathname, router]);
-  const closeDetail = () => { setDetailLeadId(null); setPreloadedLead(null); };
+    if (linkedLead && Number.isInteger(id) && id > 0) router.replace(`/dashboard/leads/${id}`);
+  }, [linkedLead, router]);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
@@ -176,15 +153,8 @@ export default function LeadsView() {
   const [updatingAssigneeId, setUpdatingAssigneeId] = useState<number | null>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Toast for inline update failures — auto-dismisses after 4 s
-  const [updateError, setUpdateError] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  function showToast(msg: string) {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setUpdateError(msg);
-    toastTimer.current = setTimeout(() => setUpdateError(null), 4000);
-  }
+  // App-wide toasts (sonner): failures show as errors, the bulk delete result as success.
+  const showToast = (msg: string, tone: "error" | "success" = "error") => (tone === "error" ? toast.error(msg) : toast.success(msg));
 
   // Reference data, fetched once on mount — nothing here is hardcoded in the frontend;
   // every dropdown's options come from the backend table that owns them.
@@ -234,6 +204,7 @@ export default function LeadsView() {
     try {
       await updateLead(token, leadId, { status: newStatus });
       void list.loadLeads();
+      setSummaryKey((k) => k + 1);
       if (successTimer.current) clearTimeout(successTimer.current);
       setJustUpdatedStatusId(leadId);
       successTimer.current = setTimeout(() => setJustUpdatedStatusId(null), 1500);
@@ -252,6 +223,7 @@ export default function LeadsView() {
     try {
       await updateLead(token, leadId, { assigned_to });
       void list.loadLeads();
+      setSummaryKey((k) => k + 1);
     } catch {
       showToast("Assignee update failed. Please try again.");
     } finally {
@@ -295,7 +267,7 @@ export default function LeadsView() {
     try {
       const { deleted } = await bulkDeleteLeads(token, currentFilterPayload());
       setBulkDeleteOpen(false);
-      showToast(`Deleted ${deleted} ${deleted === 1 ? "lead" : "leads"}.`);
+      showToast(`Deleted ${deleted} ${deleted === 1 ? "lead" : "leads"}.`, "success");
       void list.loadLeads();
     } catch (caught) {
       setBulkDeleteError(caught instanceof Error ? caught.message : "Could not delete the leads. Please try again.");
@@ -304,7 +276,8 @@ export default function LeadsView() {
     }
   }
 
-  const tableColumns = ["Name", "Source", "Branch", "Tags", "WhatsApp", "Status", ...(canManage ? ["Assigned"] : []), "Created by", "Created"];
+  // Five columns, each holding one idea (who, where from, where it stands, who owns it, how old), so nothing is cut off.
+  const tableColumns = ["Lead", "Source", "Status", ...(canManage ? ["Owner"] : []), "Added"];
   const showEmpty = !list.isLoading && list.leads.length === 0;
 
   /** The action menu for one lead — the same menu in the table row and the phone card. */
@@ -326,7 +299,6 @@ export default function LeadsView() {
   return (
     <div className="flex min-h-full flex-col">
       {/* aria-live region — announces async feedback to screen readers */}
-      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{updateError}</div>
 
       {/* Bulk delete confirmation — shows the live count of leads the current filters match */}
       <Modal
@@ -344,16 +316,6 @@ export default function LeadsView() {
         {bulkDeleteError ? <p role="alert" className="text-sm text-danger-600">{bulkDeleteError}</p> : null}
       </Modal>
 
-      {/* Toast banner for inline update failures */}
-      {updateError && (
-        <div role="alert" className="fixed bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-card bg-navy-900 px-4 py-3 text-sm text-white shadow-lg">
-          <UiIcon name="alert" className="size-4 shrink-0 text-danger-200" />
-          <span className="min-w-0 flex-1">{updateError}</span>
-          <button type="button" onClick={() => setUpdateError(null)} className="ml-2 flex size-8 shrink-0 items-center justify-center rounded-control opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-white" aria-label="Dismiss">
-            <UiIcon name="close" className="size-3.5" />
-          </button>
-        </div>
-      )}
 
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
@@ -384,6 +346,13 @@ export default function LeadsView() {
             {canCreate && <Button variant="primary" onClick={() => setIsCreateOpen(true)} leadingIcon={PLUS_ICON}>Add lead</Button>}
           </div>
         </div>
+
+        <LeadSummaryStrip
+          reloadKey={summaryKey}
+          status={list.filters.status}
+          onStatusChange={(value) => list.changeFilter("status", value)}
+          showUnassigned={canManage}
+        />
 
         <Card padded={false} accent aria-label="Lead list" className="flex min-w-0 flex-col overflow-visible">
           {/* Toolbar: search + filters — same row structure as the Contacts screen */}
@@ -451,13 +420,11 @@ export default function LeadsView() {
 
                 {/* Tablet and up: the table */}
                 <TableWrap className="hidden w-full min-w-0 md:block">
-                  <Table className="w-max min-w-full [&_td]:whitespace-nowrap" aria-busy={list.isLoading}>
+                  <Table className="min-w-[760px]" aria-busy={list.isLoading}>
                     <THead>
                       <tr>
-                        {tableColumns.map((column) => (
-                          <Th key={column} className={WIDE_ONLY_COLUMNS.has(column) ? "hidden xl:table-cell" : undefined}>{column}</Th>
-                        ))}
-                        <Th align="center" className="sticky right-0 z-10 bg-navy-50 shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)]">Action</Th>
+                        {tableColumns.map((column) => <Th key={column}>{column}</Th>)}
+                        <Th className="w-px"><span className="sr-only">Actions</span></Th>
                       </tr>
                     </THead>
                     <tbody>
@@ -466,40 +433,30 @@ export default function LeadsView() {
                       ) : (
                         list.leads.map((lead) => (
                           <Tr key={lead.id} interactive onClick={() => void openLeadDetail(lead.id)} className="group">
-                            {/* Name — a real button so the lead opens from the keyboard too; the row click is the mouse shortcut */}
-                            <Td>
+                            {/* Lead: who, and how to reach them. The name is a real button so the lead opens from the keyboard too. */}
+                            <Td className="py-3">
                               <span className="flex items-center gap-3">
                                 <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100">{leadInitial(lead)}</span>
-                                <button
-                                  type="button"
-                                  className="block max-w-[220px] truncate rounded font-medium text-navy-900 transition-colors hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
-                                >
-                                  {leadDisplayName(lead)}
-                                </button>
+                                <span className="min-w-0">
+                                  <button
+                                    type="button"
+                                    className="block max-w-[16rem] truncate rounded text-left font-medium text-navy-900 transition-colors hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
+                                  >
+                                    {leadDisplayName(lead)}
+                                  </button>
+                                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-navy-500">
+                                    <PhoneLine phone={lead.phone} sent={lead.whatsapp_sent} />
+                                    {lead.tags?.slice(0, 2).map((tag) => <StatusPill key={tag} dot={false} size="sm">{tag}</StatusPill>)}
+                                    {lead.tags && lead.tags.length > 2 && <span title={lead.tags.slice(2).join(", ")}><StatusPill dot={false} size="sm">+{lead.tags.length - 2}</StatusPill></span>}
+                                  </span>
+                                </span>
                               </span>
                             </Td>
 
-                            {/* Source */}
-                            <Td>{lead.source_name || <span className="text-navy-400">—</span>}</Td>
-
-                            {/* Branch */}
-                            <Td className="capitalize">{lead.branch_name || <span className="text-navy-400">—</span>}</Td>
-
-                            {/* Tags — e.g. ad campaign labels. Display only, no editing here. Wide screens only. */}
-                            <Td className="hidden xl:table-cell">
-                              {lead.tags && lead.tags.length > 0 ? (
-                                <div className="flex max-w-[180px] flex-wrap gap-1">
-                                  {lead.tags.slice(0, 2).map((tag) => <StatusPill key={tag} dot={false} size="sm">{tag}</StatusPill>)}
-                                  {lead.tags.length > 2 && (
-                                    <span title={lead.tags.slice(2).join(", ")}><StatusPill dot={false} size="sm">+{lead.tags.length - 2}</StatusPill></span>
-                                  )}
-                                </div>
-                              ) : <span className="text-navy-400">—</span>}
-                            </Td>
-
-                            {/* WhatsApp: number + sent/not-sent label */}
-                            <Td onClick={(e) => e.stopPropagation()}>
-                              <WhatsAppCell phone={lead.phone} sent={lead.whatsapp_sent} />
+                            {/* Source, with the branch under it */}
+                            <Td className="py-3">
+                              <span className="block whitespace-nowrap text-navy-800">{lead.source_name || <span className="text-navy-400">No source</span>}</span>
+                              <span className="block whitespace-nowrap text-xs capitalize text-navy-500">{lead.branch_name || "No branch"}</span>
                             </Td>
 
                             {/* Status — one colour-coded control, loading → success state, options from the API */}
@@ -515,31 +472,37 @@ export default function LeadsView() {
                               />
                             </Td>
 
-                            {/* Assigned — inline dropdown (admin/manager only) */}
+                            {/* Owner — the chip is the control (admin/manager only) */}
                             {canManage && <Td onClick={(e) => e.stopPropagation()}>
-                              <span className={updatingAssigneeId === lead.id ? "pointer-events-none inline-block opacity-50" : "inline-block"}>
-                                <FilterSelect
-                                  fit clearable label="Assign" className="w-auto"
-                                  value={lead.assigned_to != null ? String(lead.assigned_to) : ""}
-                                  onChange={(value) => void handleAssignChange(lead.id, value)}
-                                  options={employees.map((emp) => ({ value: String(emp.id), label: emp.name }))}
-                                />
-                              </span>
+                              <OwnerPicker
+                                ownerId={lead.assigned_to ?? null}
+                                ownerName={lead.assigned_name}
+                                people={employees}
+                                busy={updatingAssigneeId === lead.id}
+                                label={`Owner of ${leadDisplayName(lead, lead.id)}`}
+                                onChange={(id) => void handleAssignChange(lead.id, id == null ? "" : String(id))}
+                              />
                             </Td>}
 
-                            {/* Created by — wide screens only */}
-                            <Td className="hidden xl:table-cell">{lead.created_by_name || <span className="text-navy-400">—</span>}</Td>
-
-                            {/* Created At — urgency colour for ageing new leads */}
-                            <Td>
-                              <span className={`text-[13px] tabular-nums ${createdAtClass(lead.created_at, lead.status)}`} title={formatCreatedAtFull(lead.created_at)}>
+                            {/* Added: age, coloured when a new lead is getting old, and who added it */}
+                            <Td className="py-3">
+                              <span className={`block whitespace-nowrap text-[13px] tabular-nums ${createdAtClass(lead.created_at, lead.status)}`} title={formatCreatedAtFull(lead.created_at)}>
                                 {formatCreatedAt(lead.created_at)}
                               </span>
+                              {lead.created_by_name && <span className="block max-w-[9rem] truncate text-xs text-navy-500">by {lead.created_by_name}</span>}
                             </Td>
 
                             {/* Action */}
-                            <Td align="center" className="sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)] transition-colors group-hover:bg-brand-50" onClick={(e) => e.stopPropagation()}>
-                              {actionMenuFor(lead)}
+                            <Td align="right" className="w-px py-1.5" onClick={(e) => e.stopPropagation()}>
+                              <span className="flex items-center justify-end gap-0.5">
+                                {lead.phone && (
+                                  <a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${leadDisplayName(lead, lead.id)}`} title="Call"
+                                    className="inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
+                                    <Phone aria-hidden="true" className="size-4" />
+                                  </a>
+                                )}
+                                {actionMenuFor(lead)}
+                              </span>
                             </Td>
                           </Tr>
                         ))
@@ -576,29 +539,6 @@ export default function LeadsView() {
           )}
         </Card>
       </div>
-
-      {/* Full-screen loading overlay — appears while fetching lead data before the modal opens */}
-      {loadingDetailId !== null && (
-        <div role="status" aria-label="Loading lead" className="fixed inset-0 z-[1050] flex items-center justify-center bg-[rgba(17,18,20,0.45)] backdrop-blur-[2px]">
-          <div className="flex flex-col items-center gap-3">
-            <Spinner size="lg" />
-            <span className="text-sm font-medium text-white/90">Loading lead…</span>
-          </div>
-        </div>
-      )}
-
-      {/* Lead detail modal — opened by clicking a lead row or card */}
-      <LeadDetailModal
-        leadId={detailLeadId}
-        initialLead={preloadedLead}
-        statuses={statuses}
-        branches={branches}
-        leadSources={leadSources}
-        employees={employees}
-        onClose={closeDetail}
-        onConverted={(lead) => { closeDetail(); converter.openModal(lead.id, lead); }}
-        onChanged={() => { void list.loadLeads(); }}
-      />
 
       {/* Edit-only modal — opened via "Edit" in the action menu or "New Lead" */}
       <LeadModal

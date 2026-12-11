@@ -335,3 +335,18 @@ export const revokeApiKey = (token: string, keyId: number): Promise<void> =>
 /** POST /leads/bulk-assign — assign batches of unassigned leads by source to employees. */
 export const bulkAssignLeads = (token: string, assignments: BulkAssignRule[]): Promise<BulkAssignResponse> =>
   apiCall<BulkAssignResponse>(token, "POST", "/leads/bulk-assign", { assignments });
+
+/** GET /leads/summary — counts for the Leads summary strip, with the list's visibility. */
+export type LeadSummary = {
+  new: number;
+  new_stale: number;
+  contacted: number;
+  qualified: number;
+  lost: number;
+  converted_month: number;
+  created_month: number;
+  unassigned: number;
+  total: number;
+};
+
+export const getLeadSummary = (token: string): Promise<LeadSummary> => apiCall<LeadSummary>(token, "GET", "/leads/summary");

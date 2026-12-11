@@ -14,7 +14,7 @@ import { useDialog } from "@/features/leads/hooks/useDialog";
  * fresh form (a create form never keeps the values of the last lead).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import { getLead, deleteLead, canConvertLead, type Lead, type LeadStatusOption } from "@/features/leads/api/leads";
@@ -94,8 +94,11 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
   // Create mode: a new lead starts on the signed-in employee's own branch. The branch list may still be
   // loading when the modal opens, so this seeds the form as soon as the branch is known (once).
   // An employee with no branch of their own must pick one, which the form marks as required.
-  const ownBranch = ownBranchId(user, branches);
-  const branchRequired = leadId === null && branches.length > 0 && ownBranch == null;
+  // A new lead can only go to an active branch; editing keeps the full list so an old lead's branch still shows.
+  const formBranches = useMemo(() => (leadId === null ? branches.filter((b) => b.is_active !== false) : branches), [branches, leadId]);
+  const ownBranch = ownBranchId(user, formBranches);
+  // Required only when the business has branches and the employee has none of their own; with no branches it is optional.
+  const branchRequired = leadId === null && formBranches.length > 0 && ownBranch == null;
   // No "already seeded" guard here: React runs effects twice in development (StrictMode), and the reset above
   // runs again, so this must run after it each time. It only re-runs when the branch list or user changes.
   useEffect(() => {
@@ -182,7 +185,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
             )}
 
             {(!isEdit || lead) && (
-              <LeadForm form={editor.form} isEdit={isEdit} statuses={statuses} branches={branches} leadSources={leadSources} setField={editor.setField}
+              <LeadForm form={editor.form} isEdit={isEdit} statuses={statuses} branches={formBranches} leadSources={leadSources} setField={editor.setField}
                 canManage={editor.canManage} assignees={employees} branchRequired={branchRequired} />
             )}
 
