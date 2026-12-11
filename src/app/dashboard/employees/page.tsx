@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, Modal, Pager, Skeleton, StatusPill as UiStatusPill, Table, TableWrap, Td, Th, THead, Tr, buttonClass } from "@/components/ui";
+import { Button, Card, Modal, Pager, Skeleton, StatusPill as UiStatusPill, Table, TableWrap, Td, Th, THead, Tr, buttonClass, toast } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { isHiddenFromViewer } from "@/lib/shared/roles";
@@ -491,7 +491,6 @@ function EmployeesContent() {
   const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
-  const [toast, setToast] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
   /** Branch names come from the company's own branch list (Settings → Branches). employee.branch is the code. */
   const branchName = (code: string) => branches.find((b) => b.code === code)?.name ?? code;
@@ -559,12 +558,6 @@ function EmployeesContent() {
     }, TIMEOUT_RETRY_BASE_MS * (timeoutRetries + 1));
     return () => window.clearTimeout(timer);
   }, [timedOut, timeoutRetries, load]);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(() => setToast(""), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   // Close the export dropdown when the user clicks anywhere outside it.
   useEffect(() => {
@@ -650,7 +643,7 @@ function EmployeesContent() {
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function handleSaved(message: string) {
-    setEditor(null); setSelected(null); setToast(message); void load("employee saved", { background: true });
+    setEditor(null); setSelected(null); toast.success(message); void load("employee saved", { background: true });
   }
 
   function clearFilters() {
@@ -662,7 +655,7 @@ function EmployeesContent() {
     setIsDeleting(true); setDeleteError("");
     try {
       await deleteEmployee(token, deleteTarget.id);
-      setToast(`${deleteTarget.name} was removed.`);
+      toast.success(`${deleteTarget.name} was removed.`);
       setDeleteTarget(null); setSelected(null); void load("employee deleted", { background: true });
     } catch (error) {
       if (error instanceof ApiError && error.kind === "invalid_credentials") { router.push("/"); return; }
@@ -725,7 +718,6 @@ function EmployeesContent() {
           </div>
         </div>
 
-        {toast && <p role="status" className="flex items-center gap-2 rounded-control border border-success-200 bg-success-50 px-4 py-3 text-sm font-medium text-success-600"><Icon>{icons.active}</Icon> {toast}</p>}
 
         {!isOnline && isReady && (
           <p role="status" className="flex items-center gap-2 rounded-control border border-warning-200 bg-warning-50 px-4 py-2.5 text-sm text-warning-600">

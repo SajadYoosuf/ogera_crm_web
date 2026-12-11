@@ -45,7 +45,7 @@ export function SelectMenu({ value, onValueChange, options, placeholder = "Selec
         <R.Icon asChild><UiIcon name="chevron" className="text-navy-500" /></R.Icon>
       </R.Trigger>
       <R.Portal>
-        <R.Content position="popper" sideOffset={6} collisionPadding={12} className="z-[60] max-h-[min(20rem,var(--radix-select-content-available-height))] w-max min-w-[max(10rem,var(--radix-select-trigger-width))] max-w-[min(22rem,calc(100vw-24px))] overflow-hidden rounded-card border border-navy-200 bg-white shadow-lg motion-safe:animate-fade-in">
+        <R.Content position="popper" sideOffset={6} collisionPadding={12} className="z-[1150] max-h-[min(20rem,var(--radix-select-content-available-height))] w-max min-w-[max(10rem,var(--radix-select-trigger-width))] max-w-[min(22rem,calc(100vw-24px))] overflow-hidden rounded-card border border-navy-200 bg-white shadow-lg motion-safe:animate-fade-in">
           <R.Viewport className="p-1">
             {options.map((option) => (
               <R.Item key={option.value} value={option.value} disabled={option.disabled} className="tap relative flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-8 pr-3 text-sm text-navy-800 outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400 data-[highlighted]:bg-brand-50 data-[state=checked]:font-medium">

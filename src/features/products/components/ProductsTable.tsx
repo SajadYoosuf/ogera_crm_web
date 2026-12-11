@@ -7,6 +7,7 @@
  * Add, edit and deactivate appear only when canManage is true (admin and manager). The server checks every write too.
  */
 
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   listProducts,
@@ -20,7 +21,7 @@ import {
 import { listProductFields, type ProductFieldDefinition } from "@/features/settings/api/fields";
 import ProductForm from "./ProductForm";
 import { errorText } from "@/components/settings/ui";
-import { Button, Card, EmptyState, ErrorState, Input, SegmentedControl, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, SegmentedControl, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, toast } from "@/components/ui";
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -64,7 +65,6 @@ export default function ProductsTable({ token, canManage }: { token: string; can
   const [fields, setFields] = useState<ProductFieldDefinition[]>([]);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState<{ message: string; tone: "ok" | "error" } | null>(null);
 
   // null = closed, "new" = add form, otherwise the product being edited
   const [editing, setEditing] = useState<Product | "new" | null>(null);
@@ -117,29 +117,27 @@ export default function ProductsTable({ token, canManage }: { token: string; can
     const nextActive = !item.is_active;
     if (!nextActive && !window.confirm(`Deactivate "${item.name}"? It stays on existing contacts but can't be added to new ones.`)) return;
     setBusyId(item.id);
-    setToast(null);
     try {
       await updateProduct(token, item.id, { is_active: nextActive });
-      setToast({ message: nextActive ? `"${item.name}" is active again.` : `"${item.name}" is deactivated.`, tone: "ok" });
+      toast.success(nextActive ? `"${item.name}" is active again.` : `"${item.name}" is deactivated.`);
       await load();
     } catch (caught) {
-      setToast({ message: errorText(caught, "Could not change the product."), tone: "error" });
+      toast.error(errorText(caught, "Could not change the product."));
     } finally {
       setBusyId(null);
     }
   }
 
   async function openEdit(id: number) {
-    setToast(null);
     try {
       setEditing(await getProduct(token, id));
     } catch (caught) {
-      setToast({ message: errorText(caught, "Could not open the product."), tone: "error" });
+      toast.error(errorText(caught, "Could not open the product."));
     }
   }
 
   function handleSaved(saved: Product) {
-    setToast({ message: editing === "new" ? `"${saved.name}" added.` : `"${saved.name}" saved.`, tone: "ok" });
+    toast.success(editing === "new" ? `"${saved.name}" added.` : `"${saved.name}" saved.`);
     setEditing(null);
     void load();
   }
@@ -148,10 +146,9 @@ export default function ProductsTable({ token, canManage }: { token: string; can
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> products</> : "Loading products…"}</p>
-        {canManage && <Button variant="primary" onClick={() => setEditing("new")}>Add product</Button>}
+        {canManage && <Button variant="primary" onClick={() => setEditing("new")} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Add product</Button>}
       </div>
 
-      {toast && <p role="status" className={`rounded-control border px-4 py-3 text-sm font-medium ${toast.tone === "ok" ? "border-brand-200 bg-brand-50 text-brand-800" : "border-danger-200 bg-danger-50 text-danger-600"}`}>{toast.message}</p>}
 
       <Card padded={false} accent className="overflow-visible">
         <div className="flex flex-col gap-2 border-b border-navy-100 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
@@ -171,7 +168,7 @@ export default function ProductsTable({ token, canManage }: { token: string; can
             icon="inbox"
             title={debouncedSearch ? "No products match your search" : filter === "inactive" ? "No inactive products" : "No products yet"}
             description={debouncedSearch ? "Try a different name or SKU." : undefined}
-            action={canManage && !debouncedSearch && filter !== "inactive" ? <Button onClick={() => setEditing("new")}>Add the first product</Button> : undefined}
+            action={canManage && !debouncedSearch && filter !== "inactive" ? <Button onClick={() => setEditing("new")} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Add the first product</Button> : undefined}
           />
         ) : data ? (
           <div className={`overflow-hidden rounded-b-card ${loading ? "opacity-60" : ""}`} aria-busy={loading}>

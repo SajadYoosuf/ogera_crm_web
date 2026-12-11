@@ -39,7 +39,9 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || busy) return;
+      if (event.key !== "Escape" || busy || event.defaultPrevented) return;
+      // A dropdown or menu open inside the dialog takes the first Escape; the dialog stays open.
+      if (document.querySelector("[data-radix-popper-content-wrapper]")) return;
       // Only the top-most dialog reacts: a dialog opened on top of this one (focus inside another panel) handles its own Escape.
       const node = ref.current;
       if (node && document.activeElement !== document.body && !node.contains(document.activeElement)) return;

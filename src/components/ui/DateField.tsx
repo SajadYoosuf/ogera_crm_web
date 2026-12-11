@@ -115,7 +115,7 @@ export function DateField({ value, onChange, label, hint, error, required, disab
             <P.Content align="start" sideOffset={6} collisionPadding={12}
               onOpenAutoFocus={(event) => event.preventDefault() /* the calendar focuses its day itself */}
               aria-label={calendarLabel}
-              className="z-[60] w-[19rem] rounded-card border border-navy-200 bg-white p-3 shadow-lg outline-none motion-safe:animate-fade-in">
+              className="z-[1150] w-[19rem] rounded-card border border-navy-200 bg-white p-3 shadow-lg outline-none motion-safe:animate-fade-in">
               <Calendar value={value} onSelect={pick} min={min} max={max} label={calendarLabel} autoFocus />
               <div className="mt-3 border-t border-navy-100 pt-3">{footer}</div>
             </P.Content>
