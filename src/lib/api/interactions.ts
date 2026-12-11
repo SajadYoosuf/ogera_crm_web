@@ -128,6 +128,28 @@ export type UpdateTaskInput =
     }
   | { status: "todo" | "inprogress" };
 
+// ── Status spelling ───────────────────────────────────────────────────────────
+
+/**
+ * Some rows were saved by another client as "to_do" / "in_progress" (or "pending"). The web app
+ * works with one spelling (todo / inprogress / completed), so every row is read through this.
+ */
+export function normalizeTaskStatus(status: string | null | undefined): InteractionStatus {
+  const key = (status ?? "").toLowerCase().replace(/[\s_-]/g, "");
+  if (key === "completed" || key === "done") return "completed";
+  if (key === "inprogress") return "inprogress";
+  return "todo";
+}
+
+/** Reads one interaction with a consistent status spelling. Logs keep their status as sent. */
+export function normalizeInteraction<T extends Interaction>(row: T): T {
+  if (row.kind !== "task") return row;
+  const status = normalizeTaskStatus(row.status);
+  return status === row.status ? row : { ...row, status };
+}
+
+const normalizeAll = <T extends Interaction>(rows: T[]): T[] => rows.map(normalizeInteraction);
+
 // ── Lead interactions ─────────────────────────────────────────────────────────
 
 /** POST /leads/{id}/interactions/log — log a past activity on a lead. */
@@ -141,7 +163,7 @@ export const scheduleLeadTask = (token: string, leadId: number, input: ScheduleT
 /** GET /leads/{id}/interactions — list all interactions for a lead. */
 export function listLeadInteractions(token: string, leadId: number, kind?: InteractionKind): Promise<Interaction[]> {
   const q = kind ? `?kind=${kind}` : "";
-  return apiCall<Interaction[]>(token, "GET", `/leads/${leadId}/interactions${q}`);
+  return apiCall<Interaction[]>(token, "GET", `/leads/${leadId}/interactions${q}`).then(normalizeAll);
 }
 
 // ── Contact interactions ──────────────────────────────────────────────────────
@@ -157,14 +179,14 @@ export const scheduleContactTask = (token: string, contactId: number, input: Sch
 /** GET /contacts/{id}/interactions — list all interactions for a contact. */
 export function listContactInteractions(token: string, contactId: number, kind?: InteractionKind): Promise<Interaction[]> {
   const q = kind ? `?kind=${kind}` : "";
-  return apiCall<Interaction[]>(token, "GET", `/contacts/${contactId}/interactions${q}`);
+  return apiCall<Interaction[]>(token, "GET", `/contacts/${contactId}/interactions${q}`).then(normalizeAll);
 }
 
 // ── Task update ───────────────────────────────────────────────────────────────
 
 /** PATCH /interactions/{id} — update a task (status or complete). Assignee or admin/manager. */
 export const updateInteraction = (token: string, interactionId: number, input: UpdateTaskInput): Promise<Interaction> =>
-  apiCall<Interaction>(token, "PATCH", `/interactions/${interactionId}`, input);
+  apiCall<Interaction>(token, "PATCH", `/interactions/${interactionId}`, input).then(normalizeInteraction);
 
 /** PATCH /leads/{id}/interactions/{iid}/reschedule — move a task's due time (not into the past). Assignee or admin/manager. */
 export const rescheduleLeadTask = (token: string, leadId: number, interactionId: number, dueAt: string, reason?: string): Promise<Interaction> =>
@@ -203,7 +225,7 @@ export function listLeadTasks(
   if (params.contactType) query.set("contact_type", params.contactType);
   if (params.skip) query.set("skip", String(params.skip));
   if (params.limit) query.set("limit", String(params.limit));
-  return apiCall<LeadTaskList>(token, "GET", `/lead-tasks?${query.toString()}`);
+  return apiCall<LeadTaskList>(token, "GET", `/lead-tasks?${query.toString()}`).then((page) => ({ ...page, items: normalizeAll(page.items) }));
 }
 
 /** PATCH /leads/{id}/interactions/{iid}/reassign — admin/manager only. */
