@@ -21,7 +21,7 @@ const completeShape = "inline-flex h-11 min-w-0 flex-1 items-center justify-cent
 const QUEUE_PREVIEW = 8;
 
 export const recordHref = (entityType: "lead" | "contact", id: number) =>
-  entityType === "lead" ? `/dashboard/leads?lead=${id}` : "/dashboard/contacts";
+  entityType === "lead" ? `/dashboard/leads/${id}` : "/dashboard/contacts";
 
 function Actions({ name, phone, onLog, onComplete }: { name: string; phone: string | null; onLog: () => void; onComplete?: () => void }) {
   return (

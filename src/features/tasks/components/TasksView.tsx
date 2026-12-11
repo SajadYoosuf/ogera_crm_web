@@ -40,9 +40,6 @@ import {
 } from "@/features/leads/components/FollowupCard";
 import LeadTaskActions, { type TaskActionMode } from "@/features/leads/components/LeadTaskActions";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
-import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
-import { listContacts } from "@/features/contacts/api/contacts";
-import { fromApi, type Contact } from "@/features/contacts/utils";
 import { useLeadTasks, type TaskFilters } from "../hooks/useLeadTasks";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 
@@ -177,28 +174,12 @@ export default function TasksView() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [statusError, setStatusError] = useState("");
-  const [contactDetail, setContactDetail] = useState<Contact | null>(null);
-  const [, setOpeningContactId] = useState<number | null>(null);
-  const [openError, setOpenError] = useState("");
 
   const { settings } = useFollowupSettings();
 
-  /** Contact follow-up row: load the contact and open its Follow-ups tab. */
-  async function openContactTask(task: LeadTask) {
-    if (!token) return;
-    setOpenError("");
-    setOpeningContactId(task.entity_id);
-    try {
-      // The list returns the full contact shape the modal needs, with the same visibility rules as the contacts page.
-      const page = await listContacts(token, { search: task.lead_phone ?? "", limit: 100 });
-      const match = page.items.find((item) => item.id === task.entity_id);
-      if (!match) throw new Error("not-found");
-      setContactDetail(fromApi(match));
-    } catch (caught) {
-      setOpenError(caught instanceof ApiError ? caught.message : "Could not open this contact. Try again.");
-    } finally {
-      setOpeningContactId(null);
-    }
+  /** Contact follow-up row: open the contact's page on its Follow-ups tab. */
+  function openContactTask(task: LeadTask) {
+    router.push(`/dashboard/contacts/${task.entity_id}?tab=followups`);
   }
 
   const { labelOf: activityLabel, options: activityOptions } = useEnumOptions("activity_type", FALLBACK_TYPES);
@@ -236,7 +217,7 @@ export default function TasksView() {
     setParams({ assignee: null, date: null, type: null, priority: null, status: null, contact: null });
   }
 
-  const openLead = (leadId: number) => router.push(`/dashboard/leads?lead=${leadId}`);
+  const openLead = (leadId: number) => router.push(`/dashboard/leads/${leadId}`);
   const isAssignee = (task: LeadTask) => user != null && task.assigned_to === user.id;
 
   function pick(task: LeadTask, mode: TaskActionMode) {
@@ -356,7 +337,6 @@ export default function TasksView() {
             ) : (
               <>
                 {statusError && <p role="alert" className="px-5 pt-3 text-sm text-danger-600">{statusError}</p>}
-                {openError && <p role="alert" className="px-5 pt-3 text-sm text-danger-600">{openError}</p>}
                 <TableWrap className="rounded-none border-0 shadow-none">
                   <Table className="w-max min-w-full [&_td]:whitespace-nowrap">
                     <THead>
@@ -382,7 +362,8 @@ export default function TasksView() {
                         items.map((task) => {
                           const minutes = overdueMinutes(task);
                           const isOverdue = minutes > 0;
-                          const actType = task.activity_type === "other" && task.custom_label ? task.custom_label : activityLabel(task.activity_type);
+                          // Some older tasks were saved without a type; show a dash instead of an empty pill.
+                          const actType = task.activity_type === "other" && task.custom_label ? task.custom_label : task.activity_type ? activityLabel(task.activity_type) : "";
                           return (
                             <Tr
                               key={task.id}
@@ -404,7 +385,7 @@ export default function TasksView() {
                                 </div>
                               </Td>
                               <Td>{task.title ? <span className="block max-w-[200px] truncate">{task.title}</span> : <span className="text-navy-300">—</span>}</Td>
-                              <Td><StatusPill tone="neutral" dot={false}>{actType}</StatusPill></Td>
+                              <Td>{actType ? <StatusPill tone="neutral" dot={false}>{actType}</StatusPill> : <span className="text-navy-300" aria-label="No type">—</span>}</Td>
                               <Td><StatusPill tone={PRIORITY_TONE[task.priority] ?? "neutral"}>{priorityLabel(task.priority)}</StatusPill></Td>
                               <Td onClick={(e) => e.stopPropagation()}>
                                 <StatusSelect task={task} editable={isAssignee(task)} onChange={(status) => void changeStatus(task, status)} />
@@ -461,14 +442,6 @@ export default function TasksView() {
         />
       )}
 
-      {/* Contact follow-up (Phase 4.2): the contact's Follow-ups tab, so the task is handled from the contact. */}
-      <ContactDetailModal
-        contact={contactDetail}
-        initialTab="followups"
-        onClose={() => { setContactDetail(null); reload(); }}
-        onEdit={() => { setContactDetail(null); }}
-        onDelete={() => { setContactDetail(null); }}
-      />
     </div>
   );
 }

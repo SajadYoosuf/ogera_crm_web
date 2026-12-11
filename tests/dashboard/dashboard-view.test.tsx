@@ -84,7 +84,7 @@ describe("DashboardView", () => {
     expect(screen.getByRole("heading", { name: "Today's agenda" })).toBeTruthy();
     expect(within(queue).getByRole("link", { name: "Call Ravi Kumar" }).getAttribute("href")).toBe("tel:+919800000001");
     expect(within(queue).getByRole("link", { name: "WhatsApp Ravi Kumar" }).getAttribute("href")).toBe("https://wa.me/919800000001");
-    expect(within(queue).getByRole("link", { name: "Ravi Kumar" }).getAttribute("href")).toBe("/dashboard/leads?lead=5");
+    expect(within(queue).getByRole("link", { name: "Ravi Kumar" }).getAttribute("href")).toBe("/dashboard/leads/5");
     expect(screen.queryByLabelText("Employee")).toBeNull();
     expect(screen.queryByText("Telecallers")).toBeNull();
     expect(vi.mocked(getDashboardSummary).mock.calls[0][1]).toMatchObject({ period: "30d", assignedTo: null });

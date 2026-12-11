@@ -205,7 +205,7 @@ describe("TasksView", () => {
     await screen.findByText("Ravi Kumar");
     const menu = await openRowMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "View Lead" }));
-    expect(nav.push).toHaveBeenCalledWith("/dashboard/leads?lead=5");
+    expect(nav.push).toHaveBeenCalledWith("/dashboard/leads/5");
   });
 
   it("staff get no assignee filter; heads do", async () => {
