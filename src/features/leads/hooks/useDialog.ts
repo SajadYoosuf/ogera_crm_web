@@ -39,7 +39,11 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) onCloseRef.current();
+      if (event.key !== "Escape" || busy) return;
+      // Only the top-most dialog reacts: a dialog opened on top of this one (focus inside another panel) handles its own Escape.
+      const node = ref.current;
+      if (node && document.activeElement !== document.body && !node.contains(document.activeElement)) return;
+      onCloseRef.current();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);

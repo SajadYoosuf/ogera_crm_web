@@ -29,13 +29,13 @@ export default function ContactTimeline({ contactId, refreshKey }: { contactId: 
   }, [contactId, token, refreshKey]);
 
   if (loading) return <SpinnerRow label="Loading timeline…" />;
-  if (error) return <p className="text-sm text-red-500">{error}</p>;
+  if (error) return <p className="text-sm text-danger-600">{error}</p>;
   if (items.length === 0) {
     return <p className="rounded-xl border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">No history yet.</p>;
   }
 
   return (
-    <ol className="space-y-4 border-l border-[#E1E4EA] pl-5">
+    <ol className="space-y-4 border-l border-navy-100 pl-5">
       {items.map((ev) => (
         <li key={ev.id} className="relative">
           <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" />

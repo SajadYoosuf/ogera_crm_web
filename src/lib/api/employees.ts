@@ -124,11 +124,18 @@ export const deleteEmployee = (accessToken: string, id: number) => call<void>(ac
 export type DirectoryEmployee = {
   id: number;
   name: string;
+  /** Role slug, e.g. "sales_executive". */
   role: string;
-  role_name: string;
+  /** Not sent by GET /employees/directory today; use roleLabel(). */
+  role_name?: string;
   phone: string | null;
-  open_lead_count: number;
+  /** Not sent by GET /employees/directory today. */
+  open_lead_count?: number;
 };
+
+/** "sales_executive" → "Sales Executive". */
+export const roleLabel = (employee: Pick<DirectoryEmployee, "role" | "role_name">): string =>
+  employee.role_name || (employee.role ?? "").split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 /** GET /employees/directory — staff whose role has leads read access, with open lead counts. */
 export const getEmployeeDirectory = (accessToken: string) =>

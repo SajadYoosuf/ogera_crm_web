@@ -82,7 +82,7 @@ describe("ContactSalesTab — success with sales", () => {
   it("highlights outstanding chip in amber when balance > 0", async () => {
     render(<ContactSalesTab contactId={7} active />);
     const chip = await screen.findByText(/outstanding/);
-    expect(chip.className).toMatch(/amber/);
+    expect(chip.className).toMatch(/warning/);
   });
 
   it("renders a card for each sale", async () => {
@@ -96,7 +96,7 @@ describe("ContactSalesTab — success with sales", () => {
     await screen.findByText("S-002");
     // S-002 has balance_due "1000.00"
     const dueEl = screen.getByText(/due/);
-    expect(dueEl.className).toMatch(/amber/);
+    expect(dueEl.className).toMatch(/warning/);
   });
 
   it("does not show balance text on a fully paid card", async () => {
@@ -146,7 +146,7 @@ describe("ContactSalesTab — all paid", () => {
   it("shows green All paid chip when outstanding is zero", async () => {
     render(<ContactSalesTab contactId={7} active />);
     const chip = await screen.findByText(/All paid/);
-    expect(chip.className).toMatch(/green|\[#0E4D3A\]|\[#E6F4EC\]/);
+    expect(chip.className).toMatch(/brand|success/);
   });
 });
 

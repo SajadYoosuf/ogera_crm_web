@@ -52,16 +52,16 @@ export function overdueMinutes(t: Interaction): number {
 
 export const PRIORITY_BADGE: Record<string, string> = {
   high: "bg-danger-50 text-danger-600",
-  medium: "bg-amber-50 text-amber-700",
-  low: "bg-green-50 text-green-700",
+  medium: "bg-warning-50 text-warning-600",
+  low: "bg-success-50 text-success-600",
 };
 
 export const COLOR_BADGE: Record<StatusColor, string> = {
   gray: "bg-navy-100 text-navy-600",
-  blue: "bg-blue-50 text-blue-700",
+  blue: "bg-info-50 text-info-600",
   teal: "bg-brand-50 text-brand-700",
-  green: "bg-green-50 text-green-700",
-  amber: "bg-amber-50 text-amber-700",
+  green: "bg-success-50 text-success-600",
+  amber: "bg-warning-50 text-warning-600",
   red: "bg-danger-50 text-danger-600",
   purple: "bg-purple-50 text-purple-700",
 };

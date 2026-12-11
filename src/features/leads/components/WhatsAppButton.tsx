@@ -47,8 +47,8 @@ export default function WhatsAppButton({ leadId, alreadySent, onSent }: Props) {
         title={sent ? "WhatsApp already sent" : "Send WhatsApp welcome message"}
         className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
           sent
-            ? "bg-green-50 text-green-600 cursor-default"
-            : "bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+            ? "bg-success-50 text-success-600 cursor-default"
+            : "bg-success-600 text-white hover:bg-brand-700 disabled:opacity-50"
         }`}
       >
         <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -58,7 +58,7 @@ export default function WhatsAppButton({ leadId, alreadySent, onSent }: Props) {
         </svg>
         {sending ? "Sending…" : sent ? "Sent" : "WhatsApp"}
       </button>
-      {error && <span className="text-xs text-red-500">{error}</span>}
+      {error && <span className="text-xs text-danger-600">{error}</span>}
     </div>
   );
 }

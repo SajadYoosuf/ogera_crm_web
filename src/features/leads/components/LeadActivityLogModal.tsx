@@ -107,7 +107,7 @@ export default function LeadActivityLogModal(props: Props) {
           {activityType === "other" && (
             <div>
               <label className="mb-1 block text-[13px] font-medium text-navy-700">
-                What type? <span className="text-red-500">*</span>
+                What type? <span className="text-danger-600">*</span>
               </label>
               <input
                 type="text"
@@ -150,7 +150,7 @@ export default function LeadActivityLogModal(props: Props) {
           {/* Notes (required) */}
           <div>
             <label className="mb-1 block text-[13px] font-medium text-navy-700">
-              Notes <span className="text-red-500">*</span>
+              Notes <span className="text-danger-600">*</span>
             </label>
             <textarea
               rows={3}

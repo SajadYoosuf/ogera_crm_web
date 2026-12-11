@@ -120,7 +120,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
             const stage = stages.find((item) => String(item.id) === e.target.value);
             if (stage) choose(stage);
           }}
-          className="h-10 w-full rounded-[8px] border border-navy-200 bg-white px-3 text-sm font-medium text-navy-900 outline-none transition-colors focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400"
+          className="h-10 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-900 outline-none transition-colors focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400"
         >
           {loading && <option value="">Loading deal stages…</option>}
           {!loading && stages.length === 0 && <option value="">No deal stages for this contact type</option>}

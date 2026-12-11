@@ -75,8 +75,8 @@ export const fromApi = (contact: ApiContact): Contact => ({
 export const displayLocation = (contact: Contact) => contact.address || contact.district || "Location not added";
 /** Badge colours for a contact's type, shared by the Contacts table and the contact dialogs. */
 export const typeTone = (contact: Contact) =>
-  contact.kind === "partner" ? "bg-[#E7F5EE] text-[#0E4D3A]" :
-  "bg-[#EEF4FF] text-[#1D5BBF]";
+  contact.kind === "partner" ? "bg-brand-50 text-brand-700" :
+  "bg-info-50 text-info-600";
 export const toForm = (contact: Contact): ContactForm => ({
   name: contact.name, phone: contact.phone, contactType: contact.kind, source: contact.source ?? "",
   branchId: null,  // filled from detail load in useContactEditor (list rows don't carry branch_id)

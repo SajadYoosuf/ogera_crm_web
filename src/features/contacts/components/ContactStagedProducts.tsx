@@ -32,11 +32,11 @@ export default function ContactStagedProducts({ items, onAdd, onRemove }: Props)
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-[8px] border border-dashed border-navy-200 px-4 py-4 text-center text-xs text-navy-500">
+        <p className="rounded-control border border-dashed border-navy-200 px-4 py-4 text-center text-xs text-navy-500">
           No products yet. The products you add here are attached when the contact is saved.
         </p>
       ) : (
-        <ul className="divide-y divide-navy-100 rounded-[8px] border border-navy-100">
+        <ul className="divide-y divide-navy-100 rounded-control border border-navy-100">
           {items.map((item) => (
             <li key={item.product_id} className="flex items-start justify-between gap-3 px-3 py-2.5">
               <div className="min-w-0">

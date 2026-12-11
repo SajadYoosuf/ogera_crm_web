@@ -189,7 +189,7 @@ export default function LeadFollowupModal(props: Props) {
           {activityType === "other" && (
             <div>
               <label className="mb-1 block text-[13px] font-medium text-navy-700">
-                What type? <span className="text-red-500">*</span>
+                What type? <span className="text-danger-600">*</span>
               </label>
               <input type="text" placeholder="e.g. Site visit, Demo"
                 value={customLabel} onChange={(e) => setCustomLabel(e.target.value)}
@@ -212,9 +212,9 @@ export default function LeadFollowupModal(props: Props) {
             <div className="flex gap-2">
               {(["high", "medium", "low"] as const).map((p) => {
                 const styles = {
-                  high: "border-red-400 bg-red-50 text-red-700",
-                  medium: "border-amber-400 bg-amber-50 text-amber-700",
-                  low: "border-green-500 bg-green-50 text-green-700",
+                  high: "border-danger-200 bg-danger-50 text-danger-700",
+                  medium: "border-warning-200 bg-warning-50 text-warning-600",
+                  low: "border-success-600 bg-success-50 text-success-600",
                 };
                 const on = priority === p;
                 return (

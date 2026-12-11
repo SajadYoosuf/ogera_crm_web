@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { Button, CONTROL_BASE, Modal } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import {
@@ -11,16 +12,14 @@ import {
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_EXTS = [".csv", ".xlsx", ".xls"];
 
-// Same visual language as ContactImportModal: a three-step dialog, 8px radii, green accent.
-const ACCENT_BUTTON = "bg-[#0E4D3A] text-white transition-colors hover:bg-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-50";
-const SELECT_CLASS = "h-[38px] w-full rounded-[8px] border border-[#E1E1E6] bg-white px-2.5 text-[13px] text-[#1A1C21] outline-none focus:outline-2 focus:outline-[#7EE2A8]";
+const SELECT_CLASS = `${CONTROL_BASE} h-10 w-full px-2.5 text-[13px]`;
 const SHOWN_ROWS = 50;
 const ROW_STATUS = {
-  warning: { label: "Imported with a fix", tone: "bg-[#FFF7E6] text-[#9A5B00]" },
-  duplicate: { label: "Already in CRM", tone: "bg-[#EEF4FF] text-[#1D5BBF]" },
-  error: { label: "Skipped", tone: "bg-[#FDECEC] text-[#B42323]" },
+  warning: { label: "Imported with a fix", tone: "bg-warning-50 text-warning-600" },
+  duplicate: { label: "Already in CRM", tone: "bg-info-50 text-info-600" },
+  error: { label: "Skipped", tone: "bg-danger-50 text-danger-600" },
 } as const;
-const STEP_LABELS = { 1: "Step 1 of 3 — Choose a file", 2: "Step 2 of 3 — Match your columns", 3: "Step 3 of 3 — Import complete" } as const;
+const STEP_LABELS = { 1: "Step 1 of 3: choose a file", 2: "Step 2 of 3: match your columns", 3: "Step 3 of 3: import complete" } as const;
 
 const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
 const formatSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
@@ -84,12 +83,6 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
     setRules(next);
     if (file) check(file, next);
   };
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape" && !isImporting) onClose(); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [isImporting, onClose]);
 
   const mapping = useMemo(() => {
     const out: Record<number, string> = {};
@@ -168,74 +161,80 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
   ] : [];
   const skippedTotal = skipReasons.reduce((sum, item) => sum + item.count, 0);
 
-  const dotClass = (on: boolean) => `h-1 w-[22px] rounded-full ${on ? "bg-[#0E4D3A]" : "bg-[#E7E7EA]"}`;
+  const dotClass = (on: boolean) => `h-1 w-[22px] rounded-full ${on ? "bg-brand-600" : "bg-navy-100"}`;
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-end justify-center bg-[rgba(17,18,20,0.45)] p-0 backdrop-blur-[5px] sm:items-center sm:p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="lead-import-title"
-        className="flex max-h-[92dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-t-2xl bg-white sm:max-h-[min(820px,calc(100dvh-2rem))] sm:rounded-2xl shadow-[0_24px_64px_rgba(16,24,40,0.28)]">
-
-        <header className="flex items-center justify-between gap-4 border-b border-[#EFEFF2] px-6 py-5">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="lead-import-title" className="text-[19px] font-bold tracking-[-0.01em] text-[#1A1C21]">Import Leads</h2>
-            <p className="text-[13px] text-[#6B7080]">{STEP_LABELS[step]}</p>
-          </div>
-          <button type="button" onClick={onClose} disabled={isImporting} aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#6B7080] transition-colors hover:bg-[#F0F0F3] disabled:opacity-50">
-            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </header>
-
-        <div className="flex gap-1.5 px-6 pt-3.5" aria-hidden="true">
-          <span className={dotClass(true)} />
-          <span className={dotClass(step >= 2)} />
-          <span className={dotClass(step === 3)} />
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-5">
+    <Modal open onClose={onClose} busy={isImporting} size="lg" title="Import leads" description={STEP_LABELS[step]}
+      footer={
+        <>
+          {step === 1 && <Button variant="ghost" className="mr-auto" onClick={() => void getTemplate()}>Download template</Button>}
+          {step === 2 && <Button variant="ghost" className="mr-auto" disabled={isImporting} onClick={() => setStep(1)}>Back</Button>}
+          {step === 1 && (
+            <>
+              <Button onClick={onClose}>Cancel</Button>
+              <Button variant="primary" disabled={!canContinue} onClick={() => setStep(2)}>Continue</Button>
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <Button disabled={isImporting} onClick={onClose}>Cancel</Button>
+              <Button variant="primary" disabled={!canImport} loading={isImporting} onClick={() => void runImport()}>
+                {isImporting ? "Importing…" : `Import ${importable} lead${importable === 1 ? "" : "s"}`}
+              </Button>
+            </>
+          )}
+          {step === 3 && <Button variant="primary" onClick={onClose}>Done</Button>}
+        </>
+      }
+    >
+      <div className="mb-4 flex gap-1.5" aria-hidden="true">
+        <span className={dotClass(true)} />
+        <span className={dotClass(step >= 2)} />
+        <span className={dotClass(step === 3)} />
+      </div>
           {step === 1 && (
             <div className="flex flex-col gap-4">
               <label htmlFor="lead-import-file"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); chooseFile(e.dataTransfer.files[0]); }}
-                className="flex cursor-pointer flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-[#C9DDD3] bg-[#F5FBF8] px-5 py-9 text-center transition-colors hover:border-[#9FD9B9] hover:bg-[#F3FBF7]">
-                <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#E7F5EE]" aria-hidden="true">
-                  <svg className="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="#0E4D3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
+                className="flex cursor-pointer flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-brand-100 bg-brand-50 px-5 py-9 text-center transition-colors hover:border-brand-300 hover:bg-brand-100/50">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-brand-50" aria-hidden="true">
+                  <svg className="h-[22px] w-[22px] text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
                 </span>
-                <span className="text-sm font-semibold text-[#1A1C21]">Drop your file here or <span className="text-[#0E4D3A] underline">browse</span></span>
-                <span className="text-xs text-[#8A8F9C]">.xlsx, .xls or .csv — up to 10 MB</span>
+                <span className="text-sm font-semibold text-navy-900">Drop your file here or <span className="text-brand-700 underline">browse</span></span>
+                <span className="text-xs text-navy-400">.xlsx, .xls or .csv — up to 10 MB</span>
                 <input ref={inputRef} id="lead-import-file" type="file" accept=".csv,.xlsx,.xls" className="sr-only" aria-label="Choose a file to import" onChange={(event) => chooseFile(event.target.files?.[0])} />
               </label>
 
-              <p className="rounded-[8px] bg-[#F3FAF6] px-3 py-2.5 text-[13px] leading-[1.6] text-[#4B5060]">
+              <p className="rounded-control bg-brand-50 px-3 py-2.5 text-[13px] leading-[1.6] text-navy-600">
                 Only the phone number is required. Name, address, notes and tags are optional — useful for raw exports from Meta Ads, JustDial, a website form or any other source.
               </p>
 
               {file && (
-                <div className="flex items-center gap-3 rounded-[10px] border border-[#EFEFF2] px-3.5 py-3">
-                  <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[11px] font-bold ${file.name.toLowerCase().endsWith(".csv") ? "bg-[#E7F5EE] text-[#0E4D3A]" : "bg-[#EAF8EF] text-[#17703F]"}`}>
+                <div className="flex items-center gap-3 rounded-[10px] border border-navy-100 px-3.5 py-3">
+                  <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-[11px] font-bold ${file.name.toLowerCase().endsWith(".csv") ? "bg-brand-50 text-brand-700" : "bg-success-50 text-success-600"}`}>
                     {file.name.toLowerCase().endsWith(".csv") ? "CSV" : "XLS"}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="flex items-center justify-between gap-3">
-                      <span className="truncate text-sm font-semibold text-[#1A1C21]">{file.name}</span>
-                      <span className="whitespace-nowrap text-xs text-[#8A8F9C]">
+                      <span className="truncate text-sm font-semibold text-navy-900">{file.name}</span>
+                      <span className="whitespace-nowrap text-xs text-navy-400">
                         {isChecking && upload && upload.loaded < upload.total
                           ? `${formatSize(upload.loaded)} of ${formatSize(upload.total)}`
                           : isChecking ? "Checking the file…" : `${formatSize(file.size)} · ${total} row${total === 1 ? "" : "s"} found`}
                       </span>
                     </span>
                     {isChecking && (
-                      <span className="block h-1 overflow-hidden rounded-full bg-[#EFEFF2]" role="progressbar" aria-label="Uploading file"
+                      <span className="block h-1 overflow-hidden rounded-full bg-navy-50" role="progressbar" aria-label="Uploading file"
                         aria-valuemin={0} aria-valuemax={100} aria-valuenow={upload && upload.loaded < upload.total ? Math.round((upload.loaded / upload.total) * 100) : undefined}>
                         {upload && upload.loaded < upload.total
-                          ? <span className="block h-full rounded-full bg-[#0E4D3A] transition-[width] duration-200" style={{ width: `${upload.total > 0 ? Math.round((upload.loaded / upload.total) * 100) : 0}%` }} />
-                          : <span className="block h-full w-full animate-pulse rounded-full bg-[#0E4D3A]/60" />}
+                          ? <span className="block h-full rounded-full bg-brand-700 transition-[width] duration-200" style={{ width: `${upload.total > 0 ? Math.round((upload.loaded / upload.total) * 100) : 0}%` }} />
+                          : <span className="block h-full w-full animate-pulse rounded-full bg-brand-700/60" />}
                       </span>
                     )}
                   </span>
                   <button type="button" onClick={isChecking ? cancelCheck : () => chooseFile(undefined)} aria-label={isChecking ? "Cancel upload" : "Remove file"} disabled={isImporting}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-[#8A8F9C] transition-colors hover:bg-[#F0F0F3] disabled:opacity-50">
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-navy-400 transition-colors hover:bg-navy-50 disabled:opacity-50">
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       {isChecking ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" />}
                     </svg>
@@ -243,36 +242,36 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
                 </div>
               )}
 
-              {error && <p role="alert" className="rounded-[8px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
+              {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-700">{error}</p>}
             </div>
           )}
 
           {step === 2 && report && (
             <div className="flex flex-col gap-3.5">
-              <p className="rounded-[8px] bg-[#F3FAF6] px-3 py-2.5 text-[13px] leading-[1.6] text-[#4B5060]">We matched your file&apos;s columns to lead fields automatically. Check each one and fix any that look wrong before importing.</p>
+              <p className="rounded-control bg-brand-50 px-3 py-2.5 text-[13px] leading-[1.6] text-navy-600">We matched your file&apos;s columns to lead fields automatically. Check each one and fix any that look wrong before importing.</p>
 
               {report.missing_required.length > 0 && (
-                <p role="alert" className="rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">Pick which column holds the {report.missing_required.map((field) => report.fields[field]).join(" and ")}.</p>
+                <p role="alert" className="rounded-control border border-warning-200 bg-warning-50 px-3 py-2 text-[13px] text-warning-600">Pick which column holds the {report.missing_required.map((field) => report.fields[field]).join(" and ")}.</p>
               )}
 
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-[1fr_28px_1fr_84px] gap-2.5 px-0.5 text-xs font-semibold uppercase tracking-[0.02em] text-[#8A8F9C]">
+                <div className="grid grid-cols-[1fr_28px_1fr_84px] gap-2.5 px-0.5 text-xs font-semibold uppercase tracking-[0.02em] text-navy-400">
                   <span>Your column</span><span /><span>Lead field</span><span />
                 </div>
                 {report.columns.map((column) => {
                   const matched = !!mapping[column.index];
                   return (
-                    <div key={column.index} className="grid grid-cols-[1fr_28px_1fr_84px] items-center gap-2.5 rounded-[10px] border border-[#EFEFF2] p-2.5">
+                    <div key={column.index} className="grid grid-cols-[1fr_28px_1fr_84px] items-center gap-2.5 rounded-[10px] border border-navy-100 p-2.5">
                       <span className="flex min-w-0 flex-col gap-px">
-                        <span className="truncate text-sm font-semibold text-[#1A1C21]">{column.header || `Column ${column.index + 1}`}</span>
-                        <span className="truncate text-xs text-[#8A8F9C]">{column.sample[0] ? `e.g. "${column.sample[0]}"` : "No sample value"}</span>
+                        <span className="truncate text-sm font-semibold text-navy-900">{column.header || `Column ${column.index + 1}`}</span>
+                        <span className="truncate text-xs text-navy-400">{column.sample[0] ? `e.g. "${column.sample[0]}"` : "No sample value"}</span>
                       </span>
-                      <svg className="h-4 w-4 text-[#C7CAD1]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <svg className="h-4 w-4 text-navy-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                       <select aria-label={`${column.header || `Column ${column.index + 1}`} maps to`} value={mapping[column.index] ?? ""} onChange={(event) => mapColumn(column.index, event.target.value)} className={SELECT_CLASS}>
                         <option value="">Don&apos;t import</option>
                         {Object.entries(report.fields).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
                       </select>
-                      <span className={`justify-self-end whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${matched ? "bg-[#EAF8EF] text-[#17703F]" : "bg-[#FFF7E6] text-[#9A5B00]"}`}>
+                      <span className={`justify-self-end whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${matched ? "bg-success-50 text-success-600" : "bg-warning-50 text-warning-600"}`}>
                         {matched ? "Matched" : "Check this"}
                       </span>
                     </div>
@@ -280,39 +279,39 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
                 })}
               </div>
 
-              <div className="grid gap-3 border-t border-[#EFEFF2] pt-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-[#3A3E4A]">When a row has no known source
+              <div className="grid gap-3 border-t border-navy-100 pt-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-navy-700">When a row has no known source
                   <select value={rules.sourceId} onChange={(event) => changeRules({ sourceId: event.target.value })} className={SELECT_CLASS}>
                     <option value="">Leave blank</option>
                     {leadSources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
                 {report.summary.duplicate > 0 && (
-                  <p className="sm:col-span-2 rounded-[7px] bg-[#EEF4FF] px-2.5 py-2 text-[12px] font-normal leading-relaxed text-[#1D5BBF]">
+                  <p className="sm:col-span-2 rounded-control bg-info-50 px-2.5 py-2 text-[12px] font-normal leading-relaxed text-info-600">
                     {report.summary.duplicate} row{report.summary.duplicate === 1 ? "" : "s"} already {report.summary.duplicate === 1 ? "has" : "have"} this phone number in the CRM and will be skipped automatically — nothing existing is changed.
                   </p>
                 )}
               </div>
 
               {report.rows.length > 0 && (
-                <div className="flex flex-col gap-2 border-t border-[#EFEFF2] pt-4">
+                <div className="flex flex-col gap-2 border-t border-navy-100 pt-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-[13px] font-semibold text-[#3A3E4A]">Rows that need attention ({report.rows.length})</h3>
-                    {notImported > 0 && <button type="button" onClick={saveProblems} className="text-[13px] font-semibold text-[#0E4D3A] hover:underline">Download rows not imported</button>}
+                    <h3 className="text-[13px] font-semibold text-navy-700">Rows that need attention ({report.rows.length})</h3>
+                    {notImported > 0 && <button type="button" onClick={saveProblems} className="text-[13px] font-semibold text-brand-700 hover:underline">Download rows not imported</button>}
                   </div>
-                  <ul className="max-h-60 divide-y divide-[#EFEFF2] overflow-y-auto rounded-[10px] border border-[#EFEFF2]">
+                  <ul className="max-h-60 divide-y divide-navy-100 overflow-y-auto rounded-[10px] border border-navy-100">
                     {report.rows.slice(0, SHOWN_ROWS).map((row) => (
                       <li key={row.row} className="px-3 py-2.5 text-sm">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-[#1A1C21]">Row {row.row}</span>
-                          <span className="truncate text-[#6B7080]">{row.name || row.phone || ""}</span>
+                          <span className="font-semibold text-navy-900">Row {row.row}</span>
+                          <span className="truncate text-navy-500">{row.name || row.phone || ""}</span>
                           <span className={`ml-auto rounded-full px-2 py-[3px] text-[11px] font-semibold ${ROW_STATUS[row.status].tone}`}>{ROW_STATUS[row.status].label}</span>
                         </div>
-                        <p className="mt-1 text-xs text-[#6B7080]">{row.issues.join(" · ")}</p>
+                        <p className="mt-1 text-xs text-navy-500">{row.issues.join(" · ")}</p>
                       </li>
                     ))}
                   </ul>
-                  {report.rows.length > SHOWN_ROWS && <p className="text-xs text-[#8A8F9C]">Showing the first {SHOWN_ROWS}. The download lists all rows not imported.</p>}
+                  {report.rows.length > SHOWN_ROWS && <p className="text-xs text-navy-400">Showing the first {SHOWN_ROWS}. The download lists all rows not imported.</p>}
                 </div>
               )}
             </div>
@@ -321,72 +320,37 @@ export default function LeadImportModal({ leadSources, onClose, onImported }: { 
           {step === 3 && result && (
             <div className="flex flex-col gap-7 px-1 pb-1 pt-2" role="status">
               <div className="flex flex-col items-center gap-3.5 px-2 pt-4 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF8EF]" aria-hidden="true">
-                  <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="#17703F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success-50" aria-hidden="true">
+                  <svg className="h-7 w-7 text-success-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                 </span>
                 <div className="flex flex-col gap-1">
-                  <h3 className="text-xl font-bold text-[#1A1C21]">{result.created} lead{result.created === 1 ? "" : "s"} added</h3>
-                  <p className="text-sm text-[#6B7080]">From {file?.name ?? "your file"} — now showing in your Leads list.</p>
+                  <h3 className="text-xl font-bold text-navy-900">{result.created} lead{result.created === 1 ? "" : "s"} added</h3>
+                  <p className="text-sm text-navy-500">From {file?.name ?? "your file"} — now showing in your Leads list.</p>
                 </div>
               </div>
 
               {result.skipped > 0 && (
-                <div className="flex flex-col gap-2.5 border-t border-[#EFEFF2] pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.02em] text-[#8A8F9C]">{result.skipped} row{result.skipped === 1 ? "" : "s"} skipped</p>
+                <div className="flex flex-col gap-2.5 border-t border-navy-100 pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.02em] text-navy-400">{result.skipped} row{result.skipped === 1 ? "" : "s"} skipped</p>
                   <div className="flex flex-col gap-1.5">
                     {skipReasons.map((item) => (
-                      <div key={item.reason} className="flex items-center justify-between gap-3 rounded-[8px] bg-[#FAFAFB] px-3 py-2.5">
-                        <span className="flex items-center gap-2 text-[13px] text-[#4B5060]">
-                          <svg className="h-3.5 w-3.5 text-[#B9BDC6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                      <div key={item.reason} className="flex items-center justify-between gap-3 rounded-control bg-navy-50 px-3 py-2.5">
+                        <span className="flex items-center gap-2 text-[13px] text-navy-600">
+                          <svg className="h-3.5 w-3.5 text-navy-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
                           {item.reason}
                         </span>
-                        <span className="whitespace-nowrap text-[13px] font-bold text-[#1A1C21]">{item.count}</span>
+                        <span className="whitespace-nowrap text-[13px] font-bold text-navy-900">{item.count}</span>
                       </div>
                     ))}
-                    {skippedTotal === 0 && <p className="text-[13px] text-[#6B7080]">{result.skipped} row{result.skipped === 1 ? "" : "s"} skipped.</p>}
+                    {skippedTotal === 0 && <p className="text-[13px] text-navy-500">{result.skipped} row{result.skipped === 1 ? "" : "s"} skipped.</p>}
                   </div>
-                  {notImported > 0 && <button type="button" onClick={saveProblems} className="self-start text-[13px] font-semibold text-[#1A1C21] underline-offset-2 hover:underline">Review skipped rows</button>}
+                  {notImported > 0 && <button type="button" onClick={saveProblems} className="self-start text-[13px] font-semibold text-navy-900 underline-offset-2 hover:underline">Review skipped rows</button>}
                 </div>
               )}
             </div>
           )}
 
-          {error && step !== 1 && <p role="alert" className="mt-4 rounded-[8px] border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
-        </div>
-
-        <footer className="flex flex-col-reverse gap-3 border-t border-[#EFEFF2] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-          {step === 1 && (
-            <button type="button" onClick={() => void getTemplate()} className="text-[13px] font-semibold text-[#0E4D3A] hover:underline">Download template</button>
-          )}
-          {step === 2 && (
-            <button type="button" onClick={() => setStep(1)} disabled={isImporting} className="inline-flex h-10 items-center gap-1.5 rounded-[8px] px-4 text-sm font-semibold text-[#4B5060] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50">
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-              Back
-            </button>
-          )}
-          {step === 3 ? <span /> : null}
-
-          <div className="flex w-full gap-2.5 sm:w-auto">
-            {step === 1 && (
-              <>
-                <button type="button" onClick={onClose} className="h-11 flex-1 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] sm:h-10 sm:flex-none">Cancel</button>
-                <button type="button" onClick={() => setStep(2)} disabled={!canContinue} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>Continue</button>
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <button type="button" onClick={onClose} disabled={isImporting} className="h-11 flex-1 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-60 sm:h-10 sm:flex-none">Cancel</button>
-                <button type="button" onClick={() => void runImport()} disabled={!canImport} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>
-                  {isImporting ? "Importing…" : `Import ${importable} lead${importable === 1 ? "" : "s"}`}
-                </button>
-              </>
-            )}
-            {step === 3 && (
-              <button type="button" onClick={onClose} className={`h-11 flex-1 rounded-[8px] px-5 text-sm font-bold sm:h-10 sm:flex-none ${ACCENT_BUTTON}`}>Done</button>
-            )}
-          </div>
-        </footer>
-      </section>
-    </div>
+          {error && step !== 1 && <p role="alert" className="mt-4 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-700">{error}</p>}
+    </Modal>
   );
 }

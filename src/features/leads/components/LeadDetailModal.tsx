@@ -29,6 +29,7 @@ import { FollowupCard, formatDateTime, typeLabel } from "./FollowupCard";
 import ErrorPopup from "@/components/ErrorPopup";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
 import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, IconButton } from "@/components/ui";
 import Spinner, { SkeletonLines, SpinnerRow } from "@/components/Spinner";
 
 type Tab = "details" | "activity" | "followups";
@@ -187,20 +188,20 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
 
   return (
     <div
-      className="fixed inset-0 z-[1100] flex items-end justify-center p-0 sm:items-center sm:p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-900/45 p-0 backdrop-blur-[2px] motion-safe:animate-fade-in sm:items-center sm:p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <section
         ref={dialogRef} tabIndex={-1}
-        className="flex max-h-[90dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
+        className="relative flex max-h-[92dvh] w-full max-w-[960px] flex-col overflow-hidden rounded-t-dialog bg-white shadow-lg outline-none motion-safe:animate-dialog-in sm:rounded-dialog"
         role="dialog" aria-modal="true" aria-labelledby="lead-detail-title"
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#EFEFF2] px-6 py-4">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-navy-100 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-6">
           <div className="min-w-0 space-y-2">
-            <h2 id="lead-detail-title" className="flex items-center gap-2 truncate text-[19px] font-bold tracking-[-0.01em] text-[#1A1C21]">
-              {isLoading ? <><Spinner size="sm" /><span className="text-[#8A8F9C]">Loading…</span></> : leadName}
+            <h2 id="lead-detail-title" className="flex items-center gap-2 truncate pr-10 text-lg font-semibold tracking-[-0.01em] text-navy-900 sm:pr-0">
+              {isLoading ? <><Spinner size="sm" /><span className="text-navy-400">Loading…</span></> : leadName}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#3A3E4A]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-navy-700">
               <span>{lead?.source_name ?? "No source"}</span>
               <span className="tabular-nums">{lead?.phone ?? "No phone"}</span>
               {lead && (
@@ -215,34 +216,24 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
                 />
               )}
             </div>
-            {statusError && <p className="text-xs text-red-500">{statusError}</p>}
+            {statusError && <p className="text-xs text-danger-600">{statusError}</p>}
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
             {lead && <WhatsAppButton leadId={lead.id} alreadySent={lead.whatsapp_sent} onSent={() => { void refreshLead(); void refreshTimeline(); }} />}
             {lead && <WhatsAppChatLink phone={lead.phone} firstName={lead.first_name} />}
             {canConvert && lead && (
-              <button type="button" onClick={() => onConverted(lead)}
-                className="h-9 rounded-[8px] bg-teal-50 px-4 text-sm font-semibold text-teal-700 hover:bg-teal-100">
-                Convert to contact
-              </button>
+              <Button variant="primary" size="sm" onClick={() => onConverted(lead)}>Convert to contact</Button>
             )}
-            <button
-              type="button" onClick={onClose} aria-label="Close"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#6B7080] transition-colors hover:bg-[#F0F0F3]"
-            >
-              <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
+            <IconButton label="Close" icon="close" onClick={onClose} className="absolute right-3 top-3 sm:static" />
           </div>
         </div>
 
-        <div className="flex shrink-0 border-b border-[#EFEFF2] px-6" role="tablist" aria-label="Lead sections">
+        <div className="flex shrink-0 gap-6 overflow-x-auto border-b border-navy-100 px-4 sm:px-6" role="tablist" aria-label="Lead sections">
           {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-              className={`mr-6 border-b-2 py-3 text-sm font-semibold transition-colors ${
-                tab === t ? "border-[#0E4D3A] text-[#0E4D3A]" : "border-transparent text-[#6B7080] hover:text-[#3A3E4A]"
+              className={`tap shrink-0 border-b-2 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${
+                tab === t ? "border-brand-600 text-navy-900" : "border-transparent text-navy-500 hover:text-navy-800"
               }`}>
               {TAB_LABELS[t]}
             </button>
@@ -250,30 +241,23 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {fetchError && <p className="px-6 py-4 text-sm text-red-500">{fetchError}</p>}
-          {listsError && <p className="px-6 pt-4 text-sm text-red-500">{listsError}</p>}
+          {fetchError && <p className="px-6 py-4 text-sm text-danger-600">{fetchError}</p>}
+          {listsError && <p className="px-6 pt-4 text-sm text-danger-600">{listsError}</p>}
 
           {tab === "details" && (
-            <div className="grid gap-6 px-6 py-5 md:grid-cols-2">
+            <div className="grid gap-6 px-4 py-5 sm:px-6 md:grid-cols-2">
               <section className="min-w-0">
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Details</h3>
+                  <h3 className="text-[13px] font-semibold text-navy-900">Details</h3>
                   {editing ? (
                     <div className="flex gap-2">
-                      <button type="button" disabled={editor.isSaving} onClick={() => setEditing(false)}
-                        className="h-8 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
-                        Cancel
-                      </button>
-                      <button type="button" disabled={editor.isSaving} onClick={() => void editor.submit()}
-                        className="h-8 rounded-[8px] bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F] disabled:opacity-60">
+                      <Button size="sm" disabled={editor.isSaving} onClick={() => setEditing(false)}>Cancel</Button>
+                      <Button size="sm" variant="primary" loading={editor.isSaving} onClick={() => void editor.submit()}>
                         {editor.isSaving ? "Saving…" : "Save changes"}
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button type="button" disabled={!lead} onClick={startEditing}
-                      className="h-8 rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-xs font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
-                      Edit
-                    </button>
+                    <Button size="sm" disabled={!lead} onClick={startEditing}>Edit</Button>
                   )}
                 </div>
 
@@ -297,19 +281,19 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
               </section>
 
               <section className="min-w-0">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Timeline</h3>
+                <h3 className="mb-3 text-[13px] font-semibold text-navy-900">Timeline</h3>
                 {listsLoading && <SpinnerRow label="Loading timeline…" />}
                 {!listsLoading && timeline.length === 0 && (
-                  <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-8 text-center text-sm text-gray-500">No history yet.</p>
+                  <p className="rounded-card border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">No history yet.</p>
                 )}
                 {!listsLoading && timeline.length > 0 && (
-                  <ol className="space-y-4 border-l border-[#E1E4EA] pl-5">
+                  <ol className="space-y-4 border-l border-navy-100 pl-5">
                     {timeline.map((ev) => (
                       <li key={ev.id} className="relative">
-                        <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#0E4D3A]" />
-                        <p className="text-sm font-semibold text-[#1A1C21]">{ev.label}</p>
-                        {ev.detail && <p className="mt-0.5 text-sm text-[#3A3E4A]">{ev.detail}</p>}
-                        <p className="mt-0.5 text-xs text-[#8A8F9C]">
+                        <span aria-hidden="true" className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-700" />
+                        <p className="text-sm font-semibold text-navy-900">{ev.label}</p>
+                        {ev.detail && <p className="mt-0.5 text-sm text-navy-700">{ev.detail}</p>}
+                        <p className="mt-0.5 text-xs text-navy-400">
                           {formatDateTime(ev.created_at)}{ev.actor_name ? ` · ${ev.actor_name}` : ""}
                         </p>
                       </li>
@@ -321,17 +305,14 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
           )}
 
           {tab === "activity" && (
-            <div className="px-6 py-5">
+            <div className="px-4 py-5 sm:px-6">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Activity log · {logs.length}</h3>
-                <button onClick={() => setShowLogModal(true)}
-                  className="h-8 rounded-lg bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F]">
-                  New activity
-                </button>
+                <h3 className="text-[13px] font-semibold text-navy-900">Activity log · {logs.length}</h3>
+                <Button size="sm" variant="primary" onClick={() => setShowLogModal(true)}>New activity</Button>
               </div>
               {listsLoading && <SpinnerRow label="Loading activity…" />}
               {!listsLoading && logs.length === 0 && (
-                <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-8 text-center text-sm text-gray-500">No activity logged yet.</p>
+                <p className="rounded-card border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">No activity logged yet.</p>
               )}
               {logs.length > 0 && (
                 <ul className="space-y-3">
@@ -342,19 +323,16 @@ function LeadDetailDialog({ leadId, initialLead, statuses, branches, leadSources
           )}
 
           {tab === "followups" && (
-            <div className="px-6 py-5">
+            <div className="px-4 py-5 sm:px-6">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7080]">Follow-ups · {tasks.length}</h3>
+                <h3 className="text-[13px] font-semibold text-navy-900">Follow-ups · {tasks.length}</h3>
                 {canCreateFollowup && (
-                  <button onClick={() => setShowFollowupModal(true)}
-                    className="h-8 rounded-lg bg-[#0E4D3A] px-3 text-xs font-semibold text-white hover:bg-[#0B3E2F]">
-                    New follow-up
-                  </button>
+                  <Button size="sm" variant="primary" onClick={() => setShowFollowupModal(true)}>New follow-up</Button>
                 )}
               </div>
               {listsLoading && <SpinnerRow label="Loading follow-ups…" />}
               {!listsLoading && tasks.length === 0 && (
-                <p className="rounded-xl border border-dashed border-[#DEE1E5] px-4 py-8 text-center text-sm text-gray-500">No follow-ups scheduled.</p>
+                <p className="rounded-card border border-dashed border-navy-200 px-4 py-8 text-center text-sm text-navy-500">No follow-ups scheduled.</p>
               )}
               {tasks.length > 0 && (
                 <ul className="space-y-3">
@@ -403,7 +381,7 @@ function WhatsAppChatLink({ phone, firstName }: { phone: string | null; firstNam
   const label = "Message on WhatsApp";
   if (!phone) {
     return (
-      <span title="This lead has no phone number" className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-400">
+      <span title="This lead has no phone number" className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy-100 text-navy-400">
         <WhatsAppIcon />
       </span>
     );
@@ -415,7 +393,7 @@ function WhatsAppChatLink({ phone, firstName }: { phone: string | null; firstNam
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#25D366] text-white transition-colors hover:bg-[#1EBE5A]"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700"
     >
       <WhatsAppIcon />
     </a>
@@ -434,7 +412,7 @@ function WhatsAppIcon() {
 
 function LeadDetails({ lead }: { lead: Lead }) {
   return (
-    <dl className="rounded-xl border border-[#EFEFF2] px-4">
+    <dl className="rounded-xl border border-navy-100 px-4">
       <DetailRow label="Phone" value={lead.phone} />
       <DetailRow label="Email" value={lead.email} />
       <DetailRow label="Address" value={lead.address} />
@@ -453,9 +431,9 @@ function LeadDetails({ lead }: { lead: Lead }) {
 
 function DetailRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex justify-between gap-4 border-b border-[#F0F0F3] py-2.5 text-sm last:border-0">
-      <dt className="shrink-0 text-[#6B7080]">{label}</dt>
-      <dd className="min-w-0 break-words text-right text-[#1A1C21]">{value || "—"}</dd>
+    <div className="flex justify-between gap-4 border-b border-navy-100 py-2.5 text-sm last:border-0">
+      <dt className="shrink-0 text-navy-500">{label}</dt>
+      <dd className="min-w-0 break-words text-right text-navy-900">{value || "—"}</dd>
     </div>
   );
 }
@@ -465,28 +443,28 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
 function ActivityCard({ interaction: ia, onDelete }: { interaction: Interaction; onDelete?: () => void }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <li className="rounded-xl border border-[#EFEFF2] bg-[#FAFAFA] p-4">
+    <li className="rounded-xl border border-navy-100 bg-navy-50 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{typeLabel(ia.activity_type, ia.custom_label)}</span>
-            {ia.outcome && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-gray-600">{ia.outcome.replace(/_/g, " ")}</span>}
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">{typeLabel(ia.activity_type, ia.custom_label)}</span>
+            {ia.outcome && <span className="rounded-full bg-navy-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-navy-600">{ia.outcome.replace(/_/g, " ")}</span>}
           </div>
-          {ia.title && <p className="mt-1.5 text-sm font-semibold text-[#1A1C21]">{ia.title}</p>}
-          {ia.notes && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#3A3E4A]">{ia.notes}</p>}
+          {ia.title && <p className="mt-1.5 text-sm font-semibold text-navy-900">{ia.title}</p>}
+          {ia.notes && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-navy-700">{ia.notes}</p>}
         </div>
-        <span className="shrink-0 text-xs text-[#8A8F9C]">{formatDateTime(ia.logged_at)}</span>
+        <span className="shrink-0 text-xs text-navy-400">{formatDateTime(ia.logged_at)}</span>
       </div>
       <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-xs text-[#8A8F9C]">{ia.done_by_name ? `Logged by ${ia.done_by_name}` : ""}</p>
+        <p className="text-xs text-navy-400">{ia.done_by_name ? `Logged by ${ia.done_by_name}` : ""}</p>
         {onDelete && (confirming ? (
           <span className="flex items-center gap-1.5 text-xs">
-            <span className="text-red-700">Delete?</span>
-            <button type="button" onClick={onDelete} className="rounded-md bg-red-600 px-2 py-0.5 font-semibold text-white">Yes</button>
-            <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-gray-200 px-2 py-0.5">No</button>
+            <span className="text-danger-700">Delete?</span>
+            <button type="button" onClick={onDelete} className="rounded-md bg-danger-600 px-2 py-0.5 font-semibold text-white">Yes</button>
+            <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-navy-200 px-2 py-0.5">No</button>
           </span>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button>
+          <button type="button" onClick={() => setConfirming(true)} className="text-xs font-semibold text-danger-600 hover:underline">Delete</button>
         ))}
       </div>
     </li>

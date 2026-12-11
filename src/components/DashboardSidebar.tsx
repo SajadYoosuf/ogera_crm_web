@@ -160,7 +160,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(true)}
-          className="fixed left-4 top-[13px] z-[1000] flex size-11 items-center justify-center rounded-xl border border-navy-200 bg-white text-navy-700 shadow-xs transition-[transform,background-color] duration-150 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 active:scale-95 motion-reduce:transition-none lg:hidden"
+          className="fixed left-4 top-[13px] z-[46] flex size-11 items-center justify-center rounded-xl border border-navy-200 bg-white text-navy-700 shadow-xs transition-[transform,background-color] duration-150 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 active:scale-95 motion-reduce:transition-none lg:hidden"
           aria-label="Open menu"
           aria-expanded={isMobileMenuOpen}
           aria-controls="dashboard-sidebar"
@@ -170,12 +170,12 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
       )}
 
       {/* Mobile overlay */}
-      {isMobileMenuOpen && <div className="fixed inset-0 z-[999] bg-navy-900/45 backdrop-blur-[2px] lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
+      {isMobileMenuOpen && <div className="fixed inset-0 z-[45] bg-navy-900/45 backdrop-blur-[2px] lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />}
 
       <aside
         id="dashboard-sidebar"
         aria-label="Main navigation"
-        className={`fixed left-0 top-0 z-[1001] flex h-dvh w-[264px] flex-col bg-(--shell-bg) bg-[image:var(--shell-bg-image)] text-(--shell-fg) shadow-lg transition-[transform,width,visibility] duration-300 motion-reduce:transition-none lg:visible lg:translate-x-0 lg:shadow-none ${collapsed ? "lg:w-[76px]" : "lg:w-[264px]"} ${isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
+        className={`fixed left-0 top-0 z-[47] flex h-dvh w-[264px] flex-col bg-(--shell-bg) bg-[image:var(--shell-bg-image)] text-(--shell-fg) shadow-lg transition-[transform,width,visibility] duration-300 motion-reduce:transition-none lg:visible lg:translate-x-0 lg:shadow-none ${collapsed ? "lg:w-[76px]" : "lg:w-[264px]"} ${isMobileMenuOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
       >
         {/* Brand */}
         <div className={`relative flex h-[72px] shrink-0 items-center px-5 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>

@@ -12,7 +12,7 @@
 import { useRouter } from "next/navigation";
 import type { useLeadConvert } from "@/features/leads/hooks/useLeadConvert";
 import { useDistrictNames } from "@/features/contacts/hooks/useDistrictNames";
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, Input, Modal, Select } from "@/components/ui";
 
 type Props = { converter: ReturnType<typeof useLeadConvert> };
 
@@ -24,219 +24,135 @@ export default function ConvertLeadModal({ converter }: Props) {
   } = converter;
   const districtNames = useDistrictNames();
   const router = useRouter();
-  const dialogRef = useDialog<HTMLDivElement>(closeModal, { active: isOpen, busy: isConverting });
 
   if (!isOpen) return null;
 
-  // ── Success screen ────────────────────────────────────────────────────────
+  const errorNote = convertError ? (
+    <p role="alert" className="mt-4 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{convertError}</p>
+  ) : null;
+
+  // ── Success ──
   if (result) {
     return (
-      <Overlay dialogRef={dialogRef}>
-        <div role="dialog" aria-modal="true" aria-label="Lead converted"
-          className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-teal-50">
-            <CheckIcon />
-          </div>
-          <h2 className="text-lg font-semibold text-gray-900">Lead converted!</h2>
-          <p className="mt-1 text-sm text-gray-500">
-            {result.created ? "A new contact was created." : "Linked to an existing contact."}
-          </p>
-          <div className="mt-5 flex gap-3">
-            <button onClick={() => router.push("/dashboard/contacts")}
-              className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 transition-colors">
-              Go to Contacts
-            </button>
-            <button onClick={closeModal}
-              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
-              Stay here
-            </button>
-          </div>
+      <Modal
+        open
+        size="sm"
+        onClose={closeModal}
+        title="Lead converted"
+        description={result.created ? "A new contact was created." : "Linked to an existing contact."}
+        footer={
+          <>
+            <Button onClick={closeModal}>Stay here</Button>
+            <Button variant="primary" onClick={() => router.push("/dashboard/contacts")}>Go to Contacts</Button>
+          </>
+        }
+      >
+        <div className="flex items-center gap-3 rounded-control bg-success-50 px-3 py-3 text-sm text-success-600">
+          <CheckIcon />
+          <span>The lead is now marked as converted.</span>
         </div>
-      </Overlay>
+      </Modal>
     );
   }
 
-  // ── Step 2: Confirm ───────────────────────────────────────────────────────
+  // ── Step 2: confirm ──
   if (step === 2) {
     return (
-      <Overlay dialogRef={dialogRef}>
-        <div role="dialog" aria-modal="true" aria-labelledby="convert-confirm-title"
-          className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-          <h2 id="convert-confirm-title" className="text-lg font-semibold text-gray-900">
-            Confirm conversion
-          </h2>
-          <p className="mt-1 text-sm text-gray-500">
-            This will create a new Contact and mark the lead as Converted.
-          </p>
-
-          <dl className="mt-4 space-y-2 rounded-xl bg-gray-50 px-4 py-3 text-sm">
-            <Row label="Name" value={form.name || "—"} />
-            <Row label="Phone" value={form.phone || "—"} />
-            <Row label="Type" value={form.contact_type === "partner" ? "Partner" : "Consumer"} />
-            {form.address && <Row label="Address" value={form.address} />}
-            {form.district && <Row label="District" value={form.district} />}
-          </dl>
-
-          {convertError && (
-            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{convertError}</p>
-          )}
-
-          <div className="mt-5 flex gap-3">
-            <button onClick={confirm} disabled={isConverting}
-              className="flex-1 rounded-xl bg-teal-600 py-2.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50 transition-colors">
-              {isConverting ? "Converting…" : "Convert"}
-            </button>
-            <button onClick={prevStep} disabled={isConverting}
-              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors">
-              Back
-            </button>
-          </div>
-        </div>
-      </Overlay>
+      <Modal
+        open
+        size="sm"
+        onClose={closeModal}
+        busy={isConverting}
+        title="Confirm conversion"
+        description="This will create a new contact and mark the lead as converted."
+        footer={
+          <>
+            <Button disabled={isConverting} onClick={prevStep}>Back</Button>
+            <Button variant="primary" loading={isConverting} onClick={confirm}>{isConverting ? "Converting…" : "Convert"}</Button>
+          </>
+        }
+      >
+        <dl className="space-y-2 rounded-control border border-navy-100 bg-navy-50/70 px-4 py-3 text-sm">
+          <Row label="Name" value={form.name || "—"} />
+          <Row label="Phone" value={form.phone || "—"} />
+          <Row label="Type" value={form.contact_type === "partner" ? "Partner" : "Consumer"} />
+          {form.address && <Row label="Address" value={form.address} />}
+          {form.district && <Row label="District" value={form.district} />}
+        </dl>
+        {errorNote}
+      </Modal>
     );
   }
 
-  // ── Step 1: Form ──────────────────────────────────────────────────────────
+  // ── Step 1: details ──
   return (
-    <Overlay dialogRef={dialogRef}>
-      <div role="dialog" aria-modal="true" aria-labelledby="convert-form-title"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-        <h2 id="convert-form-title" className="text-lg font-semibold text-gray-900">
-          Convert to Contact
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Review and fill in the details before converting.
-        </p>
-
-        <div className="mt-4 space-y-3">
-          {/* Contact type */}
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-600">Contact type</label>
-            <div className="flex gap-3">
-              {(["consumer", "partner"] as const).map((ct) => (
-                <button key={ct}
-                  type="button"
-                  onClick={() => updateForm({ contact_type: ct })}
-                  className={`flex-1 rounded-xl border py-2 text-sm font-medium transition-colors ${
-                    form.contact_type === ct
-                      ? "border-teal-600 bg-teal-50 text-teal-700"
-                      : "border-gray-200 text-gray-600 hover:bg-gray-50"
-                  }`}>
-                  {ct === "consumer" ? "Consumer" : "Partner"}
-                </button>
-              ))}
-            </div>
+    <Modal
+      open
+      size="sm"
+      onClose={closeModal}
+      title="Convert to contact"
+      description="Review and fill in the details before converting."
+      footer={
+        <>
+          <Button onClick={closeModal}>Cancel</Button>
+          <Button variant="primary" onClick={nextStep}>Next</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div>
+          <p id="convert-type-label" className="mb-1.5 text-[13px] font-medium text-navy-700">Contact type</p>
+          <div role="group" aria-labelledby="convert-type-label" className="grid grid-cols-2 gap-2">
+            {(["consumer", "partner"] as const).map((ct) => (
+              <button
+                key={ct}
+                type="button"
+                aria-pressed={form.contact_type === ct}
+                onClick={() => updateForm({ contact_type: ct })}
+                className={`tap min-h-10 rounded-control border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${
+                  form.contact_type === ct ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 text-navy-700 hover:bg-navy-50"
+                }`}
+              >
+                {ct === "consumer" ? "Consumer" : "Partner"}
+              </button>
+            ))}
           </div>
-
-          {!lead?.first_name && !lead?.last_name && (
-            <Field label="Name *">
-              <input
-                type="text"
-                placeholder="Full name"
-                value={form.name}
-                onChange={(e) => updateForm({ name: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-          )}
-
-          {!lead?.phone && (
-            <Field label="Phone *">
-              <input
-                type="tel"
-                placeholder="Include the country code"
-                inputMode="tel" autoComplete="tel"
-                value={form.phone}
-                onChange={(e) => updateForm({ phone: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-          )}
-
-          {!lead?.address && (
-            <Field label="Address *">
-              <input
-                type="text"
-                placeholder="Street / locality"
-                value={form.address}
-                onChange={(e) => updateForm({ address: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-          )}
-
-          <Field label="District (optional)">
-            <select
-              value={form.district}
-              onChange={(e) => updateForm({ district: e.target.value })}
-              className={inputCls}
-            >
-              <option value="">— select district —</option>
-              {districtNames.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </Field>
         </div>
 
-        {convertError && (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{convertError}</p>
+        {!lead?.first_name && !lead?.last_name && (
+          <Input label="Name" required placeholder="Full name" value={form.name} onChange={(e) => updateForm({ name: e.target.value })} />
         )}
-
-        <div className="mt-5 flex gap-3">
-          <button onClick={nextStep}
-            className="h-11 flex-1 rounded-xl bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700 transition-colors sm:h-auto sm:py-2.5">
-            Next →
-          </button>
-          <button onClick={closeModal}
-            className="h-11 flex-1 rounded-xl border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors sm:h-auto sm:py-2.5">
-            Cancel
-          </button>
-        </div>
+        {!lead?.phone && (
+          <Input label="Phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="Include the country code"
+            value={form.phone} onChange={(e) => updateForm({ phone: e.target.value })} />
+        )}
+        {!lead?.address && (
+          <Input label="Address" required placeholder="Street or locality" value={form.address} onChange={(e) => updateForm({ address: e.target.value })} />
+        )}
+        <Select label="District" hint="Optional" value={form.district} onChange={(e) => updateForm({ district: e.target.value })}>
+          <option value="">Select a district</option>
+          {districtNames.map((d) => <option key={d} value={d}>{d}</option>)}
+        </Select>
       </div>
-    </Overlay>
-  );
-}
-
-// ── Small helpers ─────────────────────────────────────────────────────────────
-
-function Overlay({ children, dialogRef }: { children: React.ReactNode; dialogRef: React.RefObject<HTMLDivElement | null> }) {
-  return (
-    <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm outline-none"
-      role="presentation">
-      {children}
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="mb-1 block text-xs font-medium text-gray-600">{label}</label>
-      {children}
-    </div>
+      {errorNote}
+    </Modal>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between">
-      <dt className="text-gray-500">{label}</dt>
-      <dd className="font-medium text-gray-800">{value}</dd>
+    <div className="flex justify-between gap-4">
+      <dt className="text-navy-500">{label}</dt>
+      <dd className="text-right font-medium text-navy-800">{value}</dd>
     </div>
   );
 }
 
 function CheckIcon() {
   return (
-    <svg className="h-6 w-6 text-teal-600" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true">
+    <svg className="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
       <path d="m9 11 3 3L22 4" />
     </svg>
   );
 }
-
-const inputCls =
-  "w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800 placeholder:text-gray-400 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-100";

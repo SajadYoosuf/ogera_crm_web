@@ -251,8 +251,8 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       )}
 
       {mode === "next" && !nextInitial && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-teal-200 bg-brand-50 p-3">
-          <span className="mr-1 text-xs font-semibold text-teal-800">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50 p-3">
+          <span className="mr-1 text-xs font-semibold text-navy-900">
             Completed. Schedule next follow-up?
             {retryHint && ` Suggested: in ${settings.retry_followup_days} day${settings.retry_followup_days === 1 ? "" : "s"}.`}
           </span>
@@ -303,7 +303,7 @@ export default function LeadTaskActions(props: TaskActionsProps) {
       {mode === "delete" && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-danger-200 bg-danger-50 p-3">
           <span className="text-xs font-semibold text-danger-600">Delete this follow-up?</span>
-          <button type="button" className="h-8 rounded-md bg-red-600 px-2.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={busy}
+          <button type="button" className="h-8 rounded-md bg-danger-600 px-2.5 text-xs font-semibold text-white hover:bg-danger-700 disabled:opacity-50" disabled={busy}
             onClick={() => void run((t) => persistDelete(t))}>
             Yes, delete
           </button>

@@ -20,18 +20,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, CONTROL_BASE, Modal } from "@/components/ui";
 import { getLeadStats, bulkAssignLeads, type BulkAssignRule } from "@/features/leads/api/leads";
-import { getEmployeeDirectory, type DirectoryEmployee } from "@/lib/api/employees";
+import { getEmployeeDirectory, roleLabel, type DirectoryEmployee } from "@/lib/api/employees";
 import type { LeadSource } from "@/features/contacts/api/contacts";
 import Spinner from "@/components/Spinner";
 
 // ── Workload pill color: green <10, amber 10-20, red >20 ─────────────────────
 
 function workloadPill(count: number) {
-  if (count < 10) return { bg: "bg-[#EAF4EF]", text: "text-[#0E4D3A]" };
-  if (count <= 20) return { bg: "bg-amber-50", text: "text-amber-700" };
-  return { bg: "bg-red-50", text: "text-red-600" };
+  if (count < 10) return { bg: "bg-brand-50", text: "text-brand-700" };
+  if (count <= 20) return { bg: "bg-warning-50", text: "text-warning-600" };
+  return { bg: "bg-danger-50", text: "text-danger-600" };
 }
 
 // ── Pending rule — accumulates before the final submit ───────────────────────
@@ -79,7 +79,6 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
 
   // ── Submit state ─────────────────────────────────────────────────────────────
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const dialogRef = useDialog<HTMLDivElement>(onClose, { active: isOpen, busy: isSubmitting });
   const [submitError, setSubmitError] = useState("");
 
   // ── Load data when modal opens ────────────────────────────────────────────────
@@ -202,46 +201,32 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
   const hasAnything = pendingRules.length > 0 || allocated > 0;
 
   return (
-    <div
-      className="fixed inset-0 z-[1100] flex items-end justify-center bg-black/50 backdrop-blur-sm p-0 sm:items-center sm:p-4"
-      onClick={onClose}
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      busy={isSubmitting}
+      title="Bulk assign leads"
+      description={isLoading ? "Loading unassigned leads…" : `${totalUnassigned} unassigned lead${totalUnassigned !== 1 ? "s" : ""}`}
+      footer={
+        <>
+          <Button disabled={isSubmitting} onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={isSubmitting} disabled={!hasAnything || isOver} onClick={() => void handleSubmit()}>
+            {isSubmitting ? "Assigning…" : `Assign ${totalPendingCount()} lead${totalPendingCount() !== 1 ? "s" : ""}`}
+          </Button>
+        </>
+      }
     >
-      <div
-        ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Bulk assign leads"
-        className="w-full max-w-lg rounded-t-2xl bg-white shadow-2xl max-h-[90dvh] flex flex-col outline-none sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[#0a192f]">Bulk Assign Leads</h2>
-            {!isLoading && (
-              <p className="mt-0.5 text-sm text-gray-500">{totalUnassigned} unassigned lead{totalUnassigned !== 1 ? "s" : ""}</p>
-            )}
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 transition-colors"
-            aria-label="Close"
-          >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+      <div className="space-y-5">
           {isLoading ? (
-            <div className="flex h-32 items-center justify-center gap-2"><Spinner size="sm" /><span className="text-sm text-gray-400">Loading…</span></div>
+            <div className="flex h-32 items-center justify-center gap-2"><Spinner size="sm" /><span className="text-sm text-navy-400">Loading…</span></div>
           ) : loadError ? (
-            <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{loadError}</div>
+            <div role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{loadError}</div>
           ) : (
             <>
               {/* Unassigned source chips */}
               {Object.keys(unassignedBySource).length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Unassigned by source</p>
+                  <p className="mb-2 text-[13px] font-medium text-navy-700">Unassigned by source</p>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(unassignedBySource).map(([name, cnt]) => {
                       const srcOpt = sourceOptions.find((s) => s.label === name);
@@ -249,10 +234,11 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                         <button
                           key={name}
                           onClick={() => { setSelectedSourceId(srcOpt?.value ?? null); setCountInputs({}); }}
-                          className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                          aria-pressed={selectedSourceId === (srcOpt?.value ?? null)}
+                          className={`tap inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${
                             selectedSourceId === (srcOpt?.value ?? null)
-                              ? "border-teal-500 bg-teal-50 text-teal-700"
-                              : "border-gray-200 bg-gray-50 text-gray-600 hover:border-teal-300"
+                              ? "border-brand-600 bg-brand-50 text-brand-700"
+                              : "border-navy-200 bg-white text-navy-600 hover:border-navy-300 hover:text-navy-900"
                           }`}
                         >
                           {name} <span className="ml-1 font-semibold">{cnt}</span>
@@ -265,7 +251,7 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
 
               {/* Source selector */}
               <div>
-                <label htmlFor="bulk-source" className="mb-1.5 block text-sm font-medium text-gray-700">
+                <label htmlFor="bulk-source" className="mb-1.5 block text-sm font-medium text-navy-700">
                   Assign from source
                 </label>
                 <div className="flex items-center gap-3">
@@ -277,38 +263,41 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                       setSelectedSourceId(v === "null" ? null : Number(v));
                       setCountInputs({});
                     }}
-                    className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                    className={`${CONTROL_BASE} h-10 flex-1 px-3 text-sm`}
                   >
                     {sourceOptions.map((opt) => (
                       <option key={String(opt.value)} value={String(opt.value)}>{opt.label}</option>
                     ))}
                   </select>
-                  <span className="text-sm text-gray-500 whitespace-nowrap">{available} available</span>
+                  <span className="text-sm text-navy-500 whitespace-nowrap">{available} available</span>
                 </div>
               </div>
 
               {/* Staff rows */}
               {employees.length > 0 ? (
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Assign leads to staff</p>
+                  <p className="mb-2 text-[13px] font-medium text-navy-700">Assign leads to staff</p>
                   <div className="space-y-2">
                     {employees.map((emp) => {
-                      const pill = workloadPill(emp.open_lead_count);
+                      const pill = emp.open_lead_count == null ? null : workloadPill(emp.open_lead_count);
+                      const role = roleLabel(emp);
                       return (
-                        <div key={emp.id} className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#09152b] text-xs font-semibold text-white shrink-0">
+                        <div key={emp.id} className="flex items-center gap-3 rounded-control border border-navy-100 bg-white px-3 py-2">
+                          <div aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
                             {emp.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate text-sm font-medium text-gray-800">{emp.name}</p>
-                              <span className="rounded-full bg-[#F3F3F5] px-1.5 py-0.5 text-[10.5px] font-medium text-[#6B7080]">{emp.role_name}</span>
+                              <p className="truncate text-sm font-medium text-navy-800">{emp.name}</p>
+                              {role && <span className="rounded-md bg-navy-100 px-1.5 py-0.5 text-[11px] font-medium text-navy-600">{role}</span>}
                             </div>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${pill.bg} ${pill.text}`}>
-                                {emp.open_lead_count} open
-                              </span>
-                            </div>
+                            {pill && (
+                              <div className="mt-0.5 flex items-center gap-1.5">
+                                <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${pill.bg} ${pill.text}`}>
+                                  {emp.open_lead_count} open
+                                </span>
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <input
@@ -318,9 +307,10 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                               value={countInputs[emp.id] ?? ""}
                               onChange={(e) => setCountInputs((prev) => ({ ...prev, [emp.id]: e.target.value }))}
                               placeholder="0"
-                              className="w-16 rounded-lg border border-gray-200 bg-white px-2 py-1 text-center text-sm text-gray-700 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                              aria-label={`Leads for ${emp.name}`}
+                              className={`${CONTROL_BASE} tap h-9 w-16 px-2 text-center text-sm`}
                             />
-                            <span className="text-xs text-gray-400">leads</span>
+                            <span className="text-xs text-navy-400">leads</span>
                           </div>
                         </div>
                       );
@@ -329,14 +319,14 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
 
                   {/* Allocation counter */}
                   {allocated > 0 && (
-                    <div className={`mt-3 flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium ${
-                      isOver ? "bg-red-50 text-red-600" : "bg-green-50 text-green-700"
+                    <div role="status" className={`mt-3 flex items-center justify-between gap-3 rounded-control px-3 py-2 text-sm font-medium ${
+                      isOver ? "bg-danger-50 text-danger-600" : "bg-success-50 text-success-600"
                     }`}>
                       <span>Allocated: {allocated} / {available}</span>
                       {isOver ? (
-                        <span className="text-xs">⚠ Exceeds available ({available})</span>
+                        <span className="text-xs">More than the {available} available</span>
                       ) : (
-                        <span className="text-xs">✓ OK</span>
+                        <span className="text-xs">Within what is available</span>
                       )}
                     </div>
                   )}
@@ -345,31 +335,33 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                   {allocated > 0 && !isOver && (
                     <button
                       onClick={addCurrentToPending}
-                      className="mt-2 w-full rounded-xl border border-dashed border-teal-300 bg-teal-50/50 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50 transition-colors"
+                      type="button"
+                      className="tap mt-2 min-h-9 w-full rounded-control border border-dashed border-brand-300 bg-brand-50/50 px-3 text-[13px] font-medium text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
                     >
-                      + Add to queue &amp; configure another source
+                      Add to queue and set up another source
                     </button>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-400">No active employees found.</p>
+                <p className="text-sm text-navy-400">No active employees found.</p>
               )}
 
               {/* Pending rules queue */}
               {pendingRules.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Pending assignments</p>
+                  <p className="mb-2 text-[13px] font-medium text-navy-700">Pending assignments</p>
                   <div className="flex flex-wrap gap-2">
                     {pendingRules.map((rule, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-700"
+                        className="inline-flex items-center gap-1 rounded-full bg-navy-100 py-0.5 pl-3 pr-1 text-xs text-navy-700"
                       >
                         {sourceLabel(rule.source_id)} → {rule.count} to {rule.employeeName}
                         <button
                           onClick={() => removePendingRule(idx)}
-                          className="ml-1 text-slate-400 hover:text-slate-700"
-                          aria-label="Remove"
+                          type="button"
+                          className="tap-square grid size-6 place-items-center rounded-full text-navy-500 hover:bg-navy-200 hover:text-navy-800"
+                          aria-label={`Remove ${rule.count} to ${rule.employeeName}`}
                         >×</button>
                       </span>
                     ))}
@@ -378,29 +370,11 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
               )}
 
               {submitError && (
-                <div className="rounded-xl bg-red-50 p-3 text-sm text-red-600">{submitError}</div>
+                <div role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{submitError}</div>
               )}
             </>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="flex flex-col-reverse gap-3 border-t border-gray-100 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-          <button
-            onClick={onClose}
-            className="h-11 rounded-xl border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors sm:h-auto sm:py-2"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => void handleSubmit()}
-            disabled={isSubmitting || !hasAnything || isOver}
-            className="h-11 rounded-xl bg-[#0E4D3A] px-5 text-sm font-semibold text-white hover:bg-[#0a3a2b] disabled:opacity-50 transition-colors sm:h-auto sm:py-2"
-          >
-            {isSubmitting ? "Assigning…" : `Assign ${totalPendingCount()} lead${totalPendingCount() !== 1 ? "s" : ""} →`}
-          </button>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

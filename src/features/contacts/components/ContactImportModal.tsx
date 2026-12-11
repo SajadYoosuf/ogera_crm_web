@@ -13,13 +13,13 @@ const ACCEPTED_EXTS = [".csv", ".xlsx", ".xls"];
 
 // Import Contacts design: a three-step dialog in DM Sans, purple accent, 8px radii.
 const ACCENT_BUTTON = "bg-brand-600 text-white transition-colors hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50";
-const SELECT_CLASS = "h-[38px] w-full rounded-[8px] border border-navy-200 bg-white px-2.5 text-[13px] text-navy-900 outline-none focus:outline-2 focus:outline-[#7EE2A8]";
+const SELECT_CLASS = "h-[38px] w-full rounded-control border border-navy-200 bg-white px-2.5 text-[13px] text-navy-900 outline-none focus:outline-2 focus:outline-brand-300";
 const SHOWN_ROWS = 50;
 // Badge colours for rows that need attention, taken from the design's status palette.
 const ROW_STATUS = {
-  warning: { label: "Imported with a fix", tone: "bg-[#FFF7E6] text-[#9A5B00]" },
-  duplicate: { label: "Already in CRM", tone: "bg-[#EEF4FF] text-[#1D5BBF]" },
-  error: { label: "Skipped", tone: "bg-[#FDECEC] text-[#B42323]" },
+  warning: { label: "Imported with a fix", tone: "bg-warning-50 text-warning-600" },
+  duplicate: { label: "Already in CRM", tone: "bg-info-50 text-info-600" },
+  error: { label: "Skipped", tone: "bg-danger-50 text-danger-600" },
 } as const;
 const STEP_LABELS = { 1: "Step 1 of 3 — Choose a file", 2: "Step 2 of 3 — Match your columns", 3: "Step 3 of 3 — Import complete" } as const;
 
@@ -222,9 +222,9 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
               <label htmlFor="import-file"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); chooseFile(e.dataTransfer.files[0]); }}
-                className="flex cursor-pointer flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-[#C9DDD3] bg-[#F5FBF8] px-5 py-9 text-center transition-colors hover:border-[#9FD9B9] hover:bg-[#F3FBF7]">
+                className="flex cursor-pointer flex-col items-center gap-2.5 rounded-xl border-[1.5px] border-dashed border-brand-100 bg-brand-50 px-5 py-9 text-center transition-colors hover:border-brand-300 hover:bg-brand-100/50">
                 <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-brand-50" aria-hidden="true">
-                  <svg className="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="#0E4D3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
+                  <svg className="h-[22px] w-[22px] text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></svg>
                 </span>
                 <span className="text-sm font-semibold text-navy-900">Drop your file here or <span className="text-brand-700 underline">browse</span></span>
                 <span className="text-xs text-navy-400">.xlsx, .xls or .csv — up to 10 MB</span>
@@ -233,7 +233,7 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
 
               {file && (
                 <div className="flex items-center gap-3 rounded-[10px] border border-navy-100 px-3.5 py-3">
-                  <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[11px] font-bold ${file.name.toLowerCase().endsWith(".csv") ? "bg-brand-50 text-brand-700" : "bg-[#EAF8EF] text-[#17703F]"}`}>
+                  <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-[11px] font-bold ${file.name.toLowerCase().endsWith(".csv") ? "bg-brand-50 text-brand-700" : "bg-success-50 text-success-600"}`}>
                     {file.name.toLowerCase().endsWith(".csv") ? "CSV" : "XLS"}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -246,7 +246,7 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                       </span>
                     </span>
                     {isChecking && (
-                      <span className="block h-1 overflow-hidden rounded-full bg-[#EFEFF2]" role="progressbar" aria-label="Uploading file"
+                      <span className="block h-1 overflow-hidden rounded-full bg-navy-50" role="progressbar" aria-label="Uploading file"
                         aria-valuemin={0} aria-valuemax={100} aria-valuenow={upload && upload.loaded < upload.total ? Math.round((upload.loaded / upload.total) * 100) : undefined}>
                         {upload && upload.loaded < upload.total
                           ? <span className="block h-full rounded-full bg-brand-600 transition-[width] duration-200" style={{ width: `${upload.total > 0 ? Math.round((upload.loaded / upload.total) * 100) : 0}%` }} />
@@ -255,7 +255,7 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                     )}
                   </span>
                   <button type="button" onClick={isChecking ? cancelCheck : () => chooseFile(undefined)} aria-label={isChecking ? "Cancel upload" : "Remove file"} disabled={isImporting}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-navy-400 transition-colors hover:bg-navy-100 disabled:opacity-50">
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-navy-400 transition-colors hover:bg-navy-100 disabled:opacity-50">
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                       {isChecking ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" />}
                     </svg>
@@ -263,16 +263,16 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                 </div>
               )}
 
-              {error && <p role="alert" className="rounded-[8px] border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>}
+              {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>}
             </div>
           )}
 
           {step === 2 && report && (
             <div className="flex flex-col gap-3.5">
-              <p className="rounded-[8px] bg-[#F3FAF6] px-3 py-2.5 text-[13px] leading-[1.6] text-navy-600">We matched your file&apos;s columns to Ogera CRM fields automatically. Check each one and fix any that look wrong before importing.</p>
+              <p className="rounded-control bg-brand-50 px-3 py-2.5 text-[13px] leading-[1.6] text-navy-600">We matched your file&apos;s columns to Ogera CRM fields automatically. Check each one and fix any that look wrong before importing.</p>
 
               {report.missing_required.length > 0 && (
-                <p role="alert" className="rounded-[8px] border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">Pick which column holds the {report.missing_required.map((field) => report.fields[field]).join(" and ")}.</p>
+                <p role="alert" className="rounded-control border border-warning-200 bg-warning-50 px-3 py-2 text-[13px] text-warning-600">Pick which column holds the {report.missing_required.map((field) => report.fields[field]).join(" and ")}.</p>
               )}
 
               <div className="flex flex-col gap-2">
@@ -287,12 +287,12 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                         <span className="truncate text-sm font-semibold text-navy-900">{column.header || `Column ${column.index + 1}`}</span>
                         <span className="truncate text-xs text-navy-400">{column.sample[0] ? `e.g. "${column.sample[0]}"` : "No sample value"}</span>
                       </span>
-                      <svg className="h-4 w-4 text-[#C7CAD1]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                      <svg className="h-4 w-4 text-navy-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                       <select aria-label={`${column.header || `Column ${column.index + 1}`} maps to`} value={mapping[column.index] ?? ""} onChange={(event) => mapColumn(column.index, event.target.value)} className={SELECT_CLASS}>
                         <option value="">Don&apos;t import</option>
                         {Object.entries(report.fields).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
                       </select>
-                      <span className={`justify-self-end whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${matched ? "bg-[#EAF8EF] text-[#17703F]" : "bg-[#FFF7E6] text-[#9A5B00]"}`}>
+                      <span className={`justify-self-end whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${matched ? "bg-success-50 text-success-600" : "bg-warning-50 text-warning-600"}`}>
                         {matched ? "Matched" : "Check this"}
                       </span>
                     </div>
@@ -317,7 +317,7 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                     <option value="skip">Skip the row</option><option value="update_blank">Fill blank fields of the existing contact</option>
                   </select>
                   {rules.duplicates === "update_blank" && report.summary.duplicate > 0 && (
-                    <span className="mt-0.5 rounded-[7px] bg-[#EEF4FF] px-2.5 py-2 text-[12px] font-normal leading-relaxed text-[#1D5BBF]">
+                    <span className="mt-0.5 rounded-control bg-info-50 px-2.5 py-2 text-[12px] font-normal leading-relaxed text-info-600">
                       {report.summary.duplicate} duplicate{report.summary.duplicate === 1 ? "" : "s"} found — only <strong>blank fields</strong> on those contacts will be filled in. Anything already saved stays untouched.
                     </span>
                   )}
@@ -357,8 +357,8 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
           {step === 3 && result && (
             <div className="flex flex-col gap-7 px-1 pb-1 pt-2" role="status">
               <div className="flex flex-col items-center gap-3.5 px-2 pt-4 text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EAF8EF]" aria-hidden="true">
-                  <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="#17703F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success-50" aria-hidden="true">
+                  <svg className="h-7 w-7 text-success-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                 </span>
                 <div className="flex flex-col gap-1">
                   <h3 className="text-xl font-bold text-navy-900">{result.created} contact{result.created === 1 ? "" : "s"} added</h3>
@@ -372,9 +372,9 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                   <p className="text-xs font-semibold uppercase tracking-[0.02em] text-navy-400">{result.skipped} row{result.skipped === 1 ? "" : "s"} skipped</p>
                   <div className="flex flex-col gap-1.5">
                     {skipReasons.map((item) => (
-                      <div key={item.reason} className="flex items-center justify-between gap-3 rounded-[8px] bg-navy-50 px-3 py-2.5">
+                      <div key={item.reason} className="flex items-center justify-between gap-3 rounded-control bg-navy-50 px-3 py-2.5">
                         <span className="flex items-center gap-2 text-[13px] text-navy-600">
-                          <svg className="h-3.5 w-3.5 text-[#B9BDC6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                          <svg className="h-3.5 w-3.5 text-navy-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
                           {item.reason}
                         </span>
                         <span className="whitespace-nowrap text-[13px] font-bold text-navy-900">{item.count}</span>
@@ -388,7 +388,7 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
             </div>
           )}
 
-          {error && step !== 1 && <p role="alert" className="mt-4 rounded-[8px] border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>}
+          {error && step !== 1 && <p role="alert" className="mt-4 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>}
         
       </div>
     </Modal>

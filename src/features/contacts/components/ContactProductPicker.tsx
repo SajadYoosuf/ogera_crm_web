@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, Input, Modal } from "@/components/ui";
 import { listProducts, type ProductListItem } from "@/features/products/api/products";
 import { contactProductErrorMessage, parseQuantity } from "@/features/contacts/api/contactProducts";
 import { formatRupees } from "@/lib/shared/format";
@@ -36,7 +36,6 @@ type Props = {
 export default function ContactProductPicker({ attachedProductIds, onConfirm, onCancel, confirmLabel = "Attach" }: Props) {
   const { token } = useAuth();
   const [saving, setSaving] = useState(false);
-  const dialogRef = useDialog<HTMLElement>(onCancel, { busy: saving });
 
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
@@ -87,93 +86,61 @@ export default function ContactProductPicker({ attachedProductIds, onConfirm, on
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] flex items-end justify-center p-0 sm:items-center sm:p-4 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]"
-      onClick={(e) => { if (e.target === e.currentTarget && !saving) onCancel(); }}
+    <Modal
+      open
+      onClose={onCancel}
+      busy={saving}
+      title="Add product"
+      footer={
+        <>
+          <Button disabled={saving} onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" loading={saving} disabled={!canSave && !saving} onClick={() => void save()}>{saving ? "Saving…" : confirmLabel}</Button>
+        </>
+      }
     >
-      <section
-        ref={dialogRef} tabIndex={-1}
-        role="dialog" aria-modal="true" aria-labelledby="contact-product-picker-title"
-        className="flex max-h-[90dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none"
-      >
-        <div className="shrink-0 border-b border-navy-100 px-6 py-4">
-          <h2 id="contact-product-picker-title" className="text-[17px] font-semibold text-navy-900">Add product</h2>
-        </div>
+      <div className="flex flex-col gap-4">
+        <Input type="search" label="Search products" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or SKU" />
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-navy-700">Search products</span>
-            <input
-              type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Name or SKU"
-              className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
-            />
-          </label>
-
-          <div className="max-h-[240px] overflow-y-auto rounded-xl border border-navy-100" role="listbox" aria-label="Products">
-            {loading && <SpinnerRow label="Loading products…" />}
-            {!loading && products.length === 0 && (
-              <p className="px-4 py-6 text-center text-sm text-navy-500">No active products match.</p>
-            )}
-            {!loading && products.map((p) => {
-              const isSelected = p.id === selected?.id;
-              const alreadyAttached = attachedProductIds.includes(p.id);
-              return (
-                <button
-                  key={p.id} type="button" role="option" aria-selected={isSelected}
-                  onClick={() => setSelected(p)}
-                  className={`flex w-full items-center justify-between gap-3 border-b border-[#F0F0F3] px-4 py-2.5 text-left last:border-0 ${
-                    isSelected ? "bg-brand-50" : "hover:bg-navy-50"
-                  }`}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-navy-900">{p.name}</span>
-                    {p.sku && <span className="block text-xs text-navy-400">SKU {p.sku}</span>}
-                  </span>
-                  <span className="shrink-0 text-right text-sm tabular-nums text-navy-700">
-                    {formatRupees(p.offer_price ?? p.price)}
-                    {alreadyAttached && <span className="block text-[11px] font-semibold text-amber-700">Already added</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-navy-700">Quantity</span>
-              <input
-                type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
-                aria-invalid={parsedQuantity === null}
-                className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm tabular-nums outline-none focus:border-brand-600 aria-[invalid=true]:border-rose-400"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-navy-700">Notes <span className="font-normal text-navy-400">(optional)</span></span>
-              <input
-                type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
-                className="h-10 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
-              />
-            </label>
-          </div>
-          {parsedQuantity === null && (
-            <p className="-mt-2 text-xs text-danger-600">Quantity must be more than zero, with up to two decimals.</p>
+        <div className="max-h-[240px] overflow-y-auto rounded-control border border-navy-200" role="listbox" aria-label="Products">
+          {loading && <SpinnerRow label="Loading products…" />}
+          {!loading && products.length === 0 && (
+            <p className="px-4 py-6 text-center text-sm text-navy-500">No active products match.</p>
           )}
-
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {!loading && products.map((p) => {
+            const isSelected = p.id === selected?.id;
+            const alreadyAttached = attachedProductIds.includes(p.id);
+            return (
+              <button
+                key={p.id} type="button" role="option" aria-selected={isSelected}
+                onClick={() => setSelected(p)}
+                className={`flex min-h-11 w-full items-center justify-between gap-3 border-b border-navy-100 px-4 py-2.5 text-left transition-colors last:border-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand-600/35 ${
+                  isSelected ? "bg-brand-50 shadow-[inset_3px_0_0_var(--color-brand-600)]" : "hover:bg-navy-50"
+                }`}
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-navy-900">{p.name}</span>
+                  {p.sku && <span className="block text-xs text-navy-500">SKU {p.sku}</span>}
+                </span>
+                <span className="shrink-0 text-right text-sm tabular-nums text-navy-700">
+                  {formatRupees(p.offer_price ?? p.price)}
+                  {alreadyAttached && <span className="block text-[11px] font-semibold text-warning-600">Already added</span>}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-navy-100 px-6 py-4">
-          <button type="button" onClick={onCancel} disabled={saving}
-            className="h-9 rounded-[8px] border border-navy-200 bg-white px-4 text-sm font-medium text-navy-700 hover:bg-navy-100 disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" onClick={() => void save()} disabled={!canSave}
-            className="h-9 rounded-[8px] bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
-            {saving ? "Saving…" : confirmLabel}
-          </button>
+        <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+          <Input
+            label="Quantity" type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
+            className="tabular-nums"
+            error={parsedQuantity === null ? "Quantity must be more than zero, with up to two decimals." : undefined}
+          />
+          <Input label="Notes" hint="Optional" type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
         </div>
-      </section>
-    </div>
+
+        {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-600">{error}</p>}
+      </div>
+    </Modal>
   );
 }
