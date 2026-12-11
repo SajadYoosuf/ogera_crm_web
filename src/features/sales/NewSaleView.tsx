@@ -312,7 +312,7 @@ export default function NewSaleView() {
     <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={`${PAGE_TOP_BAR_TITLE} min-w-0 gap-3`}>
-          <h1 className="truncate text-xl font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New sale</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New sale</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>

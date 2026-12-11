@@ -26,12 +26,12 @@ describe("history wording", () => {
     expect(historyLine({ id: 1, entity_type: "sale", action: "status_changed", actor: null, old_value: "placed", new_value: "confirmed", created_at: "" }))
       .toBe("Status changed: placed → confirmed");
     expect(historyLine({ id: 2, entity_type: "sale", action: "items_changed", actor: null, old_value: "1950.00", new_value: "790.00", created_at: "" }))
-      .toBe("Items changed: total ₹1950.00 → ₹790.00");
+      .toBe("Items changed: total ₹1,950 → ₹790");
   });
 
   it("reads payments", () => {
     expect(historyLine({ id: 3, entity_type: "sale_payment", action: "created", actor: null, old_value: null, new_value: "500.00", created_at: "" }))
-      .toBe("Payment of ₹500.00 recorded");
+      .toBe("Payment of ₹500 recorded");
   });
 });
 

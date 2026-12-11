@@ -7,7 +7,9 @@
  * Row click opens the sale (dashboard/sales/[id], next section). "New sale" opens the create form (dashboard/sales/new, next section).
  */
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
@@ -18,6 +20,8 @@ import { SALE_PAGE_SIZES, SALE_SOURCES, ORDER_STATUSES, PAYMENT_STATUSES, type S
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL, OrderStatusBadge, PaymentStatusBadge, SaleSourceBadge } from "./components/SaleBadges";
 import { hasSalesFilters } from "./query";
 import { useSalesRegister } from "./hooks/useSalesRegister";
+import { useSalesSummary } from "./hooks/useSalesSummary";
+import SalesDashboard from "./components/SalesDashboard";
 
 const ALL = "__all__";
 const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
@@ -30,6 +34,8 @@ export default function SalesView() {
   const savedSaleNo = searchParams.get("created");
   const sales = useSalesRegister();
   const { state, data, error, loading, forHeads, branches, searchText, setSearchText, update, reload, clearFilters } = sales;
+  const [summaryKey, setSummaryKey] = useState(0);
+  const summary = useSalesSummary({ from: state.from, to: state.to, branchId: forHeads ? state.branch_id : undefined, reloadKey: summaryKey });
 
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / state.limit));
@@ -57,7 +63,7 @@ export default function SalesView() {
       <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {filtered ? "matching sales" : "sales"}</> : "Loading sales…"}</p>
-          <Link href="/dashboard/sales/new" className={buttonClass("primary")}>New sale</Link>
+          <Link href="/dashboard/sales/new" className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New sale</Link>
         </div>
 
         {savedSaleNo && (
@@ -66,6 +72,15 @@ export default function SalesView() {
             <button type="button" className="inline-flex min-h-11 items-center px-2 text-[13px] font-medium underline sm:min-h-0 sm:px-0" onClick={() => router.replace("/dashboard/sales")}>Dismiss</button>
           </p>
         )}
+
+        <SalesDashboard
+          data={summary.data}
+          loading={summary.loading}
+          error={summary.error}
+          onRetry={() => setSummaryKey((key) => key + 1)}
+          activeStatus={state.order_status}
+          onPickStatus={(status) => update({ order_status: status })}
+        />
 
         <Card padded={false} accent className="overflow-visible">
           <section aria-label="Filters" className="flex flex-col gap-2 border-b border-navy-100 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
@@ -96,7 +111,7 @@ export default function SalesView() {
             <EmptyState
               title={filtered ? "No results for these filters" : "No sales yet"}
               description={filtered ? "Try different filters or clear them." : "Create the first sale to see it here."}
-              action={filtered ? <Button onClick={clearFilters}>Clear filters</Button> : <Link href="/dashboard/sales/new" className={buttonClass("primary")}>New sale</Link>}
+              action={filtered ? <Button onClick={clearFilters}>Clear filters</Button> : <Link href="/dashboard/sales/new" className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New sale</Link>}
             />
           ) : null}
 

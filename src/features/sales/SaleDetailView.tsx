@@ -1,31 +1,38 @@
 "use client";
 
 /**
- * /dashboard/sales/[id]: one sale. Header, items (read-only here), totals and balance, payments with
- * "Record payment", the order status control and cancel, and the history from record_logs.
+ * /dashboard/sales/[id]: one sale, laid out around the two jobs left on it: collect the money and deliver.
+ *
+ *   Header   dark Ogera band: customer, total, how much is paid (bar), and the order track
+ *            Placed → Confirmed → Delivered (Cancelled shows red).
+ *   Next     collect the balance (Record payment) and move the order on (StatusControl, Cancel).
+ *   Items    the shared document table; Paid and Balance due line up under Amount.
+ *   Then     payments, details (branch, seller, notes) and activity from record_logs.
  *
  * The server decides what the user may do (SaleDetail.actions) and checks every change. A sale outside
  * the user's scope comes back as 404, shown as "not found" so its existence is not revealed.
  */
 
+import { Ban, CalendarDays, Check, CircleCheck, MapPin, NotebookText, Phone, Tag, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import BackLink from "@/components/BackLink";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { formatRupees } from "@/lib/shared/format";
-import { Button } from "@/components/ui";
+import { Button, LineItemsTable, cn, documentMoney, toast, type LineItemsExtraRow } from "@/components/ui";
 import { getSale } from "./api/sales";
 import { formatDateTimeIst, historyLine } from "./detail";
-import { OrderStatusBadge, PaymentStatusBadge, SaleSourceBadge } from "./components/SaleBadges";
+import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL } from "./components/SaleBadges";
 import { PAYMENT_METHOD_LABEL } from "./components/paymentLabels";
 import RecordPaymentModal from "./components/RecordPaymentModal";
 import StatusControl from "./components/StatusControl";
 import type { SaleDetail } from "./types";
 
 const CARD = "rounded-card border border-navy-200/70 bg-white p-4 shadow-card sm:p-5";
+const PANEL = "rounded-card border border-navy-200/70 bg-white shadow-card";
 const SECTION_TITLE = "text-sm font-medium text-navy-900";
 const MUTED = "text-xs text-navy-500";
 
@@ -53,7 +60,6 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
   const [loadError, setLoadError] = useState<LoadError | null>(null);
   const [loading, setLoading] = useState(true);
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !idIsValid) return;
@@ -79,14 +85,14 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
 
   function applyUpdate(updated: SaleDetail, message: string) {
     setSale(updated);
-    setNotice(message);
+    toast.success(message);
   }
 
   return (
     <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={`${PAGE_TOP_BAR_TITLE} min-w-0 gap-3`}>
-          <h1 className="truncate text-xl font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">{sale?.sale_no ?? "Sale"}</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">{sale?.sale_no ?? "Sale"}</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
@@ -105,181 +111,17 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
 
         {idIsValid && loadError && <ErrorPanel title={loadError.title} message={loadError.message} />}
 
-        {sale && (
-          <>
-            {notice && (
-              <div role="status" className="flex items-center justify-between rounded-control border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
-                <span>{notice}</span>
-                <button type="button" onClick={() => setNotice(null)} className="text-xs font-medium underline">Dismiss</button>
-              </div>
-            )}
+        {sale && <SaleBody sale={sale} token={token} onUpdated={applyUpdate} onRecordPayment={() => setPaymentOpen(true)} />}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-              <div className="min-w-0 space-y-4">
-                <section className={CARD} aria-labelledby="sale-items">
-                  <h2 id="sale-items" className={SECTION_TITLE}>Items</h2>
-                  {!sale.actions.can_edit_items && (
-                    <p className={`${MUTED} mt-1`}>This sale is {sale.order_status}, so its items are locked.</p>
-                  )}
-                  <ul className="mt-3 divide-y divide-navy-100 md:hidden" aria-label="Sale items">
-                    {sale.items.map((item) => (
-                      <li key={item.id} className="py-2.5 text-sm">
-                        <p className="font-medium text-navy-900">{item.product_name}</p>
-                        <p className="mt-0.5 flex items-center justify-between gap-3 text-xs text-navy-500">
-                          <span className="tabular-nums">
-                            {item.quantity} × {formatRupees(item.unit_price)}
-                            {Number(item.discount) > 0 ? ` · discount ${formatRupees(item.discount)}` : ""}
-                          </span>
-                          <span className="font-medium tabular-nums text-navy-900">{formatRupees(item.line_total)}</span>
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-3 hidden overflow-x-auto md:block">
-                    <table className="w-full min-w-[520px] text-left text-sm" aria-label="Sale items">
-                      <thead>
-                        <tr className="border-b border-navy-200 text-xs text-navy-500">
-                          <th className="py-2 pr-3 font-medium">Item</th>
-                          <th className="py-2 pr-3 text-right font-medium">Qty</th>
-                          <th className="py-2 pr-3 text-right font-medium">Unit price</th>
-                          <th className="py-2 pr-3 text-right font-medium">Discount</th>
-                          <th className="py-2 text-right font-medium">Line total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sale.items.map((item) => (
-                          <tr key={item.id} className="border-b border-navy-100 text-navy-900">
-                            <td className="py-2 pr-3">{item.product_name}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{item.quantity}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{formatRupees(item.unit_price)}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums">{formatRupees(item.discount)}</td>
-                            <td className="py-2 text-right tabular-nums">{formatRupees(item.line_total)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
-
-                <section className={CARD} aria-labelledby="sale-payments">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 id="sale-payments" className={SECTION_TITLE}>Payments</h2>
-                    {sale.actions.can_record_payment && (
-                      <Button variant="primary" onClick={() => setPaymentOpen(true)}>Record payment</Button>
-                    )}
-                  </div>
-                  {sale.payments.length === 0 ? (
-                    <p className={`${MUTED} mt-3`}>No payments yet.</p>
-                  ) : (
-                    <ul className="mt-3 divide-y divide-navy-100">
-                      {sale.payments.map((payment) => (
-                        <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
-                          <span className="text-navy-500">{formatDateTimeIst(payment.paid_at)}</span>
-                          <span className="font-medium tabular-nums text-navy-900">{formatRupees(payment.amount)}</span>
-                          <span className="text-navy-700">
-                            {PAYMENT_METHOD_LABEL[payment.method]}
-                            {payment.method === "other" && payment.other_note ? ` (${payment.other_note})` : ""}
-                            {payment.reference ? ` · ${payment.reference}` : ""}
-                          </span>
-                          <span className={MUTED}>by {payment.recorded_by?.name ?? "—"}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-
-                <section className={CARD} aria-labelledby="sale-history">
-                  <h2 id="sale-history" className={SECTION_TITLE}>Activity</h2>
-                  {sale.history.length === 0 ? (
-                    <p className={`${MUTED} mt-3`}>No activity recorded.</p>
-                  ) : (
-                    <ol className="mt-3 space-y-2.5">
-                      {sale.history.map((row) => (
-                        <li key={`${row.entity_type}-${row.id}`} className="text-sm">
-                          <span className="text-navy-900">{historyLine(row)}</span>
-                          <span className={`${MUTED} block`}>
-                            {formatDateTimeIst(row.created_at)}
-                            {row.actor?.name ? ` · ${row.actor.name}` : ""}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </section>
-              </div>
-
-              <aside className="min-w-0 space-y-4">
-                <section className={CARD} aria-labelledby="sale-summary">
-                  <h2 id="sale-summary" className="sr-only">Sale summary</h2>
-                  <div className="flex flex-wrap gap-2">
-                    <SaleSourceBadge source={sale.source} />
-                    <OrderStatusBadge status={sale.order_status} />
-                    <PaymentStatusBadge status={sale.payment_status} />
-                  </div>
-                  <dl className="mt-4 space-y-2.5 text-sm">
-                    <Row label="Date">{formatDateTimeIst(sale.sold_at)}</Row>
-                    <Row label="Customer">
-                      <span className="font-medium text-navy-900">{sale.customer.name ?? "—"}</span>
-                      <span className={`${MUTED} block`}>{sale.customer.phone}</span>
-                    </Row>
-                    <Row label="Branch">{sale.branch.name ?? "—"}</Row>
-                    <Row label="Created by">{sale.created_by?.name ?? "—"}</Row>
-                    {sale.cancel_reason && <Row label="Cancel reason">{sale.cancel_reason}</Row>}
-                    {sale.notes && <Row label="Notes">{sale.notes}</Row>}
-                  </dl>
-                </section>
-
-                <section className={CARD} aria-labelledby="sale-totals">
-                  <h2 id="sale-totals" className={SECTION_TITLE}>Totals</h2>
-                  <dl className="mt-3 space-y-2 text-sm">
-                    <Row label="Subtotal">{formatRupees(sale.subtotal)}</Row>
-                    <Row label="Discount">{formatRupees(sale.discount_total)}</Row>
-                    <Row label="Total"><span className="font-medium">{formatRupees(sale.total_amount)}</span></Row>
-                    <Row label="Paid">{formatRupees(sale.paid_amount)}</Row>
-                  </dl>
-                  <div className={`mt-4 rounded-control px-4 py-3 ${Number(sale.balance_due) > 0 ? "bg-danger-50" : "bg-brand-50"}`}>
-                    <p className={MUTED}>{Number(sale.balance_due) > 0 ? "Balance due" : "Settled"}</p>
-                    <p className={`text-2xl font-semibold tabular-nums ${Number(sale.balance_due) > 0 ? "text-danger-600" : "text-brand-700"}`}>
-                      {Number(sale.balance_due) > 0 ? formatRupees(sale.balance_due) : "Paid in full"}
-                    </p>
-                  </div>
-                </section>
-
-                <section className={CARD} aria-labelledby="sale-status">
-                  <h2 id="sale-status" className={SECTION_TITLE}>Order status</h2>
-                  <div className="mt-3">
-                    <StatusControl
-                      token={token ?? ""}
-                      sale={sale}
-                      onUpdated={(updated) => applyUpdate(updated, `Order status is now ${updated.order_status}.`)}
-                    />
-                  </div>
-                </section>
-              </aside>
-            </div>
-
-            {paymentOpen && token && (
-              <RecordPaymentModal
-                token={token}
-                sale={sale}
-                onClose={() => setPaymentOpen(false)}
-                onSaved={(updated) =>
-                  applyUpdate(updated, `Payment recorded. Balance due is now ${formatRupees(updated.balance_due)}.`)
-                }
-              />
-            )}
-          </>
+        {sale && paymentOpen && token && (
+          <RecordPaymentModal
+            token={token}
+            sale={sale}
+            onClose={() => setPaymentOpen(false)}
+            onSaved={(updated) => applyUpdate(updated, `Payment recorded. Balance due is now ${formatRupees(updated.balance_due)}.`)}
+          />
         )}
       </main>
-    </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="shrink-0 text-xs text-navy-500">{label}</dt>
-      <dd className="min-w-0 text-right text-navy-900">{children}</dd>
     </div>
   );
 }
@@ -290,6 +132,215 @@ function ErrorPanel({ title, message }: { title: string; message: string }) {
       <h2 className={SECTION_TITLE}>{title}</h2>
       <p className={`${MUTED} mt-1`}>{message}</p>
       <Link href="/dashboard/sales" className="mt-3 inline-block text-sm font-medium text-brand-700 hover:underline">Back to sales</Link>
+    </div>
+  );
+}
+
+// ── Body ────────────────────────────────────────────────────────────────────
+
+function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetail; token: string | null; onUpdated: (updated: SaleDetail, message: string) => void; onRecordPayment: () => void }) {
+  const total = Number(sale.total_amount) || 0;
+  const paid = Number(sale.paid_amount) || 0;
+  const balance = Number(sale.balance_due) || 0;
+  const paidShare = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+  const cancelled = sale.order_status === "cancelled";
+
+  const extraRows: LineItemsExtraRow[] = [
+    { label: "Paid", value: paid > 0 ? `−${documentMoney(paid)}` : documentMoney(0), tone: "brand" },
+    { label: balance > 0 ? "Balance due" : "Balance", value: balance > 0 ? documentMoney(balance) : "Paid in full", tone: balance > 0 ? "danger" : "brand", strong: true },
+  ];
+
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      {/* Header band */}
+      <section aria-label="Sale summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-5 text-white shadow-lg sm:p-6">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-3">
+            <p className="text-sm text-white/65">
+              Sale on {formatDateTimeIst(sale.sold_at)} for
+            </p>
+            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">
+              <Link href={`/dashboard/contacts/${sale.customer.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                {sale.customer.name ?? "Unnamed customer"}
+              </Link>
+            </h2>
+            <OrderTrack status={sale.order_status} />
+          </div>
+
+          <div className="w-full space-y-2 lg:w-72">
+            <div className="lg:text-right">
+              <p className="text-sm text-white/65">Total</p>
+              <p className="text-3xl font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{documentMoney(total)}</p>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Share of the total paid" aria-valuenow={paidShare} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-brand-300" style={{ width: `${paidShare}%` }} />
+            </div>
+            <p className="flex justify-between gap-3 text-xs text-white/70">
+              <span>Paid {documentMoney(paid)} ({PAYMENT_STATUS_LABEL[sale.payment_status].toLowerCase()})</span>
+              <span className={balance > 0 ? "font-medium text-[#ffc9c3]" : "text-brand-300"}>{balance > 0 ? `${documentMoney(balance)} due` : "Settled"}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:order-1">
+          <section aria-labelledby="sale-items" className={cn(PANEL, "overflow-hidden")}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pb-3 pt-4 sm:px-5">
+              <h2 id="sale-items" className="text-sm font-semibold text-navy-900">Products</h2>
+              <p className="text-xs text-navy-500">{sale.actions.can_edit_items ? "Prices in Indian rupees" : `Locked: this sale is ${ORDER_STATUS_LABEL[sale.order_status].toLowerCase()}`}</p>
+            </div>
+            <LineItemsTable items={sale.items} discountTotal={sale.discount_total} total={sale.total_amount} extraRows={cancelled ? [] : extraRows} caption="Products on this sale" />
+          </section>
+
+          <section aria-labelledby="sale-payments" className={PANEL}>
+            <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+              <h2 id="sale-payments" className="text-sm font-semibold text-navy-900">Payments</h2>
+              <span className="text-xs text-navy-500">{sale.payments.length} {sale.payments.length === 1 ? "payment" : "payments"}</span>
+            </div>
+            {sale.payments.length === 0 ? (
+              <p className="px-4 pb-5 pt-3 text-sm text-navy-500 sm:px-5">No payments yet.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-navy-100">
+                {sale.payments.map((payment) => (
+                  <li key={payment.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                    <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Wallet className="size-4" /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-navy-900">
+                        {PAYMENT_METHOD_LABEL[payment.method]}
+                        {payment.method === "other" && payment.other_note ? ` (${payment.other_note})` : ""}
+                        {payment.reference && <span className="font-normal text-navy-500"> · {payment.reference}</span>}
+                      </p>
+                      <p className="text-xs text-navy-500">{formatDateTimeIst(payment.paid_at)}{payment.recorded_by?.name ? ` · by ${payment.recorded_by.name}` : ""}</p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-navy-900">{documentMoney(payment.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="sale-history" className={CARD}>
+            <h2 id="sale-history" className="text-sm font-semibold text-navy-900">Activity</h2>
+            {sale.history.length === 0 ? (
+              <p className={`${MUTED} mt-3`}>No activity recorded.</p>
+            ) : (
+              <ol className="mt-3 space-y-3">
+                {sale.history.map((row, i) => (
+                  <li key={`${row.entity_type}-${row.id}`} className="relative flex gap-3">
+                    {i < sale.history.length - 1 && <span aria-hidden="true" className="absolute left-[5px] top-4 h-full w-px bg-navy-100" />}
+                    <span aria-hidden="true" className="mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-brand-600 bg-white" />
+                    <div className="min-w-0">
+                      <p className="text-sm text-navy-900">{historyLine(row)}</p>
+                      <p className={MUTED}>{formatDateTimeIst(row.created_at)}{row.actor?.name ? ` · ${row.actor.name}` : ""}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-4 sm:space-y-5 max-lg:-order-1 lg:order-2">
+          <NextStep sale={sale} token={token} balance={balance} onUpdated={onUpdated} onRecordPayment={onRecordPayment} />
+
+          <section aria-labelledby="sale-details" className={CARD}>
+            <h2 id="sale-details" className="text-sm font-semibold text-navy-900">Details</h2>
+            <dl className="mt-3 space-y-3 text-sm">
+              <Detail icon={<Phone className="size-4" />} label="Phone">
+                {sale.customer.phone ? <a href={`tel:${sale.customer.phone}`} className="text-brand-700 hover:underline">{sale.customer.phone}</a> : "—"}
+              </Detail>
+              <Detail icon={<Tag className="size-4" />} label="Source">{SALE_SOURCE_LABEL[sale.source]}</Detail>
+              <Detail icon={<MapPin className="size-4" />} label="Branch">{sale.branch.name ?? "—"}</Detail>
+              <Detail icon={<UserRound className="size-4" />} label="Sold by">{sale.created_by?.name ?? "—"}</Detail>
+              <Detail icon={<CalendarDays className="size-4" />} label="Date">{formatDateTimeIst(sale.sold_at)}</Detail>
+              {sale.notes && <Detail icon={<NotebookText className="size-4" />} label="Notes"><span className="whitespace-pre-wrap break-words">{sale.notes}</span></Detail>}
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+const ORDER_STEPS = ["placed", "confirmed", "delivered"] as const;
+
+function OrderTrack({ status }: { status: SaleDetail["order_status"] }) {
+  const reached = status === "cancelled" ? -1 : ORDER_STEPS.indexOf(status);
+  return (
+    <ol aria-label="Order progress" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {ORDER_STEPS.map((step, i) => {
+        const state = i < reached ? "done" : i === reached ? "current" : "todo";
+        return (
+          <li key={step} className="flex items-center gap-1.5 sm:gap-2" aria-current={state === "current" ? "step" : undefined}>
+            {i > 0 && <span aria-hidden="true" className={cn("h-px w-3 sm:w-6", state === "todo" ? "bg-white/20" : "bg-brand-300/70")} />}
+            <span className={cn(
+              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+              state === "current" && "bg-brand-300 text-navy-900",
+              state === "done" && "bg-white/10 text-brand-300",
+              state === "todo" && "text-white/45",
+            )}>
+              {state === "done" && <Check className="size-3.5" aria-hidden="true" />}
+              {ORDER_STATUS_LABEL[step]}
+            </span>
+          </li>
+        );
+      })}
+      {status === "cancelled" && (
+        <li className="flex items-center gap-1.5 sm:gap-2">
+          <span aria-hidden="true" className="h-px w-3 bg-white/20 sm:w-6" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-600/90 px-2.5 py-1 text-xs font-medium text-white"><Ban className="size-3.5" aria-hidden="true" />Cancelled</span>
+        </li>
+      )}
+    </ol>
+  );
+}
+
+function NextStep({ sale, token, balance, onUpdated, onRecordPayment }: { sale: SaleDetail; token: string | null; balance: number; onUpdated: (updated: SaleDetail, message: string) => void; onRecordPayment: () => void }) {
+  if (sale.order_status === "cancelled") {
+    return (
+      <section aria-label="Outcome" className={cn(CARD, "relative overflow-hidden border-danger-200")}>
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-danger-600" />
+        <p className="text-xs font-medium text-danger-600">Outcome</p>
+        <h2 className="mt-1 text-base font-semibold text-navy-900">This sale was cancelled</h2>
+        <p className="mt-1.5 text-sm text-navy-600">{sale.cancel_reason ? <>Reason: <span className="text-navy-900">{sale.cancel_reason}</span></> : "No reason was recorded."}</p>
+      </section>
+    );
+  }
+  const collect = balance > 0 && sale.actions.can_record_payment;
+  const done = balance <= 0 && sale.order_status === "delivered";
+  return (
+    <section aria-label="Next step" className={cn(CARD, "relative overflow-hidden border-brand-600/30")}>
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-brand-gradient" />
+      <p className="text-xs font-medium text-brand-700">{done ? "All done" : "Next step"}</p>
+      <h2 className="mt-1 text-base font-semibold text-navy-900">
+        {collect ? `Collect ${documentMoney(balance)}` : done ? "Paid and delivered" : balance > 0 ? `${documentMoney(balance)} still due` : "Paid in full"}
+      </h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-navy-600">
+        {collect ? "Record each payment as it comes in. The balance updates straight away." : done ? "Nothing left to do on this sale." : "Move the order along as it is confirmed and delivered."}
+      </p>
+      {collect && (
+        <Button variant="primary" className="mt-4 w-full" onClick={onRecordPayment} leadingIcon={<Wallet className="size-4" aria-hidden="true" />}>Record payment</Button>
+      )}
+      {!done && (
+        <div className="mt-4 border-t border-navy-100 pt-4">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-navy-500"><CircleCheck className="size-3.5" aria-hidden="true" />Order is {ORDER_STATUS_LABEL[sale.order_status].toLowerCase()}</p>
+          <StatusControl token={token ?? ""} sale={sale} quiet={collect} onUpdated={(updated) => onUpdated(updated, `Order is now ${ORDER_STATUS_LABEL[updated.order_status].toLowerCase()}.`)} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Detail({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span aria-hidden="true" className="mt-0.5 text-navy-400">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <dt className="text-xs text-navy-500">{label}</dt>
+        <dd className="text-navy-900">{children}</dd>
+      </div>
     </div>
   );
 }
