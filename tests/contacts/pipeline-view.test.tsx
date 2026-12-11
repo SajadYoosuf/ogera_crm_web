@@ -48,13 +48,13 @@ describe("PipelineView", () => {
     const user = userEvent.setup();
     render(<PipelineView />);
 
-    expect(await screen.findByText("consumer first stage")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "consumer first stage" })).toBeTruthy();
     expect(screen.getAllByText("No contacts")).toHaveLength(2);
 
     for (const [tab, type] of [["Partner", "partner"], ["Dealer", "dealer"]]) {
       await user.click(screen.getByRole("radio", { name: tab }));
-      expect(await screen.findByText(`${type} first stage`)).toBeTruthy();
-      expect(screen.getByText(`${type} second stage`)).toBeTruthy();
+      expect(await screen.findByRole("heading", { name: `${type} first stage` })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: `${type} second stage` })).toBeTruthy();
     }
   });
 
@@ -63,7 +63,7 @@ describe("PipelineView", () => {
     render(<PipelineView />);
 
     expect((await screen.findByRole("alert")).textContent).toContain("Failed to load contacts");
-    expect(screen.getByText("consumer first stage")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "consumer first stage" })).toBeTruthy();
   });
 
   it("moves a dropped card to the stage column it lands on", async () => {
@@ -100,6 +100,6 @@ describe("PipelineView", () => {
     render(<PipelineView />);
 
     expect((await screen.findByRole("alert")).textContent).toContain("Failed to load deals");
-    expect(screen.queryByText("consumer first stage")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "consumer first stage" })).toBeNull();
   });
 });

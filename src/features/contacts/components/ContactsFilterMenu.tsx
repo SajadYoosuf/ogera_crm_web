@@ -6,8 +6,10 @@ import { Button, UiIcon } from "@/components/ui";
 import type { FilterGroup } from "@/components/FilterPanel";
 
 /** One "Filters" button that opens a panel with every secondary filter, so the toolbar stays calm. */
-export default function ContactsFilterMenu({ groups, onChange, onClear }: {
+export default function ContactsFilterMenu({ groups, onChange, onClear, title = "Filter contacts" }: {
   groups: FilterGroup[]; onChange: (key: string, value: string) => void; onClear: () => void;
+  /** The panel's heading, e.g. "Filter deals". */
+  title?: string;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -39,9 +41,9 @@ export default function ContactsFilterMenu({ groups, onChange, onClear }: {
       {open && (
         // Phones: a full-screen sheet that scrolls, so the nested option lists are never clipped.
         // Wider screens: a panel under the button.
-        <div role="dialog" aria-label="Filter contacts" className="fixed inset-0 z-[1100] overflow-y-auto bg-white p-5 sm:absolute sm:inset-auto sm:right-0 sm:z-30 sm:mt-2 sm:top-full sm:w-[min(640px,calc(100vw-2rem))] sm:overflow-visible sm:rounded-card sm:border sm:border-navy-200 sm:shadow-lg">
+        <div role="dialog" aria-label={title} className="fixed inset-0 z-[1100] overflow-y-auto bg-white p-5 sm:absolute sm:inset-auto sm:right-0 sm:z-30 sm:mt-2 sm:top-full sm:w-[min(640px,calc(100vw-2rem))] sm:overflow-visible sm:rounded-card sm:border sm:border-navy-200 sm:shadow-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-[15px] font-semibold text-navy-900">Filter contacts</h2>
+            <h2 className="text-[15px] font-semibold text-navy-900">{title}</h2>
             <button
               type="button"
               onClick={() => setOpen(false)}
