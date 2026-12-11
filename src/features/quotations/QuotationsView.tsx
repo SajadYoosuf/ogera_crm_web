@@ -1,14 +1,19 @@
 "use client";
 
 /**
- * /dashboard/quotations — the global quotes list (manager/admin + staff own).
+ * /dashboard/quotations — the global quotes list (manager/admin + staff own), with a summary strip on top.
+ * The strip's tiles and the list's status filter share one value, so choosing a tile filters the list.
  */
 
+import { useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { QuotationList } from "./components/QuotationList";
+import { QuotationSummary } from "./components/QuotationSummary";
+import type { QuoteStatus } from "./types";
 
 export default function QuotationsView() {
+  const [status, setStatus] = useState<QuoteStatus | "">("");
   return (
     <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
@@ -21,7 +26,12 @@ export default function QuotationsView() {
       </header>
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-6">
-        <QuotationList newHref="/dashboard/quotations/new" />
+        <QuotationList
+          newHref="/dashboard/quotations/new"
+          status={status}
+          onStatusChange={setStatus}
+          summary={<QuotationSummary status={status} onStatusChange={setStatus} />}
+        />
       </main>
     </div>
   );

@@ -5,10 +5,12 @@
  * Used on /dashboard/quotations (all quotes) and on the per-contact quotations tab.
  */
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatDate, formatRupees } from "@/lib/shared/format";
-import { Card, EmptyState, ErrorState, IconButton, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tr, buttonClass } from "@/components/ui";
+import { Card, EmptyState, ErrorState, IconButton, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tooltip, Tr, UiIcon, buttonClass } from "@/components/ui";
 import { useQuotations } from "../hooks/useQuotations";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
 import type { QuotationListQuery } from "../api/quotations";
@@ -30,16 +32,31 @@ type Props = {
   contactId?: number;
   /** Href for the "New quote" button; omit to hide it. */
   newHref?: string;
+  /** Optional: control the status filter from outside (the summary strip's tiles set it). */
+  status?: QuoteStatus | "";
+  onStatusChange?: (status: QuoteStatus | "") => void;
+  /** Shown between the "New quote" row and the table, e.g. the summary strip. */
+  summary?: React.ReactNode;
 };
 
 const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
 
-export function QuotationList({ contactId, newHref }: Props) {
+export function QuotationList({ contactId, newHref, status: controlledStatus, onStatusChange, summary }: Props) {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState<10 | 20 | 50>(10);
-  const [status, setStatus] = useState<QuoteStatus | "">("");
+  const [ownStatus, setOwnStatus] = useState<QuoteStatus | "">("");
+  const status = controlledStatus ?? ownStatus;
+  const setStatus = (next: QuoteStatus | "") => (onStatusChange ? onStatusChange(next) : setOwnStatus(next));
+
+  // A status chosen from outside starts again at page 1 (adjusted during render, not in an effect).
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (seenStatus !== status) {
+    setSeenStatus(status);
+    setPage(1);
+  }
 
   const query: QuotationListQuery = { page, limit, ...(contactId ? { contact_id: contactId } : {}), ...(status ? { status } : {}) };
+  const router = useRouter();
   const { data, loading, error, reload } = useQuotations(query);
 
   const rows = data?.items ?? [];
@@ -51,8 +68,9 @@ export function QuotationList({ contactId, newHref }: Props) {
     <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
-      {newHref && <Link href={newHref} className={buttonClass("primary")}>New quote</Link>}
+      {newHref && <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link>}
     </div>
+    {summary}
     <Card padded={false} accent className="overflow-visible">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -68,7 +86,28 @@ export function QuotationList({ contactId, newHref }: Props) {
 
       {!error && (
         <div className="overflow-hidden rounded-b-card">
-          <TableWrap>
+          {/* Phones: one card per quote */}
+          <ul className="divide-y divide-navy-100 border-t border-navy-100 md:hidden">
+            {loading && !data && Array.from({ length: 4 }, (_, row) => <li key={row} className="px-4 py-4"><Skeleton className="h-10 w-full" /></li>)}
+            {(!loading || data) && rows.map((q) => (
+              <li key={q.id}>
+                <Link href={`/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`} className="flex items-center gap-3 px-4 py-3.5 active:bg-brand-50/60">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium tabular-nums text-navy-900">{q.quote_no}</span>
+                      <QuoteStatusBadge status={q.status} />
+                    </div>
+                    {!contactId && <p className="mt-0.5 truncate text-sm text-navy-700">{q.contact_name}</p>}
+                    <p className="mt-0.5 text-xs text-navy-500">{q.valid_until ? `Valid until ${formatDate(q.valid_until)}` : `Created ${formatDate(q.created_at)}`}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums text-navy-900">{formatRupees(q.total_amount)}</span>
+                  <UiIcon name="chevron" className="-rotate-90 text-navy-300" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <TableWrap className="hidden md:block">
             <Table>
               <THead>
                 <tr>
@@ -78,7 +117,7 @@ export function QuotationList({ contactId, newHref }: Props) {
                   <Th align="right">Total</Th>
                   <Th>Valid until</Th>
                   <Th>Created</Th>
-                  <Th><span className="sr-only">Actions</span></Th>
+                  <Th className="w-px"><span className="sr-only">Open</span></Th>
                 </tr>
               </THead>
               <tbody>
@@ -90,14 +129,22 @@ export function QuotationList({ contactId, newHref }: Props) {
                 {(!loading || data) && rows.map((q) => {
                   const detailHref = `/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`;
                   return (
-                    <Tr key={q.id} interactive>
-                      <Td className="whitespace-nowrap font-medium tabular-nums text-navy-900">{q.quote_no}</Td>
+                    <Tr key={q.id} interactive onClick={(event) => { if (!(event.target as HTMLElement).closest("a,button")) router.push(detailHref); }}>
+                      <Td className="whitespace-nowrap font-medium tabular-nums text-navy-900">
+                        <Link href={detailHref} className="rounded-sm hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/35">{q.quote_no}</Link>
+                      </Td>
                       {!contactId && <Td className="text-navy-900">{q.contact_name}</Td>}
                       <Td><QuoteStatusBadge status={q.status} /></Td>
                       <Td align="right" className="font-medium text-navy-900">{formatRupees(q.total_amount)}</Td>
                       <Td>{q.valid_until ? formatDate(q.valid_until) : "—"}</Td>
                       <Td className="text-navy-500">{formatDate(q.created_at)}</Td>
-                      <Td align="right"><Link href={detailHref} className="text-[13px] font-medium text-brand-700 hover:underline">View</Link></Td>
+                      <Td align="right" className="w-px py-1.5">
+                        <Tooltip label="Open quote">
+                          <Link href={detailHref} aria-label={`Open ${q.quote_no}`} className={buttonClass("ghost", "sm", "size-9 px-0! text-navy-500 hover:bg-brand-50 hover:text-brand-700 sm:size-8")}>
+                            <UiIcon name="eye" className="size-[18px]" />
+                          </Link>
+                        </Tooltip>
+                      </Td>
                     </Tr>
                   );
                 })}
@@ -106,7 +153,7 @@ export function QuotationList({ contactId, newHref }: Props) {
           </TableWrap>
 
           {!loading && data && rows.length === 0 && (
-            <EmptyState title={status ? "No quotations with this status" : "No quotations yet"} description={status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status ? <Link href={newHref} className={buttonClass("primary")}>New quote</Link> : undefined} />
+            <EmptyState title={status ? "No quotations with this status" : "No quotations yet"} description={status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status ? <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link> : undefined} />
           )}
 
           {total > 0 && (

@@ -44,10 +44,10 @@ export function useQuoteActions(onSuccess?: (quote: QuotationResponse) => void) 
   const [convertState, setConvertState] = useState<{
     loading: boolean;
     error: string | null;
-    result: { sale_id: number; sale_no: string } | null;
+    result: { sale_id: number | null; sale_no: string | null } | null;
   }>({ loading: false, error: null, result: null });
 
-  async function convert(id: number): Promise<{ sale_id: number; sale_no: string } | null> {
+  async function convert(id: number): Promise<{ sale_id: number | null; sale_no: string | null } | null> {
     if (!token) return null;
     setConvertState({ loading: true, error: null, result: null });
     try {
