@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
 import { listAllEmployees, type Employee } from "@/lib/api/employees";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, EmptyState, ErrorState, Input, Pager, SegmentedControl, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tr, UiIcon } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Input, Pager, SegmentedControl, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tr, UiIcon, toast } from "@/components/ui";
 import { PAGE_SIZE, useTicketsList } from "./hooks/useTicketsList";
 import { TicketStatusPill, TicketPriorityPill, SlaBreachDot } from "./components/TicketStatusPill";
 import NewTicketModal from "./components/NewTicketModal";
+import { TicketSummaryStrip } from "./components/TicketSummaryStrip";
 import TicketDetailModal from "./components/TicketDetailModal";
 import type { TicketPriority, TicketStatus } from "./api/tickets";
 
@@ -53,18 +54,12 @@ export default function TicketsView() {
   const { token, user } = useAuth();
   const canManage = isLeadHead(user);
   const list = useTicketsList();
+  const [statsKey, setStatsKey] = useState(0);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isNewOpen, setIsNewOpen] = useState(false);
   const [openTicketId, setOpenTicketId] = useState<number | null>(null);
 
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-
-  function showToast(msg: string) {
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    setToast(msg);
-    toastTimer.current = setTimeout(() => setToast(null), 4000);
-  }
+  const showToast = (msg: string) => toast.success(msg);
 
   useEffect(() => {
     if (!token || !canManage) return;
@@ -84,18 +79,7 @@ export default function TicketsView() {
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* sr-only live region */}
-      <div role="status" aria-live="polite" aria-atomic className="sr-only">{toast}</div>
 
-      {toast && (
-        <div role="alert" className="fixed bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-card bg-navy-900 px-4 py-3 text-sm text-white shadow-lg">
-          <UiIcon name="check" className="size-4 shrink-0 text-brand-300" />
-          <span className="min-w-0 flex-1">{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="ml-2 flex size-8 shrink-0 items-center justify-center rounded-control opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-white" aria-label="Dismiss">
-            <UiIcon name="close" className="size-3.5" />
-          </button>
-        </div>
-      )}
 
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
@@ -115,6 +99,8 @@ export default function TicketsView() {
           </p>
           <Button variant="primary" onClick={() => setIsNewOpen(true)} leadingIcon={PLUS_ICON}>New ticket</Button>
         </div>
+
+        <TicketSummaryStrip reloadKey={statsKey} status={list.filters.status} onStatusChange={(v) => list.changeFilter("status", v)} />
 
         <Card padded={false} accent aria-label="Ticket inbox" className="flex min-w-0 flex-col">
           {/* Toolbar: search and filters on one row from lg; status below */}
@@ -258,6 +244,7 @@ export default function TicketsView() {
             setIsNewOpen(false);
             showToast("Ticket created.");
             void list.loadTickets();
+            setStatsKey((k) => k + 1);
           }}
         />
       )}
@@ -266,7 +253,7 @@ export default function TicketsView() {
         ticketId={openTicketId}
         employees={employees}
         onClose={() => setOpenTicketId(null)}
-        onChanged={() => { void list.loadTickets(); }}
+        onChanged={() => { void list.loadTickets(); setStatsKey((k) => k + 1); }}
       />
     </div>
   );

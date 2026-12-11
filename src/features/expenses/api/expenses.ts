@@ -73,6 +73,22 @@ export function listExpenses(accessToken: string, params: ListExpensesParams = {
   return call<ExpenseListResponse>(accessToken, "GET", `/expenses${qs ? `?${qs}` : ""}`);
 }
 
+/** GET /expenses/summary — waiting claims and this month's decisions. Amounts are decimal strings. */
+export type ExpenseSummary = {
+  pending_count: number;
+  pending_amount: string;
+  pending_people: number;
+  oldest_pending_at: string | null;
+  approved_month_count: number;
+  approved_month_amount: string;
+  rejected_month_count: number;
+  rejected_month_amount: string;
+};
+
+export function getExpenseSummary(accessToken: string): Promise<ExpenseSummary> {
+  return call<ExpenseSummary>(accessToken, "GET", "/expenses/summary");
+}
+
 /** GET /expenses/{id} — single claim details. */
 export function getExpense(accessToken: string, id: number): Promise<Expense> {
   return call<Expense>(accessToken, "GET", `/expenses/${id}`);

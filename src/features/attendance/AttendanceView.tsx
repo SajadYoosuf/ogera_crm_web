@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut, MapPinned, UserX, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -9,7 +10,7 @@ import { parseApiDate } from "@/lib/date-time";
 import { isHeadRole } from "@/lib/shared/roles";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Card, DateField, EmptyState, ErrorState, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, type StatusTone } from "@/components/ui";
+import { Card, DateField, EmptyState, ErrorState, SUMMARY_GRID, Skeleton, StatusPill, SummarySkeleton, SummaryTile, Table, TableWrap, Td, Th, THead, Tr, type StatusTone } from "@/components/ui";
 
 const FULL_FIELD_DAY_MINUTES = 9 * 60;
 
@@ -103,11 +104,12 @@ export default function AttendanceView() {
 
   const summary = useMemo(() => {
     const count = (status: AttendanceStatus) => rows.filter((row) => row.status === status).length;
+    const absent = count("absent");
     return [
-      { label: "Sales executives", value: rows.length, dot: "bg-navy-400" },
-      { label: "On field now", value: count("active"), dot: "bg-success-600" },
-      { label: "Checked out", value: count("checked_out"), dot: "bg-navy-300" },
-      { label: "Absent", value: count("absent"), dot: "bg-danger-600" },
+      { label: "On field now", value: count("active"), icon: MapPinned, tone: "dark" as const, hint: "Checked in, not out yet" },
+      { label: "Sales executives", value: rows.length, icon: Users, tone: "default" as const, hint: "On the team this day" },
+      { label: "Checked out", value: count("checked_out"), icon: LogOut, tone: "default" as const, hint: "Day finished" },
+      { label: "Absent", value: absent, icon: UserX, tone: absent > 0 ? ("warning" as const) : ("default" as const), hint: absent > 0 ? "No check-in this day" : "Everyone checked in" },
     ];
   }, [rows]);
 
@@ -142,16 +144,13 @@ export default function AttendanceView() {
           />
         </div>
 
-        <section aria-label="Attendance summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {summary.map((item) => (
-            <Card key={item.label} className="sm:p-4">
-              <p className="flex items-center gap-2 text-[13px] text-navy-500"><span aria-hidden="true" className={`size-2 rounded-full ${item.dot}`} />{item.label}</p>
-              {loading
-                ? <Skeleton className="mt-2 h-7 w-10" />
-                : <p className="mt-1 text-[26px] font-semibold leading-8 tracking-[-0.02em] tabular-nums text-navy-900">{item.value}</p>}
-            </Card>
-          ))}
-        </section>
+        {loading ? <SummarySkeleton /> : (
+          <section aria-label="Attendance summary" className={SUMMARY_GRID}>
+            {summary.map((item) => (
+              <SummaryTile key={item.label} icon={item.icon} tone={item.tone} label={item.label} value={item.value.toLocaleString("en-IN")} hint={item.hint} valueClassName={item.tone === "warning" ? "text-warning-600" : undefined} />
+            ))}
+          </section>
+        )}
 
         <Card padded={false} accent aria-label="Sales executives" className="flex min-w-0 flex-col">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-navy-100 px-4 py-3.5 sm:px-5">

@@ -34,8 +34,9 @@ import {
   type ExpenseStatus,
 } from "@/features/expenses/api/expenses";
 import NavbarUserSection from "@/components/NavbarUserSection";
+import { ExpenseSummaryStrip } from "@/features/expenses/components/ExpenseSummaryStrip";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, DateField, EmptyState, ErrorState, Modal, Pager, SegmentedControl, Select, Skeleton, StatusPill, Table, TableWrap, Td, Textarea, Th, THead, Tr, type StatusTone } from "@/components/ui";
+import { Button, Card, DateField, EmptyState, ErrorState, Modal, Pager, SegmentedControl, Select, Skeleton, StatusPill, Table, TableWrap, Td, Textarea, Th, THead, Tr, toast, type StatusTone } from "@/components/ui";
 
 const PAGE_SIZE = 10;
 
@@ -183,6 +184,7 @@ export default function ExpensesPage() {
     setActionError(null);
     try {
       await approveExpense(token, expense.id);
+      toast.success(`Approved ₹${Number(expense.amount).toLocaleString("en-IN")}${expense.employee_name ? ` for ${expense.employee_name}` : ""}.`);
       setReloadKey((key) => key + 1);
     } catch (caught: unknown) {
       setActionError(caught instanceof ApiError ? caught.message : "Could not approve this claim. Please try again.");
@@ -213,6 +215,7 @@ export default function ExpensesPage() {
     setRejectError(null);
     try {
       await rejectExpense(token, rejectTarget.id, note);
+      toast.success(`Rejected the claim. ${rejectTarget.employee_name ?? "The employee"} will get your note.`);
       setRejectTarget(null);
       setReloadKey((key) => key + 1);
     } catch (caught: unknown) {
@@ -258,6 +261,12 @@ export default function ExpensesPage() {
         <p className="text-sm text-navy-500">
           Fuel and other expenses submitted by field staff. Approve a claim, or reject it with a note the employee will receive.
         </p>
+
+        <ExpenseSummaryStrip
+          reloadKey={reloadKey}
+          pendingActive={statusFilter === "pending"}
+          onShowPending={() => { setStatusFilter(statusFilter === "pending" ? "all" : "pending"); setPage(1); }}
+        />
 
         <Card padded={false} accent aria-label="Expense claims" className="flex min-w-0 flex-col">
           <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4">

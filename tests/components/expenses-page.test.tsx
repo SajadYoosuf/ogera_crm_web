@@ -22,6 +22,12 @@ vi.mock("@/features/expenses/api/expenses", () => ({
   listExpenses: vi.fn(),
   approveExpense: vi.fn(),
   rejectExpense: vi.fn(),
+  getExpenseSummary: vi.fn(() =>
+    Promise.resolve({
+      pending_count: 3, pending_amount: "1250.00", pending_people: 2, oldest_pending_at: null,
+      approved_month_count: 4, approved_month_amount: "9000.00", rejected_month_count: 1, rejected_month_amount: "300.00",
+    }),
+  ),
 }));
 vi.mock("@/lib/api/employees", () => ({
   listAllEmployees: vi.fn(),
@@ -85,6 +91,20 @@ async function claimsTable() {
 }
 
 describe("ExpensesPage", () => {
+  it("shows the waiting claims in the summary, and choosing it filters to pending", async () => {
+    vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
+    render(<ExpensesPage />);
+    await claimsTable();
+
+    const waiting = await screen.findByRole("button", { name: /Waiting for you: 3 claims worth ₹1,250/ });
+    expect(screen.getByText("3 claims from 2 people")).toBeTruthy();
+    expect(screen.getByText("₹9,000")).toBeTruthy();
+
+    fireEvent.click(waiting);
+    await waitFor(() => expect(vi.mocked(listExpenses).mock.lastCall?.[1]).toMatchObject({ status: "pending" }));
+    expect(waiting.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("shows the employee, category and price for each claim", async () => {
     vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
 
