@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Modal } from "@/components/ui";
+import { Button, Modal, Select } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import type { ApiContactType, LeadSource } from "@/features/contacts/api/contacts";
@@ -288,10 +288,10 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                         <span className="truncate text-xs text-navy-400">{column.sample[0] ? `e.g. "${column.sample[0]}"` : "No sample value"}</span>
                       </span>
                       <svg className="h-4 w-4 text-navy-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                      <select aria-label={`${column.header || `Column ${column.index + 1}`} maps to`} value={mapping[column.index] ?? ""} onChange={(event) => mapColumn(column.index, event.target.value)} className={SELECT_CLASS}>
+                      <Select aria-label={`${column.header || `Column ${column.index + 1}`} maps to`} value={mapping[column.index] ?? ""} onChange={(event) => mapColumn(column.index, event.target.value)} className={SELECT_CLASS}>
                         <option value="">Don&apos;t import</option>
                         {Object.entries(report.fields).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
-                      </select>
+                      </Select>
                       <span className={`justify-self-end whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold ${matched ? "bg-success-50 text-success-600" : "bg-warning-50 text-warning-600"}`}>
                         {matched ? "Matched" : "Check this"}
                       </span>
@@ -302,20 +302,20 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
 
               <div className="grid gap-3 border-t border-navy-100 pt-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-navy-700">When a row has no type
-                  <select value={rules.defaultType} onChange={(event) => changeRules({ defaultType: event.target.value as ApiContactType })} className={SELECT_CLASS}>
+                  <Select value={rules.defaultType} onChange={(event) => changeRules({ defaultType: event.target.value as ApiContactType })} className={SELECT_CLASS}>
                     <option value="consumer">Consumer</option><option value="partner">Partner</option>
-                  </select>
+                  </Select>
                 </label>
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-navy-700">When a row has no known lead source
-                  <select value={rules.sourceId} onChange={(event) => changeRules({ sourceId: event.target.value })} className={SELECT_CLASS}>
+                  <Select value={rules.sourceId} onChange={(event) => changeRules({ sourceId: event.target.value })} className={SELECT_CLASS}>
                     <option value="">Leave blank</option>
                     {leadSources.filter((item) => item.slug !== "offline").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </select>
+                  </Select>
                 </label>
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-navy-700">If the phone is already in the CRM
-                  <select value={rules.duplicates} onChange={(event) => changeRules({ duplicates: event.target.value as Rules["duplicates"] })} className={SELECT_CLASS}>
+                  <Select value={rules.duplicates} onChange={(event) => changeRules({ duplicates: event.target.value as Rules["duplicates"] })} className={SELECT_CLASS}>
                     <option value="skip">Skip the row</option><option value="update_blank">Fill blank fields of the existing contact</option>
-                  </select>
+                  </Select>
                   {rules.duplicates === "update_blank" && report.summary.duplicate > 0 && (
                     <span className="mt-0.5 rounded-control bg-info-50 px-2.5 py-2 text-[12px] font-normal leading-relaxed text-info-600">
                       {report.summary.duplicate} duplicate{report.summary.duplicate === 1 ? "" : "s"} found — only <strong>blank fields</strong> on those contacts will be filled in. Anything already saved stays untouched.
@@ -323,10 +323,10 @@ export default function ContactImportModal({ leadSources, onClose, onImported }:
                   )}
                 </label>
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-navy-700">Assign new contacts to
-                  <select value={rules.assignedTo} onChange={(event) => changeRules({ assignedTo: event.target.value })} className={SELECT_CLASS}>
+                  <Select value={rules.assignedTo} onChange={(event) => changeRules({ assignedTo: event.target.value })} className={SELECT_CLASS}>
                     <option value="">Assign automatically</option>
                     {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-                  </select>
+                  </Select>
                 </label>
               </div>
 

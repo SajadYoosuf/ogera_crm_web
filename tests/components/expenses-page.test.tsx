@@ -13,6 +13,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { pickDate } from "../helpers/pickDate";
+import { pickOption } from "../helpers/pickOption";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExpensesPage from "@/app/dashboard/expenses/page";
 import { listAllEmployees } from "@/lib/api/employees";
@@ -137,7 +138,7 @@ describe("ExpensesPage", () => {
     render(<ExpensesPage />);
     await claimsTable();
 
-    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "3" } });
+    await pickOption("Employee", "Anu Sales");
     await pickDate("From", "2026-10-01");
     await pickDate("To", "2026-10-24");
 

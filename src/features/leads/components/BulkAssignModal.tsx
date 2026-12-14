@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Button, CONTROL_BASE, Modal } from "@/components/ui";
+import { Button, CONTROL_BASE, Modal, Select } from "@/components/ui";
 import { getLeadStats, bulkAssignLeads, type BulkAssignRule } from "@/features/leads/api/leads";
 import { getEmployeeDirectory, roleLabel, type DirectoryEmployee } from "@/lib/api/employees";
 import type { LeadSource } from "@/features/contacts/api/contacts";
@@ -255,7 +255,7 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                   Assign from source
                 </label>
                 <div className="flex items-center gap-3">
-                  <select
+                  <Select
                     id="bulk-source"
                     value={selectedSourceId ?? "null"}
                     onChange={(e) => {
@@ -268,7 +268,7 @@ export default function BulkAssignModal({ isOpen, leadSources, onClose, onDone }
                     {sourceOptions.map((opt) => (
                       <option key={String(opt.value)} value={String(opt.value)}>{opt.label}</option>
                     ))}
-                  </select>
+                  </Select>
                   <span className="text-sm text-navy-500 whitespace-nowrap">{available} available</span>
                 </div>
               </div>

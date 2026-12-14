@@ -36,6 +36,7 @@ import {
 import { setFollowupSettingsCache } from "../hooks/useFollowupSettings";
 import { isLeadHead } from "@/lib/shared/roles";
 
+import { Select } from "@/components/ui";
 type Notice = { text: string; tone: "ok" | "error" } | null;
 type Form = Omit<FollowupSettings, "updated_by" | "updated_at" | "stored">;
 
@@ -180,9 +181,9 @@ export default function FollowupsSettingsTab() {
           <div className="grid gap-4 md:grid-cols-3">
             <label>
               <span className={labelCls}>Daily reminder at</span>
-              <select value={form.due_today_reminder_hour} onChange={(e) => set("due_today_reminder_hour", Number(e.target.value))} className={field}>
+              <Select value={form.due_today_reminder_hour} onChange={(e) => set("due_today_reminder_hour", Number(e.target.value))} className={field}>
                 {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
-              </select>
+              </Select>
               <span className={hintCls}>India time</span>
             </label>
             {form.reminder_mode === "daily_until_done" && (

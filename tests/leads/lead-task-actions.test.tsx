@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { pickDate } from "../helpers/pickDate";
+import { pickOption } from "../helpers/pickOption";
 import { formatDateKey } from "@/components/ui/Calendar";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LeadTaskActions from "@/features/leads/components/LeadTaskActions";
@@ -203,7 +204,7 @@ describe("LeadTaskActions calls", () => {
     auth.user = { id: 1, name: "Ada", role: "admin" };
     render(<LeadTaskActions task={task()} leadId={5} employees={employees} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Reassign" }));
-    fireEvent.change(screen.getByLabelText("New assignee"), { target: { value: "4" } });
+    await pickOption("New assignee", "Raj");
     fireEvent.click(screen.getByRole("button", { name: "Reassign" }));
     await waitFor(() => expect(reassignLeadTask).toHaveBeenCalledWith("tok", 5, 11, 4));
 

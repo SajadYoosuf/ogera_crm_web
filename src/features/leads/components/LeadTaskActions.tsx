@@ -18,7 +18,7 @@
  */
 
 import { useState } from "react";
-import { DateField } from "@/components/ui";
+import { DateField, Select } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import {
@@ -289,9 +289,9 @@ export default function LeadTaskActions(props: TaskActionsProps) {
 
       {mode === "reassign" && (
         <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-navy-200 bg-white p-3">
-          <select aria-label="New assignee" className={input} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+          <Select aria-label="New assignee" className={input} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             {employees.map((e) => <option key={e.id} value={String(e.id)}>{e.name}</option>)}
-          </select>
+          </Select>
           <button type="button" className={primary} disabled={busy || !assignee || Number(assignee) === task.assigned_to}
             onClick={() => void run((t) => persistReassign(t, Number(assignee)))}>
             Reassign

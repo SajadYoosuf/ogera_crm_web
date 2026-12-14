@@ -20,6 +20,7 @@ import {
 } from "@/features/settings/api/fields";
 import { ErrorBlock, Icon, Spinner, Toast, accentButton, errorText, icons, secondaryButton, fieldInput, fieldLabel, rowButton } from "@/components/settings/ui";
 
+import { Select } from "@/components/ui";
 const inputClass = fieldInput;
 const labelClass = fieldLabel;
 const TYPES: ProductFieldType[] = ["text", "number", "boolean", "dropdown"];
@@ -269,9 +270,9 @@ function AddFieldForm({
         </label>
         <label className="space-y-1.5">
           <span className={labelClass}>Type</span>
-          <select value={type} onChange={(e) => setType(e.target.value as ProductFieldType)} className={inputClass}>
+          <Select value={type} onChange={(e) => setType(e.target.value as ProductFieldType)} className={inputClass}>
             {TYPES.map((t) => <option key={t} value={t}>{PRODUCT_FIELD_TYPE_LABELS[t]}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       {type === "dropdown" && (

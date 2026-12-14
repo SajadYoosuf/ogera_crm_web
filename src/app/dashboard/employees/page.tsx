@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, Modal, Pager, Skeleton, StatusPill as UiStatusPill, Table, TableWrap, Td, Th, THead, Tr, buttonClass, toast } from "@/components/ui";
+import { Button, Card, Modal, Pager, Skeleton, StatusPill as UiStatusPill, Table, TableWrap, Td, Th, THead, Tr, buttonClass, toast, Select } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { useAuth } from "@/context/AuthContext";
 import { isHiddenFromViewer } from "@/lib/shared/roles";
@@ -381,19 +381,19 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, allEmployees, o
               )}
             </div>
             <label className="crm-field-label">Role
-              <select value={values.role} disabled={isSelf} onChange={(e) => set("role", e.target.value)} className={`crm-select capitalize ${FIELD_CLASS}`}>
+              <Select value={values.role} disabled={isSelf} onChange={(e) => set("role", e.target.value)} className={`crm-select capitalize ${FIELD_CLASS}`}>
                 {roleOptions.map((role) => <option key={role.slug} value={role.slug}>{role.name}</option>)}
-              </select>
+              </Select>
               {isSelf && <span className="text-xs font-normal text-navy-500">You can&apos;t change your own role.</span>}
             </label>
             <label className="crm-field-label">Branch
-              <select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className={`crm-select capitalize ${FIELD_CLASS}`}>
+              <Select value={values.branch} onChange={(e) => set("branch", e.target.value as EmployeeBranch | "")} className={`crm-select capitalize ${FIELD_CLASS}`}>
                 <option value="">— Select branch —</option>
                 {branches.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="crm-field-label">Reports to
-              <select
+              <Select
                 value={values.manager_id}
                 onChange={(e) => set("manager_id", e.target.value === "" ? "" : Number(e.target.value))}
                 className={`crm-select ${FIELD_CLASS}`}
@@ -406,7 +406,7 @@ function EmployeeFormDialog({ employee, viewer, roles, branches, allEmployees, o
                       {emp.name} ({roleLabel(emp.role)})
                     </option>
                   ))}
-              </select>
+              </Select>
             </label>
             <div className="crm-field-label">
               <label htmlFor="employee-password">{isEdit ? "New password" : "Password"}</label>

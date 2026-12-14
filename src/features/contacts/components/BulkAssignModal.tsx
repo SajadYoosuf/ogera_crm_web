@@ -18,7 +18,7 @@
  *   onDone    — called after a successful assign (parent should refresh the list)
  */
 
-import { Button, Modal } from "@/components/ui";
+import { Button, Modal, Select } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getContactStats, bulkAssignContacts, type ContactBulkAssignRule } from "@/features/contacts/api/contacts";
@@ -257,7 +257,7 @@ export default function ContactsBulkAssignModal({ isOpen, onClose, onDone }: Pro
                   Assign from source
                 </label>
                 <div className="flex items-center gap-3">
-                  <select
+                  <Select
                     id="bulk-contact-source"
                     value={selectedSourceName ?? ""}
                     onChange={(e) => {
@@ -270,7 +270,7 @@ export default function ContactsBulkAssignModal({ isOpen, onClose, onDone }: Pro
                     {sourceNames.map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
-                  </select>
+                  </Select>
                   <span className="text-sm text-navy-500 whitespace-nowrap">{available} available</span>
                 </div>
               </div>

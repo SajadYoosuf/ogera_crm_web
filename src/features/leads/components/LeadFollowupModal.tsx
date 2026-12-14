@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, DateField, Modal } from "@/components/ui";
+import { Button, DateField, Modal, Select } from "@/components/ui";
 
 /**
  * LeadFollowupModal — schedule a future task on a lead or a contact.
@@ -266,11 +266,11 @@ export default function LeadFollowupModal(props: Props) {
               {!staffLoaded ? (
                 <div className="flex items-center gap-1.5 py-1"><Spinner size="xs" /><span className="text-xs text-navy-400">Loading staff…</span></div>
               ) : (
-                <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
+                <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
                   {staff.map((s) => (
                     <option key={s.id} value={String(s.id)}>{s.name}</option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
           )}
