@@ -70,6 +70,7 @@ async function stubBackend(page: Page, viewer: Viewer = ADMIN) {
     if (path.startsWith("/attendance/list")) return json(ATTENDANCE);
     if (path === "/staff/locations/live") return json(LIVE_STAFF);
     if (path === "/staff/locations/day-timeline") return json({ route: ROUTE, events: DAY_EVENTS });
+    if (path === "/expenses/summary") return json({ pending_count: 1, pending_amount: "850.00", pending_people: 1, oldest_pending_at: iso(2), approved_month_count: 2, approved_month_amount: "1300.00", rejected_month_count: 1, rejected_month_amount: "420.00" });
     if (path === "/expenses") return json({ items: viewer.role === "admin" ? EXPENSES : EXPENSES.slice(0, 2), total: 2, pending_count: 1 });
     return route.fallback();
   });

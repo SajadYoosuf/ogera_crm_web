@@ -6,7 +6,11 @@ import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { createExpense, type ExpenseCategory } from "../api/expenses";
 
+export type ExpenseDraft = { title?: string; category?: ExpenseCategory; amount?: string };
+
 interface Props {
+  /** Filled in when a rejected claim is sent again. */
+  initial?: ExpenseDraft;
   onClose: () => void;
   onCreated: () => void;
 }
@@ -19,12 +23,12 @@ const CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: "other",         label: "Other" },
 ];
 
-export default function NewExpenseModal({ onClose, onCreated }: Props) {
+export default function NewExpenseModal({ initial, onClose, onCreated }: Props) {
   const { token } = useAuth();
 
-  const [title, setTitle]       = useState("");
-  const [category, setCategory] = useState<ExpenseCategory>("petrol");
-  const [amount, setAmount]     = useState("");
+  const [title, setTitle]       = useState(initial?.title ?? "");
+  const [category, setCategory] = useState<ExpenseCategory>(initial?.category ?? "petrol");
+  const [amount, setAmount]     = useState(initial?.amount ?? "");
   const [saving, setSaving]     = useState(false);
   const [error, setError]       = useState("");
 
