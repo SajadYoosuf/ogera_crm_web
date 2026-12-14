@@ -77,7 +77,7 @@ export default function DashboardView() {
   }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <div className="min-w-0">

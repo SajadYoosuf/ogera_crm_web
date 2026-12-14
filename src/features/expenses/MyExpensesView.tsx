@@ -142,7 +142,7 @@ export default function MyExpensesView() {
   const blank = () => setDraft({});
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       {draft && <NewExpenseModal initial={draft} onClose={() => setDraft(null)} onCreated={() => { setDraft(null); setPage(1); reload(); }} />}
 
       <header className={PAGE_TOP_BAR_SINGLE}>

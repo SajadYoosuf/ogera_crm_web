@@ -13,7 +13,7 @@ export type TabItem = { value: string; label: ReactNode; count?: number; content
 export function Tabs({ items, value, onValueChange, defaultValue, className }: { items: TabItem[]; value?: string; onValueChange?: (value: string) => void; defaultValue?: string; className?: string }) {
   return (
     <TB.Root value={value} onValueChange={onValueChange} defaultValue={defaultValue ?? items[0]?.value} className={className}>
-      <TB.List className="flex gap-0.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shadow-[inset_0_-1px_0_var(--color-navy-200)]">
+      <TB.List className="flex flex-wrap gap-x-0.5 shadow-[inset_0_-1px_0_var(--color-navy-200)]">
         {items.map((item) => (
           <TB.Trigger
             key={item.value}

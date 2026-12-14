@@ -70,7 +70,7 @@ export function SummaryTile({
       {dark && <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 -z-10 size-36 rounded-full bg-brand-600/30 blur-2xl" />}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <p className={cn("truncate text-[13px] font-medium leading-5", dark ? "text-white/75" : "text-navy-500")}>{label}</p>
+          <p className={cn("text-[13px] sm:truncate font-medium leading-5", dark ? "text-white/75" : "text-navy-500")}>{label}</p>
           {aside}
         </div>
         {Icon && (
@@ -80,7 +80,7 @@ export function SummaryTile({
         )}
       </div>
       <p className={cn("-mt-1 truncate text-xl font-semibold leading-8 tabular-nums tracking-[-0.025em] sm:text-2xl", Icon && "pr-1", valueClassName)}>{value}</p>
-      {hint && <p className={cn("truncate text-xs leading-5", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
+      {hint && <p className={cn("text-xs leading-5 sm:truncate", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
       {children}
     </div>
   );

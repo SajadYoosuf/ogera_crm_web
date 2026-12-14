@@ -26,29 +26,19 @@ import { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import { useAuth } from "@/context/AuthContext";
 import { type ApiContactType } from "@/features/contacts/api/contacts";
 import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, type Contact } from "@/features/contacts/utils";
-import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone } from "@/components/ui";
+import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
 
 const KIND_TONE: Record<string, StatusTone> = { consumer: "info", partner: "brand", dealer: "warning" };
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const initialOf = (contact: Contact) => (contact.name || contact.phone).charAt(0).toUpperCase();
 // Page buttons with ellipses (1 2 3 … 57), so long lists keep a short pager.
-function pageItems(page: number, totalPages: number): (number | "…")[] {
-  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
-  const items: (number | "…")[] = [1];
-  if (page > 3) items.push("…");
-  for (let current = Math.max(2, page - 1); current <= Math.min(totalPages - 1, page + 1); current += 1) items.push(current);
-  if (page < totalPages - 2) items.push("…");
-  items.push(totalPages);
-  return items;
-}
-
 /** Contacts screen: layout and derived options. State and API calls live in the contacts hooks. */
 export default function ContactsView() {
   const lookups = useContactLookups();
   const { leadSources, partnerTypes, districtNames, employees, canAssign } = lookups;
   const {
-    contacts, total, totalPages, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
+    contacts, total, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
     isLoading, error, loadContacts, changeFilter, changeType, setDateRange, changeSort, clearFilters, clearSearchAndFilters,
   } = useContactsList();
   const actions = useContactActions({
@@ -99,8 +89,6 @@ export default function ContactsView() {
   // Created by / Assigned to are admin and manager columns, so they only show once the employee list loads.
   // Five columns, each one idea: who, where they are in the pipeline, where they are and came from, who owns them, when added.
   const tableColumns = ["Contact", "Stage", "Location", ...(canAssign ? ["Owner"] : []), "Added"];
-  const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(page * PAGE_SIZE, total);
   const hasNonTypeFilters = Object.entries(filters).some(([k, v]) => k !== "type" && Boolean(v));
   const genuinelyEmpty = (typeCounts[filters.type || ""] ?? -1) === 0 && !submittedSearch && !hasNonTypeFilters;
   const emptyTypeLabel = filters.type ? (KIND_LABELS[filters.type] ?? filters.type) : "";
@@ -134,7 +122,7 @@ export default function ContactsView() {
   const nameText = (contact: Contact) => <span className={`font-medium ${contact.name ? "text-navy-900" : "italic text-navy-500"}`}>{contact.name || "Unnamed contact"}</span>;
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Contacts</h1>
@@ -168,12 +156,12 @@ export default function ContactsView() {
         <Card padded={false} accent className="flex flex-col overflow-visible">
           <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
-              <div className="max-w-full overflow-x-auto">
+              <div className="max-w-full">
                 <SegmentedControl
                   label="Contact type"
                   value={filters.type}
                   onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <>{tab.label}<span className={`ml-1.5 text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></> }))}
+                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
                 />
               </div>
               <Input
@@ -307,27 +295,7 @@ export default function ContactsView() {
             )}
 
             {!error && !isLoading && total > 0 && (
-              <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5" aria-label="Contacts pagination">
-                <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{rangeStart}–{rangeEnd}</span> of <span className="font-medium text-navy-800">{total.toLocaleString()}</span> contacts</p>
-                <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
-                  <button type="button" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Previous page"
-                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                  </button>
-                  {pageItems(page, totalPages).map((item, index) => item === "…"
-                    ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-navy-400">…</span>
-                    : (
-                      <button key={item} type="button" onClick={() => goToPage(item)} aria-current={item === page ? "page" : undefined} aria-label={`Page ${item}`}
-                        className={`flex size-9 items-center justify-center rounded-[10px] text-[13px] tabular-nums transition-colors sm:size-8 ${item === page ? "bg-brand-gradient font-semibold text-white shadow-brand" : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card"}`}>
-                        {item}
-                      </button>
-                    ))}
-                  <button type="button" onClick={() => goToPage(page + 1)} disabled={page === totalPages} aria-label="Next page"
-                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                  </button>
-                </div>
-              </nav>
+              <Pager page={page} pageSize={PAGE_SIZE} total={total} noun="contacts" onPage={goToPage} label="Contacts pagination" />
             )}
           </div>
         </Card>

@@ -52,7 +52,7 @@ export default function TicketsView() {
   );
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Support</h1>
@@ -71,10 +71,10 @@ export default function TicketsView() {
         <Card padded={false} accent aria-label="Ticket queue" className="flex min-w-0 flex-col">
           {/* Status on the left, the other filters on the right: one row on wide screens. */}
           <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="max-w-full">
               <SegmentedControl label="Ticket status" value={list.filters.status}
                 onValueChange={(v) => list.changeFilter("status", v as TicketStatus | "")}
-                options={[{ value: "", label: "All" }, ...STATUSES]} className="w-max" />
+                options={[{ value: "", label: "All" }, ...STATUSES]} className="max-sm:!grid max-sm:grid-cols-3" />
             </div>
             <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
               <SelectMenu aria-label="Priority" value={list.filters.priority || ALL}

@@ -47,8 +47,7 @@ import LeadsMoreMenu from "@/features/leads/components/LeadsMoreMenu";
 import LeadImportModal from "@/features/leads/components/LeadImportModal";
 import LeadExportModal from "@/features/leads/components/LeadExportModal";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { Button, Card, EmptyState, ErrorState, Input, Modal, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, toast } from "@/components/ui";
-import { pageItems } from "@/lib/shared/pagination";
+import { Button, Card, EmptyState, ErrorState, Input, Modal, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, toast, Pager } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
@@ -292,12 +291,10 @@ export default function LeadsView() {
     />
   );
 
-  const rangeStart = (list.page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(list.page * PAGE_SIZE, list.total);
   const filtered = list.hasFilters || !!list.submittedSearch;
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       {/* aria-live region — announces async feedback to screen readers */}
 
       {/* Bulk delete confirmation — shows the live count of leads the current filters match */}
@@ -515,27 +512,7 @@ export default function LeadsView() {
           </div>
 
           {!list.error && !list.isLoading && list.total > 0 && (
-            <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5" aria-label="Leads pagination">
-              <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{rangeStart}–{rangeEnd}</span> of <span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> leads</p>
-              <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
-                <button type="button" onClick={() => list.setPage(list.page - 1)} disabled={list.page === 1} aria-label="Previous page"
-                  className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                  <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                </button>
-                {pageItems(list.page, list.totalPages).map((item, index) => item === "…"
-                  ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-navy-400">…</span>
-                  : (
-                    <button key={item} type="button" onClick={() => list.setPage(item)} aria-current={item === list.page ? "page" : undefined} aria-label={`Page ${item}`}
-                      className={`flex size-9 items-center justify-center rounded-[10px] text-[13px] tabular-nums transition-colors sm:size-8 ${item === list.page ? "bg-brand-gradient font-semibold text-white shadow-brand" : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card"}`}>
-                      {item}
-                    </button>
-                  ))}
-                <button type="button" onClick={() => list.setPage(list.page + 1)} disabled={list.page >= list.totalPages} aria-label="Next page"
-                  className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                  <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                </button>
-              </div>
-            </nav>
+            <Pager page={list.page} pageSize={PAGE_SIZE} total={list.total} noun="leads" onPage={list.setPage} label="Leads pagination" />
           )}
         </Card>
       </div>
