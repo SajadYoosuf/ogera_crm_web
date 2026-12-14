@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/BackLink";
+import { Button } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { ApiContact } from "@/features/contacts/api/contacts";
@@ -16,9 +17,6 @@ import { ContactPicker } from "@/features/quotations/components/ContactPicker";
 import { ContactSummaryCard } from "@/features/quotations/components/ContactSummaryCard";
 import { QuotationForm } from "@/features/quotations/components/QuotationForm";
 import type { QuotationResponse } from "@/features/quotations/types";
-
-const GHOST =
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9 border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 disabled:text-navy-400 disabled:shadow-none";
 
 export default function NewQuotationFromListPage() {
   const router = useRouter();
@@ -49,30 +47,24 @@ export default function NewQuotationFromListPage() {
             <ContactPicker onPick={setContact} />
           </section>
         ) : (
-          <div className="space-y-5">
-            <ContactSummaryCard
-              name={contact.name || contact.phone}
-              phone={contact.phone}
-              district={contact.district}
-              address={contact.address}
-              branchName={contact.branch?.name ?? null}
-              typeLabel={contact.contact_type.replace(/_/g, " ")}
-              action={
-                <button type="button" onClick={() => setContact(null)} className={GHOST}>
-                  Change contact
-                </button>
-              }
-            />
-            <div className="w-full">
-              {/* key resets the line items when the contact changes, so one contact's products are not kept for another. */}
-              <QuotationForm
-                key={contact.id}
-                contactId={contact.id}
-                onSaved={handleSaved}
-                onCancel={() => router.back()}
+          // key resets the lines when the contact changes, so one contact's products are not kept for another.
+          <QuotationForm
+            key={contact.id}
+            contactId={contact.id}
+            customer={
+              <ContactSummaryCard
+                name={contact.name || contact.phone}
+                phone={contact.phone}
+                district={contact.district}
+                address={contact.address}
+                branchName={contact.branch?.name ?? null}
+                typeLabel={contact.contact_type.replace(/_/g, " ")}
+                action={<Button variant="secondary" size="sm" onClick={() => setContact(null)}>Change contact</Button>}
               />
-            </div>
-          </div>
+            }
+            onSaved={handleSaved}
+            onCancel={() => router.back()}
+          />
         )}
       </main>
     </div>

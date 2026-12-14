@@ -48,30 +48,25 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
       <BackLink href={`/dashboard/contacts/${contactId}/quotations`} label="Back to quotations" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
-        <div className="space-y-5">
-          {loadError && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{loadError}</p>}
+        {loadError && <p role="alert" className="mb-4 rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{loadError}</p>}
 
-          {!contact && !loadError && <SpinnerRow label="Loading contact…" />}
-
-          {contact && (
-            <ContactSummaryCard
-              name={contact.name || contact.phone}
-              phone={contact.phone}
-              district={contact.district}
-              address={contact.address}
-              branchName={contact.branch?.name ?? null}
-              typeLabel={contact.contact_type.replace(/_/g, " ")}
-            />
-          )}
-
-          <div className="w-full">
-            <QuotationForm
-              contactId={contactId}
-              onSaved={handleSaved}
-              onCancel={() => router.back()}
-            />
-          </div>
-        </div>
+        <QuotationForm
+          contactId={contactId}
+          customer={
+            contact ? (
+              <ContactSummaryCard
+                name={contact.name || contact.phone}
+                phone={contact.phone}
+                district={contact.district}
+                address={contact.address}
+                branchName={contact.branch?.name ?? null}
+                typeLabel={contact.contact_type.replace(/_/g, " ")}
+              />
+            ) : !loadError && <SpinnerRow label="Loading contact…" />
+          }
+          onSaved={handleSaved}
+          onCancel={() => router.back()}
+        />
       </main>
     </div>
   );

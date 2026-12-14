@@ -55,7 +55,7 @@ export function ContactPicker({ onPick }: Props) {
       else setLoadingMore(true);
       setError(null);
       try {
-        const page = await listContacts(token, { search: query || undefined, skip, limit: PAGE_SIZE });
+        const page = await listContacts(token, { search: query || undefined, contact_type: "consumer", skip, limit: PAGE_SIZE }); // quotes are for consumers only
         if (id !== requestId.current) return; // a newer search has started
         setResults((prev) => (skip === 0 ? page.items : [...prev, ...page.items]));
         setTotal(page.total);
@@ -147,7 +147,7 @@ export function ContactPicker({ onPick }: Props) {
 
       {!loading && !error && results.length === 0 && (
         <p className="rounded-card border border-dashed border-navy-200 px-4 py-10 text-center text-sm text-navy-500">
-          {query ? "No contacts match. Try another name or phone number." : "No contacts yet. Add a contact first, then create its quote."}
+          {query ? "No contacts match. Try another name or phone number." : "No consumer contacts yet. Add one first, then create its quote."}
         </p>
       )}
 
