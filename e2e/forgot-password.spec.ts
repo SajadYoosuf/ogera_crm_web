@@ -2,10 +2,11 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 /**
  * Forgot password against a stubbed backend. Each test scripts the replies it needs.
- * The routes sit on the API origin used by the app (localhost:8000 unless NEXT_PUBLIC_API_BASE_URL is set).
+ * The routes match the API path on any host.
  */
 
-const API = "http://localhost:8000/api/v1";
+// Any host, so the stubs also catch a local backend set through NEXT_PUBLIC_API_BASE_URL.
+const API = "**/api/v1";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "content-type,authorization",
@@ -31,7 +32,7 @@ async function scriptApi(page: Page, script: Partial<Script> = {}): Promise<Scri
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
 
-    const path = new URL(request.url()).pathname.replace("/auth/password-reset/", "");
+    const path = new URL(request.url()).pathname.split("/").pop()!;
     const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
     state.calls.push({ path, body });
 
