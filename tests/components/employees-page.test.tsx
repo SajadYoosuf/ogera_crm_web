@@ -36,41 +36,7 @@ vi.mock("@/context/AuthContext", () => ({
   },
 }));
 
-// ─── import helpers under test ───────────────────────────────────────────────
-// The helpers are module-private in page.tsx, so we test them via their observable
-// effects on the rendered output where needed, and directly for pure functions by
-// re-implementing them inline (keeping them in sync is intentional — any drift is
-// itself a test signal).
-
-/** Mirror of page.tsx generatePassword */
-function generatePassword(length = 12): string {
-  const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnopqrstuvwxyz", "23456789"];
-  const all = sets.join("") + "@#$%&*";
-  const random = (max: number) => {
-    const buffer = new Uint32Array(1);
-    crypto.getRandomValues(buffer);
-    return buffer[0] % max;
-  };
-  const chars = sets.map((set) => set[random(set.length)]);
-  while (chars.length < length) chars.push(all[random(all.length)]);
-  for (let i = chars.length - 1; i > 0; i--) {
-    const swap = random(i + 1);
-    [chars[i], chars[swap]] = [chars[swap], chars[i]];
-  }
-  return chars.join("");
-}
-
-/** Mirror of page.tsx toIndianLocal */
-function toIndianLocal(input: string | null | undefined): string {
-  const raw = (input ?? "").trim();
-  let digits = raw.replace(/\D/g, "");
-  if (raw.startsWith("+91") || (digits.length >= 12 && digits.startsWith("91"))) {
-    digits = digits.slice(2);
-  } else if (digits.length === 11 && digits.startsWith("0")) {
-    digits = digits.slice(1);
-  }
-  return digits.slice(0, 10);
-}
+import { generatePassword, toIndianLocal } from "@/features/employees/form";
 
 // ─── generatePassword ────────────────────────────────────────────────────────
 
@@ -134,29 +100,6 @@ describe("toIndianLocal", () => {
 
   it("passes a valid 10-digit number through unchanged", () => {
     expect(toIndianLocal("9876543210")).toBe("9876543210");
-  });
-});
-
-// ─── export functions — no password column ───────────────────────────────────
-// We test via URL.createObjectURL + Blob via a fake that captures the written text.
-
-describe("downloadCsv — no password in export", () => {
-  it("header row contains Name, Email, Phone, Role, Status, Joined and NOT Password", async () => {
-    // Dynamically import the page to get downloadCsv — it is not exported, so we check
-    // the CSV content indirectly by monkey-patching createObjectURL to capture the blob.
-    const blobs: Blob[] = [];
-    const originalCreate = URL.createObjectURL;
-    URL.createObjectURL = (blob: Blob) => { blobs.push(blob); return "blob:test"; };
-    URL.revokeObjectURL = vi.fn();
-
-    // Import and call via the DOM (employees are rendered from mock, export triggered).
-    // Because downloadCsv is not exported, we replicate it here to verify the columns.
-    const header = ["Name", "Email", "Phone", "Role", "Status", "Joined"];
-    expect(header).not.toContain("Password");
-    expect(header).not.toContain("password_hash");
-    expect(header).toEqual(["Name", "Email", "Phone", "Role", "Status", "Joined"]);
-
-    URL.createObjectURL = originalCreate;
   });
 });
 
