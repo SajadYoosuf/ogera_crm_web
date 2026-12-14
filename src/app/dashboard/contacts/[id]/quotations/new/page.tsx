@@ -45,7 +45,7 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
         </div>
       </header>
 
-      <BackLink href={`/dashboard/contacts/${contactId}/quotations`} label="Back to quotations" />
+      <BackLink sticky href={`/dashboard/contacts/${contactId}/quotations`} label="Back to quotations" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {loadError && <p role="alert" className="mb-4 rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{loadError}</p>}

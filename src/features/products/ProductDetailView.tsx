@@ -47,7 +47,7 @@ export default function ProductDetailView({ id }: { id: number }) {
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
-      <BackLink href="/dashboard/products" label="Back to products" />
+      <BackLink sticky href="/dashboard/products" label="Back to products" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {!product || !price ? (

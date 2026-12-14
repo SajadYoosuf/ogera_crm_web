@@ -73,7 +73,7 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
         </div>
       </header>
 
-      <BackLink href={detailPath} label="Back to quote" />
+      <BackLink sticky href={detailPath} label="Back to quote" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         <QuotationForm

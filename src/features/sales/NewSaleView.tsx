@@ -317,7 +317,7 @@ export default function NewSaleView() {
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <BackLink href="/dashboard/sales" label="Back to sales" />
+      <BackLink sticky href="/dashboard/sales" label="Back to sales" />
 
       <main className="grid min-w-0 flex-1 grid-cols-1 gap-4 px-4 py-4 sm:px-7 sm:py-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">

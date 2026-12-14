@@ -67,7 +67,7 @@ export default function QuotationDetailPage({ params }: { params: Promise<Params
         </div>
       </header>
 
-      <BackLink href={basePath} label="Back to quotations" />
+      <BackLink sticky href={basePath} label="Back to quotations" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         <QuotationDetail quote={quote} onReload={reload} basePath={basePath} />

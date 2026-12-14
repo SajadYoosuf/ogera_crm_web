@@ -63,7 +63,7 @@ export default function EmployeeDetailView({ id }: { id: number }) {
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
-      <BackLink href="/dashboard/employees" label="Back to employees" />
+      <BackLink sticky href="/dashboard/employees" label="Back to employees" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {team.status === "loading" ? (

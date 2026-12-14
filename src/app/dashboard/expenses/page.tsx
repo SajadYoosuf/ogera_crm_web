@@ -269,7 +269,8 @@ export default function ExpensesPage() {
         />
 
         <Card padded={false} accent aria-label="Expense claims" className="flex min-w-0 flex-col">
-          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4">
+          {/* Status on the left, filters on the right: one row on wide screens, wrapping as space runs out. */}
+          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
             <SegmentedControl
               label="Filter by status"
               value={statusFilter}
@@ -277,13 +278,13 @@ export default function ExpensesPage() {
               options={STATUS_TABS}
               className="sm:w-fit"
             />
-            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-              <Select label="Employee" value={employeeId} onChange={(event) => { setEmployeeId(event.target.value); setPage(1); }} wrapperClassName="col-span-2 sm:w-56">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <Select aria-label="Employee" value={employeeId} onChange={(event) => { setEmployeeId(event.target.value); setPage(1); }} wrapperClassName="col-span-2 sm:w-56">
                 <option value="">All employees</option>
                 {employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </Select>
-              <DateField label="From" placeholder="Any day" value={dateFrom} max={dateTo || undefined} onChange={(next) => { setDateFrom(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-44" />
-              <DateField label="To" placeholder="Any day" value={dateTo} min={dateFrom || undefined} onChange={(next) => { setDateTo(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-44" />
+              <DateField aria-label="From" placeholder="From date" value={dateFrom} max={dateTo || undefined} onChange={(next) => { setDateFrom(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-40" />
+              <DateField aria-label="To" placeholder="To date" value={dateTo} min={dateFrom || undefined} onChange={(next) => { setDateTo(next); setPage(1); }} wrapperClassName="min-w-0 sm:w-40" />
               {hasFilters && <Button variant="ghost" onClick={clearFilters} className="col-span-2 sm:col-span-1">Clear filters</Button>}
             </div>
           </div>

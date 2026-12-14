@@ -209,29 +209,26 @@ for (const size of [
       await expect(reject).toBeHidden();
     });
 
-    test("Settings: every section, and the section picker below lg", async ({ page }) => {
+    test("Settings: the home and every section page", async ({ page }) => {
       await signInAs(page);
       await stubBackend(page);
       await page.goto("/dashboard/settings");
-      await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-      const labels = ["General", "Account", "Integrations", "WhatsApp", "WhatsApp Templates", "Lead Statuses", "Lead Sources", "Products & Fields", "Deal Stages", "Follow-ups", "Branches", "Districts", "Roles & Access"];
-      const sidebar = size.width >= 1024;
-      for (const label of labels) {
-        if (sidebar) {
-          await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: label, exact: true }).click();
-        } else {
-          await page.getByRole("button", { name: /Change$/ }).click();
-          const sheet = page.getByRole("dialog", { name: "Settings sections" });
-          await expectFits(page, "[role=dialog]", size.touch);
-          await sheet.getByRole("button", { name: label, exact: true }).click();
-          await expect(sheet).toBeHidden();
-        }
-        await expect(page.getByRole("region", { name: label })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+      await expectFits(page, "main", size.touch);
+      await shot(page, "settings");
+      const labels = ["General", "Integrations", "WhatsApp", "WhatsApp Templates", "Lead Statuses", "Lead Sources", "Products & Fields", "Deal Stages", "Follow-ups", "Branches", "Districts", "Roles & Access"];
+      const open = async (name: RegExp, label: string) => {
+        await page.getByRole("link", { name }).first().click();
+        await expect(page.getByRole("heading", { name: label, level: 1 })).toBeVisible();
         // Let the section's requests settle so the check sees its real layout, not the skeleton.
         await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0);
         await expectFits(page, "main", size.touch);
         await shot(page, `settings-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`);
-      }
+        await page.getByRole("link", { name: "Back to settings" }).click();
+      };
+      const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      await open(/^Name and password$/, "Account");
+      for (const label of labels) await open(new RegExp(`^${escaped(label)}(?! Templates)`), label);
     });
 
     test("Date picker: opens, picks today, clears", async ({ page }) => {
@@ -246,9 +243,9 @@ for (const size of [
       await shot(page, "date-picker");
       await picker.getByRole("button", { name: "Today" }).click();
       await expect(picker).toBeHidden();
-      await expect(page.getByRole("button", { name: /^From: / })).not.toHaveAccessibleName(/Any day/);
+      await expect(page.getByRole("button", { name: /^From: / })).not.toHaveAccessibleName(/From date/);
       await page.getByRole("button", { name: "Clear from" }).click();
-      await expect(page.getByRole("button", { name: /^From: Any day/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^From: From date/ })).toBeVisible();
     });
 
     test("Field map: team, sheet, one person's day", async ({ page }) => {

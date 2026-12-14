@@ -37,7 +37,7 @@ export default function NewQuotationFromListPage() {
         </div>
       </header>
 
-      <BackLink href={"/dashboard/quotations"} label="Back to quotations" />
+      <BackLink sticky href={"/dashboard/quotations"} label="Back to quotations" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {!contact ? (

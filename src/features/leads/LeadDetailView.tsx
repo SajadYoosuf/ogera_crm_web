@@ -91,7 +91,7 @@ export default function LeadDetailView({ leadIdParam }: { leadIdParam: string })
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <BackLink href="/dashboard/leads" label="Back to leads" />
+      <BackLink sticky href="/dashboard/leads" label="Back to leads" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {(!idIsValid || loadError) && !lead && (

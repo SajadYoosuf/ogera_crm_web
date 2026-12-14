@@ -13,7 +13,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { API_BASE_URL } from "@/lib/api/auth";
 import { createApiKey, listApiKeys, revealApiKey, revokeApiKey, type TenantApiKey } from "@/features/leads/api/leads";
-import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton, fieldInput, rowButton, rowDangerButton } from "./ui";
+import { Copy } from "lucide-react";
+import { Button, ErrorState, Input, SegmentedControl, Skeleton, StatusPill } from "@/components/ui";
+import { RecordPanel } from "@/components/ui/Record";
+import { Toast, errorText } from "./ui";
 
 /** The tenant slug is the `tenant` claim of the signed-in JWT (e.g. "ventino"). */
 export function tenantSlugFromToken(token: string | null): string {
@@ -82,6 +85,7 @@ export default function IntegrationsTab() {
   const [busy, setBusy] = useState(false);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
+  const [channel, setChannel] = useState("website");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   const load = useCallback(async () => {
@@ -140,83 +144,79 @@ export default function IntegrationsTab() {
     );
   }
 
-  if (loadError) return <ErrorBlock message={loadError} onRetry={() => void load()} />;
-  if (!keys) return <Spinner />;
+  if (loadError) return <ErrorState description={loadError} onRetry={() => void load()} />;
+  if (!keys) return <Skeleton className="h-96 w-full" />;
 
   const shownKey = newKey ?? "YOUR_API_KEY";
   const active = keys.filter((k) => k.is_active);
+  const website = channel === "website";
+  const snippet = (website ? websiteSnippet : appsScriptSnippet)(API_BASE_URL, slug, shownKey);
+  const copyIcon = <Copy className="size-4" aria-hidden="true" />;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {notice && <Toast message={notice.text} tone={notice.tone} />}
 
-      <Panel title="API keys" subtitle="Website forms and Google Sheets use a key to send leads into Ogera CRM.">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input aria-label="Key label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60}
-            placeholder="Label, e.g. Website form" className={`${fieldInput} flex-1`} />
-          <button type="button" className={accentButton} disabled={busy || !label.trim()} onClick={() => void create()}>
-            Generate key
-          </button>
-        </div>
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <RecordPanel title="API keys">
+          <p className="mb-3 text-[13px] text-navy-500">Website forms and Google Sheets use a key to send leads into Ogera CRM.</p>
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+            <Input aria-label="Key label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} placeholder="Label, e.g. Website form" wrapperClassName="min-w-0 flex-1" />
+            <Button type="submit" variant="primary" disabled={busy || !label.trim()}>Generate key</Button>
+          </form>
 
-        {newKey && (
-          <div role="status" className="space-y-2 rounded-xl border border-warning-200 bg-warning-50 p-4">
-            <p className="text-sm font-semibold text-amber-900">Copy this key now — it will not be shown again.</p>
-            <code data-testid="new-api-key" className="block break-all rounded-lg bg-white px-3 py-2 text-xs text-navy-900">{newKey}</code>
-            <div className="flex gap-2">
-              <button type="button" className={secondaryButton} onClick={() => copy(newKey)}>Copy key</button>
-              <button type="button" className={secondaryButton} onClick={() => setNewKey(null)}>I&apos;ve saved it</button>
+          {newKey && (
+            <div role="status" className="mt-3 space-y-2 rounded-control border border-warning-200 bg-warning-50 p-4">
+              <p className="text-sm font-semibold text-navy-900">Copy this key now. It will not be shown again.</p>
+              <code data-testid="new-api-key" className="block break-all rounded-lg bg-white px-3 py-2 text-xs text-navy-900">{newKey}</code>
+              <div className="flex gap-2">
+                <Button size="sm" variant="primary" leadingIcon={copyIcon} onClick={() => copy(newKey)}>Copy key</Button>
+                <Button size="sm" onClick={() => setNewKey(null)}>I&apos;ve saved it</Button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {keys.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-500">No API keys yet.</p>
-        ) : (
-          <ul className="divide-y divide-navy-100 rounded-xl border border-navy-200">
-            {keys.map((k) => (
-              <li key={k.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-navy-900">{k.label}</p>
-                  <p className="text-xs text-navy-500">Created {new Date(k.created_at).toLocaleDateString("en-IN")}</p>
-                </div>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                  {k.is_active && k.can_reveal && (
-                    <button type="button" disabled={busy} onClick={() => void copyStoredKey(k.id)} className={secondaryButton}>
-                      Copy key
-                    </button>
-                  )}
-                  {k.is_active && !k.can_reveal && (
-                    <span className="text-xs text-navy-500">Created before copying was enabled — generate a new key to copy it.</span>
-                  )}
-                  {!k.is_active ? (
-                    <span className="rounded-full bg-navy-100 px-2.5 py-1 text-xs font-semibold text-navy-500">Revoked</span>
-                  ) : confirmId === k.id ? (
-                    <span className="flex items-center gap-2 text-xs">
-                      <span className="text-danger-700">Revoke this key?</span>
-                      <button type="button" disabled={busy} onClick={() => void revoke(k.id)} className={rowDangerButton}>Revoke</button>
-                      <button type="button" onClick={() => setConfirmId(null)} className={rowButton}>Cancel</button>
-                    </span>
+          {keys.length === 0 ? (
+            <p className="mt-4 text-center text-sm text-navy-500">No API keys yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-navy-100 border-t border-navy-100">
+              {keys.map((k) => (
+                <li key={k.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-navy-900">{k.label}</p>
+                    <p className="text-[13px] text-navy-500">
+                      Created {new Date(k.created_at).toLocaleDateString("en-IN")}
+                      {k.is_active && !k.can_reveal && ". Made before copying existed, so generate a new one to copy it."}
+                    </p>
+                  </div>
+                  {!k.is_active ? <StatusPill tone="neutral">Revoked</StatusPill> : confirmId === k.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] text-danger-700">Scripts using it will stop.</span>
+                      <Button size="sm" variant="danger" disabled={busy} onClick={() => void revoke(k.id)}>Revoke</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>Cancel</Button>
+                    </div>
                   ) : (
-                    <button type="button" onClick={() => setConfirmId(k.id)} className="text-xs font-semibold text-danger-600 hover:underline">Revoke</button>
+                    <div className="flex gap-2">
+                      {k.can_reveal && <Button size="sm" disabled={busy} leadingIcon={copyIcon} onClick={() => void copyStoredKey(k.id)}>Copy key</Button>}
+                      <Button size="sm" variant="ghost" onClick={() => setConfirmId(k.id)}>Revoke</Button>
+                    </div>
                   )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+                </li>
+              ))}
+            </ul>
+          )}
+        </RecordPanel>
 
-      <Panel title="Website form" subtitle={`Posts to /leads/inbound/website/${slug || "<tenant>"}`}>
-        {active.length === 0 && !newKey && <p className="text-xs text-warning-600">Generate a key first, then paste it where the snippet says YOUR_API_KEY.</p>}
-        <pre className="max-h-64 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-navy-200">{websiteSnippet(API_BASE_URL, slug, shownKey)}</pre>
-        <button type="button" className={secondaryButton} onClick={() => copy(websiteSnippet(API_BASE_URL, slug, shownKey))}>Copy snippet</button>
-      </Panel>
-
-      <Panel title="Google Sheet (Apps Script)" subtitle={`Posts to /leads/inbound/sheet/${slug || "<tenant>"} — for Meta Ads leads exported to a sheet`}>
-        <pre className="max-h-64 overflow-auto rounded-xl bg-navy-900 p-4 text-xs leading-relaxed text-navy-200">{appsScriptSnippet(API_BASE_URL, slug, shownKey)}</pre>
-        <button type="button" className={secondaryButton} onClick={() => copy(appsScriptSnippet(API_BASE_URL, slug, shownKey))}>Copy script</button>
-      </Panel>
+        <RecordPanel title="Connect a lead source">
+          <SegmentedControl label="Lead source" value={channel} onValueChange={(v) => v && setChannel(v)} options={[{ value: "website", label: "Website form" }, { value: "sheet", label: "Google Sheet" }]} />
+          <p className="my-3 break-all text-[13px] text-navy-500">
+            {website ? "Add this script to your enquiry form." : "For Meta Ads leads exported to a sheet. Paste this under Extensions, Apps Script."} It posts to /leads/inbound/{channel}/{slug || "<tenant>"}.
+          </p>
+          {active.length === 0 && !newKey && <p className="mb-2 text-[13px] text-warning-600">Generate a key first, then paste it where the code says YOUR_API_KEY.</p>}
+          <pre className="max-h-80 overflow-auto rounded-control bg-navy-900 p-4 text-xs leading-relaxed text-navy-200">{snippet}</pre>
+          <Button className="mt-3" leadingIcon={copyIcon} onClick={() => copy(snippet)}>{website ? "Copy snippet" : "Copy script"}</Button>
+        </RecordPanel>
+      </div>
     </div>
   );
 }

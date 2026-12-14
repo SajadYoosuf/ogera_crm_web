@@ -44,7 +44,7 @@ export default function EmployeeFormView({ id }: { id: number | null }) {
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
-      <BackLink href={back} label={id === null ? "Back to employees" : "Back to employee"} />
+      <BackLink sticky href={back} label={id === null ? "Back to employees" : "Back to employee"} />
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">{body}</main>
     </div>
   );
@@ -162,7 +162,7 @@ function Fields({ team, employee, back }: { team: ReturnType<typeof useTeam>; em
           </section>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-[88px]">
+        <aside className="space-y-4 lg:sticky lg:top-[140px]">
           <section aria-label="Preview" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg", RECORD_BAND)}>
             <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 size-64 rounded-full bg-brand-600/25 blur-3xl" />
             <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-brand-300 text-lg font-semibold text-navy-900">{initialsOf(values.name.trim() || "?")}</span>

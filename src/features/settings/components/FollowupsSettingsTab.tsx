@@ -18,11 +18,12 @@
  * until something changes. Status and activity type names save on their own, row by row.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { createEnum, listEnum, updateEnum, type EnumValue } from "@/lib/api/settings";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
-import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton, fieldInput, fieldLabel } from "@/components/settings/ui";
+import { Toast, errorText, fieldInput, fieldLabel } from "@/components/settings/ui";
+import { RecordPanel } from "@/components/ui/Record";
 import { COLOR_BADGE } from "@/features/leads/components/FollowupCard";
 import {
   STATUS_COLORS,
@@ -36,7 +37,7 @@ import {
 import { setFollowupSettingsCache } from "../hooks/useFollowupSettings";
 import { isLeadHead } from "@/lib/shared/roles";
 
-import { Select } from "@/components/ui";
+import { Button, ErrorState, Select, Skeleton, Switch } from "@/components/ui";
 type Notice = { text: string; tone: "ok" | "error" } | null;
 type Form = Omit<FollowupSettings, "updated_by" | "updated_at" | "stored">;
 
@@ -120,8 +121,8 @@ export default function FollowupsSettingsTab() {
     }
   }
 
-  if (loadError) return <ErrorBlock message={loadError} onRetry={() => void load()} />;
-  if (!form || !saved) return <Spinner />;
+  if (loadError) return <ErrorState description={loadError} onRetry={() => void load()} />;
+  if (!form || !saved) return <Skeleton className="h-96 w-full" />;
 
   const num = (key: keyof Form, min: number, max: number) => ({
     type: "number" as const,
@@ -136,15 +137,17 @@ export default function FollowupsSettingsTab() {
   });
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="space-y-4">
       {!saved.stored && (
         <p role="status" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-600">
           These are the built-in defaults. Saving needs the follow-up settings table, which your administrator sets up once.
         </p>
       )}
 
-      <Panel title="Times" subtitle="Used by the quick picks when scheduling or rescheduling a follow-up">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="min-w-0 space-y-4">
+      <Group title="Times" subtitle="Used by the quick picks when scheduling or rescheduling a follow-up">
+        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           {([
             ["default_due_time", "Default time", "When no time is chosen"],
             ["morning_time", "Morning", "Tomorrow morning, Next Monday"],
@@ -158,9 +161,9 @@ export default function FollowupsSettingsTab() {
             </label>
           ))}
         </div>
-      </Panel>
+      </Group>
 
-      <Panel title="Reminders" subtitle="In-app notifications to the person a follow-up is assigned to">
+      <Group title="Reminders" subtitle="In-app notifications to the person a follow-up is assigned to">
         <Toggle label="Send follow-up reminders" checked={form.reminders_enabled} onChange={(v) => set("reminders_enabled", v)} />
         <fieldset disabled={!form.reminders_enabled} className="space-y-4 disabled:opacity-60">
           <div role="radiogroup" aria-label="Reminder frequency" className="grid gap-2 sm:grid-cols-2">
@@ -209,9 +212,9 @@ export default function FollowupsSettingsTab() {
             )}
           </div>
         </fieldset>
-      </Panel>
+      </Group>
 
-      <Panel title="Retry and auto follow-up">
+      <Group title="Retry and auto follow-up">
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <span className={labelCls}>Retry after No answer / Not now (days)</span>
@@ -223,44 +226,47 @@ export default function FollowupsSettingsTab() {
             <input aria-label="Auto follow-up hours" {...num("auto_followup_hours", 1, 720)} />
           </label>
         </div>
-      </Panel>
+      </Group>
 
-      <Panel title="Staff permissions" subtitle="Admins and managers can always do both">
+      <Group title="Staff permissions" subtitle="Admins and managers can always do both">
         <div className="space-y-3">
           <Toggle label="Staff can reschedule their follow-ups" checked={form.allow_staff_reschedule} onChange={(v) => set("allow_staff_reschedule", v)} />
           <Toggle label="Staff can create follow-ups (for themselves)" checked={form.allow_staff_create_followup} onChange={(v) => set("allow_staff_create_followup", v)} />
         </div>
-      </Panel>
+      </Group>
 
+      </div>
+      <div className="min-w-0 space-y-4">
       <TaskStatusesPanel colors={form.status_colors} onColor={(status, color) => set("status_colors", { ...form.status_colors, [status]: color })} />
 
       <ActivityTypesPanel />
+      </div>
+      </div>
 
       {/* Sticky save bar */}
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-navy-200 bg-white/95 px-3 py-3 shadow-[0_-4px_16px_rgba(16,24,40,0.06)] backdrop-blur sm:px-4">
         {notice && <div className="w-full sm:mr-auto sm:w-auto"><Toast message={notice.text} tone={notice.tone} /></div>}
         {dirty && (
-          <button type="button" className={`${secondaryButton} flex-1 sm:flex-none`} disabled={busy} onClick={() => { setForm(toForm(saved)); setNotice(null); }}>
-            Discard
-          </button>
+          <Button variant="ghost" disabled={busy} onClick={() => { setForm(toForm(saved)); setNotice(null); }}>Discard</Button>
         )}
-        <button type="button" className={`${accentButton} flex-1 sm:flex-none`} disabled={!dirty || busy} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save changes"}
-        </button>
+        <Button variant="primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Button>
       </div>
     </div>
   );
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <Switch className="min-h-9 items-center" label={label} checked={checked} onCheckedChange={onChange} />;
+}
+
+function Group({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 sm:min-h-9">
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0 transition-colors after:absolute after:-inset-y-[10px] after:-inset-x-1 after:content-[''] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${checked ? "bg-brand-600" : "bg-navy-300"}`}>
-        <span aria-hidden="true" className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0"}`} />
-      </button>
-      <span className="text-sm text-navy-900">{label}</span>
-    </label>
+    <RecordPanel title={title}>
+      <div className="space-y-4">
+        {subtitle && <p className="-mt-2 text-[13px] text-navy-500">{subtitle}</p>}
+        {children}
+      </div>
+    </RecordPanel>
   );
 }
 
@@ -304,11 +310,9 @@ function RenameRow({ row, category, onSaved }: { row: EnumValue; category: "task
   return (
     <div className="flex flex-wrap items-center gap-2">
       <input aria-label={`Name for ${row.value}`} value={label} maxLength={100} onChange={(e) => setLabel(e.target.value)} className={`${field} h-9 flex-1 min-w-40`} />
-      <button type="button" className={`${secondaryButton} h-9`} disabled={!changed || busy} onClick={() => void save({ label: label.trim() })}>
-        {busy ? "Saving…" : "Rename"}
-      </button>
+      <Button disabled={!changed || busy} onClick={() => void save({ label: label.trim() })}>{busy ? "Saving…" : "Rename"}</Button>
       {category === "activity_type" && !row.locked && (
-        <button type="button" className={`${secondaryButton} h-9 text-danger-600`} disabled={busy} onClick={() => void save({ is_active: false })}>Hide</button>
+        <Button variant="ghost" disabled={busy} onClick={() => void save({ is_active: false })}>Hide</Button>
       )}
       {error && <p role="alert" className="w-full text-xs text-danger-600">{error}</p>}
     </div>
@@ -325,9 +329,9 @@ function TaskStatusesPanel({ colors, onColor }: { colors: Record<TaskStatusValue
   const { rows, error, reload } = useEnumRows("task_status");
   const canEdit = useCanEditOptions();
   return (
-    <Panel title="Task statuses" subtitle="Rename and recolour. The three statuses themselves are fixed.">
+    <Group title="Task statuses" subtitle="Rename and recolour. The three statuses themselves are fixed.">
       {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
-      {rows === null ? <Spinner /> : (
+      {rows === null ? <Skeleton className="h-32 w-full" /> : (
         <ul className="space-y-3">
           {STATUS_VALUES.map((status) => {
             const row = rows.find((r) => r.value === status);
@@ -357,7 +361,7 @@ function TaskStatusesPanel({ colors, onColor }: { colors: Record<TaskStatusValue
       <p className={hintCls}>
         {canEdit ? "Colour changes save with “Save changes” below; names save on their own." : "Colour changes save with “Save changes” below. Renaming needs permission to edit lead statuses."}
       </p>
-    </Panel>
+    </Group>
   );
 }
 
@@ -383,9 +387,9 @@ function ActivityTypesPanel() {
   }
 
   return (
-    <Panel title="Activity types" subtitle="Used for activities, follow-ups and “Done via”. Locked types can be renamed but not hidden.">
+    <Group title="Activity types" subtitle="Used for activities, follow-ups and “Done via”. Locked types can be renamed but not hidden.">
       {error && <p role="alert" className="text-sm text-danger-600">{error}</p>}
-      {rows === null ? <Spinner /> : (
+      {rows === null ? <Skeleton className="h-32 w-full" /> : (
         <ul className="space-y-2">
           {rows.map((row) => (
             <li key={row.id}>
@@ -396,9 +400,9 @@ function ActivityTypesPanel() {
       )}
       {canEdit && <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input aria-label="New activity type" placeholder="New activity type" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} className={`${field} h-9 flex-1 min-w-40`} />
-        <button type="submit" className={`${accentButton} h-9`} disabled={busy || !name.trim()}>{busy ? "Adding…" : "Add"}</button>
+        <Button type="submit" variant="primary" disabled={busy || !name.trim()}>{busy ? "Adding…" : "Add"}</Button>
         {addError && <p role="alert" className="w-full text-xs text-danger-600">{addError}</p>}
       </form>}
-    </Panel>
+    </Group>
   );
 }

@@ -22,16 +22,18 @@ import {
   updateLeadStatus,
   type LeadStatusRow,
 } from "@/features/leads/api/leadSettings";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, iconButton, icons, fieldInput, rowButton, rowDangerButton, rowPrimaryButton, reorderGroup, reorderButton } from "./ui";
+import { Plus } from "lucide-react";
+import { Button, ErrorState, Input, Skeleton, toast } from "@/components/ui";
+import { RecordPanel } from "@/components/ui/Record";
+import SettingsColumns from "./SettingsColumns";
+import StageList from "./StageList";
+import { Toast, errorText } from "./ui";
 
 export default function LeadStatusesTab() {
   const { token } = useAuth();
   const [rows, setRows] = useState<LeadStatusRow[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editName, setEditName] = useState("");
-  const [confirmId, setConfirmId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
@@ -52,7 +54,7 @@ export default function LeadStatusesTab() {
     setBusy(true); setNotice(null);
     try {
       await action(token);
-      setNotice({ text: done, tone: "ok" });
+      toast.success(done);
       await load();
       return true;
     } catch (caught) {
@@ -61,8 +63,8 @@ export default function LeadStatusesTab() {
     } finally { setBusy(false); }
   }
 
-  if (loadError) return <ErrorBlock message={loadError} onRetry={() => void load()} />;
-  if (!rows) return <Spinner />;
+  if (loadError) return <ErrorState description={loadError} onRetry={() => void load()} />;
+  if (!rows) return <Skeleton className="h-96 w-full" />;
 
   const activeCount = rows.filter((r) => r.is_active).length;
   const atLimit = activeCount >= MAX_ACTIVE_STATUSES;
@@ -77,106 +79,61 @@ export default function LeadStatusesTab() {
     if (ok) setName("");
   }
 
-  async function move(row: LeadStatusRow, direction: -1 | 1) {
-    const index = rows!.findIndex((r) => r.id === row.id);
-    const other = rows![index + direction];
-    if (!other) return;
-    // Swap sort_order; when equal, nudge so the order actually changes.
-    const a = other.sort_order === row.sort_order ? row.sort_order + direction : other.sort_order;
-    await run(async (t) => {
-      await updateLeadStatus(t, row.id, { sort_order: a });
-      await updateLeadStatus(t, other.id, { sort_order: row.sort_order });
-    }, "Order saved.");
+  /** Saves the new order by renumbering the statuses that changed place. */
+  async function reorder(ids: number[]) {
+    const byId = new Map(rows!.map((r) => [r.id, r]));
+    const next = [...ids, ...rows!.filter((r) => !r.is_active).map((r) => r.id)].map((id, i) => ({ ...byId.get(id)!, sort_order: i + 1 }));
+    const changed = next.filter((r) => r.sort_order !== byId.get(r.id)!.sort_order);
+    setRows(next);
+    await run(async (t) => { for (const r of changed) await updateLeadStatus(t, r.id, { sort_order: r.sort_order }); }, "Order saved.");
   }
 
+  /** Returns why the server refused, so the dialog can say so. */
+  async function remove(id: number) {
+    if (!token) return "Sign in again before deleting.";
+    setBusy(true);
+    try {
+      await deleteLeadStatus(token, id);
+      toast.success("Status deleted.");
+      await load();
+      return null;
+    } catch (caught) {
+      return errorText(caught, "Could not delete. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  const error = tooLong
+    ? `Status name must be ${LEAD_STATUS_NAME_MAX} characters or fewer. This one is ${trimmed.length}.`
+    : duplicate && trimmed ? "A status with this name already exists." : undefined;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {notice && <Toast message={notice.text} tone={notice.tone} />}
-      <Panel
-        title="Lead statuses"
-        subtitle="The stages a lead moves through. New and Converted are built in."
-        status={<span className="text-xs font-semibold text-navy-500">{activeCount} / {MAX_ACTIVE_STATUSES} active</span>}
-      >
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input aria-label="New status name" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEAD_STATUS_NAME_MAX}
-            onKeyDown={(e) => { if (e.key === "Enter") void add(); }}
-            placeholder="e.g. Site visit done" className={`${fieldInput} flex-1`} />
-          <button type="button" className={accentButton} disabled={busy || !trimmed || duplicate || atLimit || tooLong} onClick={() => void add()}>
-            <Icon>{icons.plus}</Icon> Add status
-          </button>
-        </div>
-        <p className={`text-xs ${tooLong ? "text-danger-600" : "text-navy-500"}`}>
-          {tooLong
-            ? `Status name must be ${LEAD_STATUS_NAME_MAX} characters or fewer. This one is ${trimmed.length}.`
-            : `Up to ${LEAD_STATUS_NAME_MAX} characters (${trimmed.length}/${LEAD_STATUS_NAME_MAX}). Use a short label, e.g. “Site visit done”.`}
-        </p>
-        {duplicate && trimmed && <p className="text-xs text-danger-600">A status with this name already exists.</p>}
-        {atLimit && <p className="text-xs text-warning-600">You have {MAX_ACTIVE_STATUSES} active statuses — hide or delete one to add another.</p>}
-
-        <ul className="divide-y divide-navy-100 rounded-xl border border-navy-200">
-          {rows.map((r, i) => (
-            <li key={r.id} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${r.is_active ? "" : "bg-navy-50"}`}>
-              <div className={reorderGroup}>
-                <button type="button" aria-label={`Move ${r.name} up`} className={reorderButton} disabled={busy || i === 0} onClick={() => void move(r, -1)}>
-                  <Icon className="h-4 w-4">{icons.up}</Icon>
-                </button>
-                <button type="button" aria-label={`Move ${r.name} down`} className={reorderButton} disabled={busy || i === rows.length - 1} onClick={() => void move(r, 1)}>
-                  <Icon className="h-4 w-4">{icons.down}</Icon>
-                </button>
-              </div>
-
-              <div className="min-w-0 flex-1">
-                {editingId === r.id ? (
-                  <div className="flex gap-2">
-                    <input aria-label={`Rename ${r.name}`} value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={LEAD_STATUS_NAME_MAX}
-                      className={`${fieldInput} flex-1`} />
-                    <button type="button" className={rowPrimaryButton}
-                      disabled={busy || !editName.trim() || editName.trim().length > LEAD_STATUS_NAME_MAX}
-                      onClick={() => void run((t) => updateLeadStatus(t, r.id, { name: editName.trim() }), "Status renamed.").then((ok) => { if (ok) setEditingId(null); })}>
-                      Save
-                    </button>
-                    <button type="button" className={rowButton} onClick={() => setEditingId(null)}>Cancel</button>
-                  </div>
-                ) : (
-                  <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-                    {r.name}
-                    {r.locked && <span title="Built in" className="text-navy-400"><Icon className="h-3.5 w-3.5">{icons.lock}</Icon></span>}
-                    {!r.is_active && <span className="rounded-full bg-navy-200 px-2 py-0.5 text-[11px] font-semibold text-navy-600">Hidden</span>}
-                  </p>
-                )}
-              </div>
-
-              {editingId !== r.id && (
-                <div className="flex items-center gap-1">
-                  <button type="button" className={iconButton} aria-label={`Rename ${r.name}`} onClick={() => { setEditingId(r.id); setEditName(r.name); }}>
-                    <Icon>{icons.pencil}</Icon>
-                  </button>
-                  {!r.locked && (
-                    <button type="button" className={rowButton}
-                      disabled={busy || (!r.is_active && atLimit)}
-                      onClick={() => void run((t) => updateLeadStatus(t, r.id, { is_active: !r.is_active }), r.is_active ? "Status hidden." : "Status shown.")}>
-                      {r.is_active ? "Hide" : "Show"}
-                    </button>
-                  )}
-                  {!r.locked && (confirmId === r.id ? (
-                    <span className="flex items-center gap-1.5 text-xs">
-                      <button type="button" disabled={busy} className={rowDangerButton}
-                        onClick={() => void run((t) => deleteLeadStatus(t, r.id), "Status deleted.").then(() => setConfirmId(null))}>
-                        Delete
-                      </button>
-                      <button type="button" className={rowButton} onClick={() => setConfirmId(null)}>Cancel</button>
-                    </span>
-                  ) : (
-                    <button type="button" className={iconButton} aria-label={`Delete ${r.name}`} onClick={() => setConfirmId(r.id)}>
-                      <Icon>{icons.trash}</Icon>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <SettingsColumns side={
+        <>
+          <RecordPanel title="Add a status">
+            <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void add(); }}>
+              <Input label="New status name" value={name} onChange={(e) => setName(e.target.value)} maxLength={LEAD_STATUS_NAME_MAX}
+                placeholder="e.g. Site visit done" hint={`Up to ${LEAD_STATUS_NAME_MAX} characters`} error={error} />
+              <Button type="submit" variant="primary" className="w-full" disabled={busy || !trimmed || duplicate || atLimit || tooLong} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Add status</Button>
+              {atLimit && <p className="text-[13px] text-warning-600">You have {MAX_ACTIVE_STATUSES} active statuses. Hide or delete one to add another.</p>}
+            </form>
+          </RecordPanel>
+        </>
+      }>
+        <section aria-label="Lead statuses" className="overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card">
+          <p className="border-b border-navy-100 px-4 py-3 text-[13px] text-navy-500">{activeCount} of {MAX_ACTIVE_STATUSES} in use. Drag to change the order. New and Converted are built in.</p>
+          <StageList
+            stages={rows.map((r) => ({ id: r.id, name: r.name, locked: r.locked, active: r.is_active }))}
+            busy={busy} maxLength={LEAD_STATUS_NAME_MAX} canShow={!atLimit}
+            onReorder={(ids) => void reorder(ids)}
+            onRename={async (id, next) => Boolean(await run((t) => updateLeadStatus(t, id, { name: next }), "Status renamed."))}
+            onToggle={(id, on) => void run((t) => updateLeadStatus(t, id, { is_active: on }), on ? "Status shown." : "Status hidden.")}
+            onDelete={remove}
+            empty="No statuses yet."
+          />
+        </section>
+      </SettingsColumns>
     </div>
   );
 }

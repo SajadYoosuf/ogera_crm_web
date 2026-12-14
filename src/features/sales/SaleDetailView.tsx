@@ -97,7 +97,7 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <BackLink href="/dashboard/sales" label="Back to sales" />
+      <BackLink sticky href="/dashboard/sales" label="Back to sales" />
 
       <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-5">
         {!idIsValid && <ErrorPanel title="Sale not found" message="This sale does not exist, or you do not have access to it." />}

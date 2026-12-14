@@ -21,7 +21,7 @@ export default function ContactQuotationsPage({ params }: { params: Promise<{ id
         </div>
       </header>
 
-      <BackLink href="/dashboard/contacts" label="Back to contacts" />
+      <BackLink sticky href="/dashboard/contacts" label="Back to contacts" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         <QuotationList

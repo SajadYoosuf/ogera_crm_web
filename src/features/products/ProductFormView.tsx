@@ -63,7 +63,7 @@ function Shell({ title, back, children }: { title: string; back: string; childre
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
-      <BackLink href={back} label={back === "/dashboard/products" ? "Back to products" : "Back to product"} />
+      <BackLink sticky href={back} label={back === "/dashboard/products" ? "Back to products" : "Back to product"} />
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">{children}</main>
     </div>
   );
@@ -181,7 +181,7 @@ function Fields({ token, product, fields, back }: { token: string; product: Prod
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-[88px]">
+        <aside className="space-y-4 lg:sticky lg:top-[140px]">
           <section aria-label="Price preview" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg", RECORD_BAND)}>
             <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 size-64 rounded-full bg-brand-600/25 blur-3xl" />
             <p className="break-words text-base font-semibold">{name.trim() || "Product name"}</p>

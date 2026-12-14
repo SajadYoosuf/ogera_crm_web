@@ -47,10 +47,9 @@ function page(items: LeadTask[], summary = { today: 1, overdue: 3, upcoming: 2, 
   return { items, total: items.length, skip: 0, limit: 30, bucket: "today", summary };
 }
 
-async function openRowMenu() {
-  // Radix opens its menu on keyboard or pointer-down, not on click.
-  fireEvent.keyDown(screen.getAllByRole("button", { name: "Task actions" })[0], { key: "Enter" });
-  return await screen.findByRole("menu");
+// Each row's actions are buttons in the row itself.
+async function rowActions() {
+  return (await screen.findAllByRole("group", { name: "Task actions" }))[0];
 }
 
 beforeEach(() => {
@@ -137,10 +136,10 @@ describe("TasksView", () => {
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
     await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Anu"));
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Reassign" }));
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "Reassign" }));
     await pickOption("New assignee", "Raj");
-    fireEvent.click(screen.getByRole("button", { name: "Reassign" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reassign" }));
     await waitFor(() => expect(reassignLeadTask).toHaveBeenCalledWith("tok", 5, 11, 4));
     await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Raj"));
   });
@@ -169,49 +168,49 @@ describe("TasksView", () => {
     expect((screen.getAllByRole("combobox", { name: "Task status" })[0] as HTMLSelectElement).disabled).toBe(true);
   });
 
-  it("assigned staff menu has View Lead and Reschedule, but no Reassign or Delete", async () => {
+  it("assigned staff row has View Lead and Reschedule, but no Reassign or Delete", async () => {
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    expect(within(menu).getByRole("menuitem", { name: "View Lead" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Reschedule" })).toBeTruthy();
-    expect(within(menu).queryByRole("menuitem", { name: "Reassign" })).toBeNull();
-    expect(within(menu).queryByRole("menuitem", { name: "Delete" })).toBeNull();
+    const menu = await rowActions();
+    expect(within(menu).getByRole("button", { name: "View Lead" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Reschedule" })).toBeTruthy();
+    expect(within(menu).queryByRole("button", { name: "Reassign" })).toBeNull();
+    expect(within(menu).queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
-  it("heads get Reschedule, Reassign and Delete in the menu", async () => {
+  it("heads get Reschedule, Reassign and Delete in the row", async () => {
     auth.user = { id: 1, name: "Ada", role: "manager" };
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    await waitFor(() => expect(within(menu).getByRole("menuitem", { name: "Reassign" })).toBeTruthy());
-    expect(within(menu).getByRole("menuitem", { name: "Reschedule" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Delete" })).toBeTruthy();
+    const menu = await rowActions();
+    await waitFor(() => expect(within(menu).getByRole("button", { name: "Reassign" })).toBeTruthy());
+    expect(within(menu).getByRole("button", { name: "Reschedule" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 
-  it("other staff see only View Lead in the menu and no status control", async () => {
+  it("other staff see only View Lead in the row and no status control", async () => {
     auth.user = { id: 9, name: "Other", role: "sales_executive" };
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
     expect((screen.getAllByRole("combobox", { name: "Task status" })[0] as HTMLSelectElement).disabled).toBe(true);
-    const menu = await openRowMenu();
-    expect(within(menu).getByRole("menuitem", { name: "View Lead" })).toBeTruthy();
-    expect(within(menu).queryByRole("menuitem", { name: "Reschedule" })).toBeNull();
+    const menu = await rowActions();
+    expect(within(menu).getByRole("button", { name: "View Lead" })).toBeTruthy();
+    expect(within(menu).queryByRole("button", { name: "Reschedule" })).toBeNull();
   });
 
   it("menu Reschedule opens the reschedule form", async () => {
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Reschedule" }));
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "Reschedule" }));
     expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
   });
 
   it("menu View Lead navigates to the lead", async () => {
     render(<TasksView />);
     await screen.findAllByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "View Lead" }));
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "View Lead" }));
     expect(nav.push).toHaveBeenCalledWith("/dashboard/leads/5?tab=followups");
   });
 

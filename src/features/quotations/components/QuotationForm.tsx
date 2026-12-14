@@ -157,7 +157,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
           </section>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-[88px]">
+        <aside className="space-y-4 lg:sticky lg:top-[140px]">
           <section aria-label="Quote total" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg", RECORD_BAND)}>
             <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 -z-10 size-64 rounded-full bg-brand-600/25 blur-3xl" />
             <p className="text-sm text-white/65">Total</p>

@@ -13,11 +13,11 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlarmClock, CalendarClock, CalendarDays, CheckCheck } from "lucide-react";
+import { AlarmClock, CalendarClock, CalendarDays, CheckCheck, Eye, Trash2, UserRoundPlus, type LucideIcon } from "lucide-react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { FilterGroup } from "@/components/FilterPanel";
-import { Button, Card, DateField, DropdownMenu, EmptyState, ErrorState, Input, Modal, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone, Select } from "@/components/ui";
+import { Button, Card, DateField, EmptyState, ErrorState, Input, Modal, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone, Select } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listAllEmployees } from "@/lib/api/employees";
@@ -291,16 +291,21 @@ function TasksPage() {
     return items;
   }
 
+  // There are at most four, so each is its own button: one click, no menu to open first.
+  const ACTION_ICONS: Record<string, LucideIcon> = { view: Eye, reschedule: CalendarClock, reassign: UserRoundPlus, delete: Trash2 };
   const actionMenu = (task: LeadTask) => (
-    <DropdownMenu
-      label="Task actions"
-      items={menuItems(task)}
-      trigger={
-        <button type="button" aria-label="Task actions" className="inline-flex size-11 items-center justify-center rounded-control border border-navy-200 bg-white text-navy-600 shadow-card transition-colors hover:border-navy-300 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
-          <UiIcon name="dots" className="size-4" />
-        </button>
-      }
-    />
+    <div role="group" aria-label="Task actions" className="flex items-center justify-end gap-1">
+      {menuItems(task).map((item) => {
+        if ("separator" in item) return null;
+        const Icon = ACTION_ICONS[item.key];
+        return (
+          <button key={item.key} type="button" aria-label={String(item.label)} title={String(item.label)} onClick={item.onSelect}
+            className={`inline-flex size-11 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
+            <Icon className="size-4" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
   );
 
   const dueLabel = (task: LeadTask) => {

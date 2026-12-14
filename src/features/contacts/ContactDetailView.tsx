@@ -104,7 +104,7 @@ export default function ContactDetailView({ contactIdParam }: { contactIdParam: 
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <BackLink href={back.href} label={back.label} />
+      <BackLink sticky href={back.href} label={back.label} />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {(!idIsValid || loadError) && !contact && (
