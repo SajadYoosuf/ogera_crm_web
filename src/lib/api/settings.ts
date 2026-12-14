@@ -9,6 +9,7 @@ export const ENUM_CATEGORIES = [
   { key: "district", label: "Districts", noun: "district" },
   { key: "task_status", label: "Task statuses", noun: "task status" },
   { key: "task_priority", label: "Task priorities", noun: "task priority" },
+  { key: "whatsapp_language", label: "WhatsApp template languages", noun: "language" },
 ] as const;
 export type EnumCategory = (typeof ENUM_CATEGORIES)[number]["key"];
 
@@ -58,6 +59,9 @@ export const listAllEnums = (token: string) => apiCall<Record<EnumCategory, Enum
 /** Lead stages also take `group`: the pipeline (consumer, partner or dealer) the stage joins. */
 export const createEnum = (token: string, category: EnumCategory, label: string, group?: string) =>
   apiCall<EnumValue>(token, "POST", `/settings/enums/${category}`, group ? { label, group } : { label });
+/** Adds a WhatsApp template language. `code` is the Meta code (e.g. en_US, ml), sent exactly as written. */
+export const createLanguage = (token: string, code: string, label: string) =>
+  apiCall<EnumValue>(token, "POST", "/settings/enums/whatsapp_language", { label, value: code });
 export const updateEnum = (token: string, category: EnumCategory, id: number, patch: { label?: string; is_active?: boolean }) =>
   apiCall<EnumValue>(token, "PATCH", `/settings/enums/${category}/${id}`, patch);
 export const deleteEnum = (token: string, category: EnumCategory, id: number) => apiCall<EnumValue>(token, "DELETE", `/settings/enums/${category}/${id}`);

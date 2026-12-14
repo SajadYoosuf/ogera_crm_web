@@ -15,6 +15,10 @@ export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 // production backend to read VPS files while the API points at localhost.
 export const MEDIA_ORIGIN = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "");
 
+// Where template media files are uploaded. Set NEXT_PUBLIC_UPLOAD_BASE_URL to the production
+// backend so the file lands on the VPS (Meta fetches it from there). Falls back to API_BASE_URL.
+export const UPLOAD_API_BASE_URL = `${(process.env.NEXT_PUBLIC_UPLOAD_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "")}/api/v1`;
+
 // Shown once in the browser console (development only) so you can see which backend this build is calling.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
   console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${CONFIGURED_ORIGIN ? "" : " (NEXT_PUBLIC_API_BASE_URL not set, using local backend)"}`);

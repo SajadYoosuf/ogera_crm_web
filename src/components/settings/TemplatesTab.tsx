@@ -16,6 +16,7 @@ import {
   createTemplate,
   deleteTemplate,
   listTemplates,
+  setWelcomeTemplate,
   submitTemplate,
   syncTemplates,
   updateTemplate,
@@ -86,7 +87,10 @@ export default function TemplatesTab() {
       const saved = editing === "new" ? await createTemplate(token, input) : await updateTemplate(token, editing.id, input);
       if (thenSubmit) await submitTemplate(token, saved.id);
       setEditing(null);
-      setNotice({ text: thenSubmit ? "Sent to Meta for review." : editing !== "new" && !editing.can_submit ? "Saved and sent to Meta for a new review." : "Draft saved.", tone: "ok" });
+      // A template already at Meta is re-reviewed by the backend on every save.
+      const atMeta = editing !== "new" && !editing.can_submit;
+      const text = thenSubmit ? "Sent to Meta for review." : atMeta ? "Saved and sent to Meta for a new review." : "Draft saved.";
+      setNotice({ text, tone: "ok" });
       await load();
     } catch (caught) {
       setFormError(errorText(caught, "The template could not be saved."));
@@ -191,6 +195,7 @@ export default function TemplatesTab() {
                     <p className="text-xs text-navy-500">{t.language} · {t.category.charAt(0) + t.category.slice(1).toLowerCase()}{t.body_variable_count > 0 ? ` · ${t.body_variable_count} variable${t.body_variable_count === 1 ? "" : "s"}` : ""}</p>
                   </div>
                   <span data-testid={`tpl-status-${t.id}`} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${style.className}`}>{style.label}</span>
+                  {t.is_welcome && <span className="rounded-full border border-success-600/20 bg-success-50 px-2.5 py-1 text-xs font-semibold text-success-600">Welcome ✓</span>}
                   {canEdit && (
                     confirmId === t.id ? (
                       <span className="flex items-center gap-2 text-xs">
@@ -201,6 +206,11 @@ export default function TemplatesTab() {
                     ) : (
                       <span className="flex items-center gap-3 text-xs font-semibold">
                         {t.can_submit && <button type="button" disabled={busy} className={`${waAccent} text-xs`} onClick={() => void act(t.id, (tk) => submitTemplate(tk, t.id), "Sent to Meta for review.", "The template could not be sent to Meta.")}>Send to Meta</button>}
+                        {t.status === "APPROVED" && (
+                          t.is_welcome
+                            ? <button type="button" disabled={busy} className="inline-flex min-h-11 items-center text-success-600 hover:underline md:min-h-8" onClick={() => void act(t.id, (tk) => setWelcomeTemplate(tk, t.id, false), "Welcome template cleared.", "Could not update welcome template.")}>Remove welcome</button>
+                            : <button type="button" disabled={busy} className="inline-flex min-h-11 items-center text-brand-700 hover:underline md:min-h-8" onClick={() => void act(t.id, (tk) => setWelcomeTemplate(tk, t.id, true), "Welcome template set.", "Could not set welcome template.")}>Set as welcome</button>
+                        )}
                         {t.can_edit && <button type="button" className="inline-flex min-h-11 items-center text-brand-700 hover:underline md:min-h-8" aria-label={`Edit ${t.name}`} onClick={() => { setFormError(""); setEditing(t); }}>Edit</button>}
                         <button type="button" className="inline-flex min-h-11 items-center text-danger-700 hover:underline md:min-h-8" aria-label={`Delete ${t.name}`} onClick={() => setConfirmId(t.id)}>Delete</button>
                       </span>
@@ -208,6 +218,7 @@ export default function TemplatesTab() {
                   )}
                 </div>
                 {t.rejection_reason && t.status === "REJECTED" && <p className="text-xs text-danger-700">Meta&apos;s reason: {t.rejection_reason}</p>}
+                {t.status === "REJECTED" && t.can_edit && !t.can_submit && canEdit && <p className="text-xs text-navy-500">Edit the template to address the issue, then submit it again for review.</p>}
                 {t.submission_error && <p className="text-xs text-danger-700">Last error from Meta: {t.submission_error}</p>}
               </li>
             );

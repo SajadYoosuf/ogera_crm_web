@@ -22,7 +22,7 @@ import {
   type WhatsAppTemplate,
   type WhatsAppTemplateInput,
 } from "@/features/whatsapp/api/templates";
-import { API_BASE_URL, MEDIA_ORIGIN } from "@/lib/api/auth";
+import { API_BASE_URL, MEDIA_ORIGIN, UPLOAD_API_BASE_URL } from "@/lib/api/auth";
 import { Panel } from "./ui";
 import { waAccent, waInput, waSecondary, waTextarea } from "./waControls";
 
@@ -50,13 +50,17 @@ type Form = {
 };
 
 function formFrom(t: WhatsAppTemplate | null): Form {
+  // header_media_url holds our local /uploads/... path. After a sync Meta may only return
+  // a handle (or a CDN URL that parse_meta_components now routes to header_media_url).
+  // Fall back to header_handle so the editor always shows something in the URL field.
+  const mediaUrl = t?.header_media_url || t?.header_handle || "";
   return {
     name: t?.name ?? "",
     language: t?.language ?? "en_US",
     category: t?.category ?? "MARKETING",
     headerType: t?.header_type ?? "",
     headerContent: t?.header_content ?? "",
-    headerMediaUrl: t?.header_media_url ?? "",
+    headerMediaUrl: mediaUrl,
     body: t?.body_text ?? "",
     footer: t?.footer_text ?? "",
     buttons: t?.buttons ?? [],
@@ -109,15 +113,17 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
   const ACCEPT: Record<string, string> = {
     image: "image/jpeg,image/png",
     video: "video/mp4,video/3gpp",
-    document: "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain",
+    document: "application/pdf",
   };
 
   async function handleMediaFile(file: File) {
     setUploadError("");
     setUploading(true);
     try {
-      const { url } = await uploadTemplateMedia(token, file, API_BASE_URL);
-      set("headerMediaUrl", url);
+      const { url } = await uploadTemplateMedia(token, file, UPLOAD_API_BASE_URL);
+      // Upload goes to the backend in API_BASE_URL (local for testing), but the stored link
+      // uses MEDIA_ORIGIN (NEXT_PUBLIC_MEDIA_BASE_URL, production) so Meta and the preview can fetch it.
+      set("headerMediaUrl", url.startsWith("/") ? `${MEDIA_ORIGIN}${url}` : url);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -171,18 +177,12 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
               </div>
               <div>
                 <label htmlFor="tpl-language" className={labelClass}>Language</label>
-                {isEdit ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-navy-200 bg-navy-50 px-3 py-2 text-sm text-navy-900">
-                    <svg className="size-3.5 shrink-0 text-navy-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <span>{LANGUAGES.find((l) => l.code === f.language)?.label ?? f.language}</span>
-                    <span className="ml-auto text-xs text-navy-500">{f.language}</span>
-                  </div>
-                ) : (
-                  <select id="tpl-language" className={inputClass} value={f.language} onChange={(e) => set("language", e.target.value)}>
-                    {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-                    {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
-                  </select>
-                )}
+                {/* Locked once the template is at Meta, but still a real labelled control. */}
+                <select id="tpl-language" className={inputClass} value={f.language} disabled={isEdit}
+                  onChange={(e) => set("language", e.target.value)}>
+                  {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                  {!LANGUAGES.some((l) => l.code === f.language) && <option value={f.language}>{f.language}</option>}
+                </select>
                 {isEdit && <p className={hintClass}>Language cannot be changed after a template is created.</p>}
               </div>
               <div className="sm:col-span-2">
@@ -281,7 +281,7 @@ export default function TemplateEditor({ template, token, busy, error, onSave, o
                   <p className={hintClass}>
                     {f.headerType === "image" && "JPEG or PNG, up to 5 MB."}
                     {f.headerType === "video" && "MP4 or 3GPP, up to 16 MB."}
-                    {f.headerType === "document" && "PDF, Word, PowerPoint, Excel or plain text, up to 16 MB."}
+                    {f.headerType === "document" && "PDF only, up to 16 MB. (Meta does not accept other document formats for template headers.)"}
                     {" "}The file is stored on your server per tenant and Meta fetches it on approval.
                   </p>
                 </div>

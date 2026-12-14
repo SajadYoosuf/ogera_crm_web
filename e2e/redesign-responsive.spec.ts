@@ -210,7 +210,7 @@ for (const size of [
       await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
       await expectFits(page, "main", size.touch);
       await shot(page, "settings");
-      const labels = ["General", "Integrations", "WhatsApp", "WhatsApp Templates", "Lead Statuses", "Lead Sources", "Products & Fields", "Deal Stages", "Follow-ups", "Branches", "Districts", "Roles & Access"];
+      const labels = ["General", "Integrations", "WhatsApp languages", "WhatsApp Templates", "Lead Statuses", "Lead Sources", "Products & Fields", "Deal Stages", "Follow-ups", "Branches", "Districts", "Roles & Access"];
       const open = async (name: RegExp, label: string) => {
         await page.getByRole("link", { name }).first().click();
         await expect(page.getByRole("heading", { name: label, level: 1 })).toBeVisible();

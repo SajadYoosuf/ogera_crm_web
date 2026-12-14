@@ -40,7 +40,7 @@ function ImageRow({ label, hint, currentUrl, onUpload, onRemove, busy }: {
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files?.[0]; if (file && !busy) void onUpload(file); }}
       >
-        {url ? <Image src={url} alt={label} fill className="object-contain p-1.5" unoptimized /> : <span className="text-xs text-navy-500">None yet</span>}
+        {url ? <Image src={url} alt={label} fill className="object-contain p-1.5" unoptimized loading="eager" /> : <span className="text-xs text-navy-500">None yet</span>}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-navy-900">{label}</p>

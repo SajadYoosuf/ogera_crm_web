@@ -169,9 +169,9 @@ export default function ContactRecord({ contact, initialTab, onEdit, onDelete }:
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {telHref && <a href={telHref} className={buttonClass("primary", "md")}><Phone className="size-4" aria-hidden="true" />Call</a>}
-            {contact.leadId
-              ? <WhatsAppButton leadId={contact.leadId} alreadySent={false} onDark />
-              : <Tooltip label="Only contacts that came from a lead can get the WhatsApp welcome message"><span tabIndex={0} className="inline-flex min-h-11 cursor-not-allowed items-center rounded-control border border-white/10 px-4 text-sm font-medium text-white/45 sm:min-h-9">Send WhatsApp</span></Tooltip>}
+            {contact.phone
+              ? <WhatsAppButton leadId={contact.leadId ?? undefined} contactId={contact.leadId ? undefined : contact.id} alreadySent={false} onDark />
+              : <Tooltip label="Add a phone number to message this contact"><span tabIndex={0} className="inline-flex min-h-11 cursor-not-allowed items-center rounded-control border border-white/10 px-4 text-sm font-medium text-white/45 sm:min-h-9">Send WhatsApp</span></Tooltip>}
             {canEdit && <Button className={ON_DARK_BUTTON} onClick={() => onEdit(contact)} leadingIcon={<Pencil className="size-4" aria-hidden="true" />}>Edit</Button>}
             {canDelete && (
               <Tooltip label="Delete contact">

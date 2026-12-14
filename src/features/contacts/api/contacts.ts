@@ -453,3 +453,10 @@ export type ContactSummary = {
 export function getContactSummary(accessToken: string): Promise<ContactSummary> {
   return request<ContactSummary>("/contacts/summary", { headers: { Authorization: `Bearer ${accessToken}` } });
 }
+
+/** POST /contacts/{id}/whatsapp-reply — send an approved template to start a conversation. */
+export const sendContactWhatsAppReply = (
+  accessToken: string,
+  contactId: number,
+  body: { template_name: string; template_params?: string[] },
+) => authed<{ sent: boolean }>("POST", `/contacts/${contactId}/whatsapp-reply`, accessToken, body);

@@ -17,6 +17,7 @@ import LeadStatusesTab from "./LeadStatusesTab";
 import PipelineStagesTab from "./PipelineStagesTab";
 import RolesTab from "./RolesTab";
 import TemplatesTab from "./TemplatesTab";
+import WhatsAppLanguagesTab from "./WhatsAppLanguagesTab";
 import WhatsAppTab from "./WhatsAppTab";
 import { sectionKey, visibleSettingsTabs } from "./sections";
 
@@ -33,6 +34,7 @@ export default function SettingsSectionView({ slug }: { slug: string }) {
       case "integrations": return <IntegrationsTab />;
       case "whatsapp": return <WhatsAppTab />;
       case "templates": return <TemplatesTab />;
+      case "whatsapp_languages": return <WhatsAppLanguagesTab />;
       case "lead_statuses": return <LeadStatusesTab />;
       case "lead_sources": return <LeadSourcesTab />;
       case "branches": return <BranchesTab />;
