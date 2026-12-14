@@ -2,68 +2,98 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Footprints, MapPin, Phone, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { DateField, StatusPill, type StatusTone } from "@/components/ui";
-import type { DayTimeline, LiveStaff } from "@/lib/api/staff-locations";
+import type { DayTimeline } from "@/lib/api/staff-locations";
 import { addressLabel, type Address } from "./geocode";
 import {
-  EVENT_STYLE, STATUS, STATUS_ORDER, durationOf, entityHref, formatDistance, formatDuration, initials,
-  shiftDay, statusLine, statusOf, todayIst, type DayEntry, type DaySummary, type StatusKey,
+  EVENT_STYLE, STATUS, TEAM_ORDER, TEAM_STATUS, durationOf, endOfEntry, entityHref, formatDistance, formatDuration,
+  initials, shiftDay, startOfEntry, statusLine, stopNumbers, todayIst,
+  type DayEntry, type DaySummary, type TeamKey, type TeamRow,
 } from "./fieldMapModel";
 import { formatTime, MissingLocationAlert } from "./MissingLocationAlert";
 import type { LatLng } from "./MapCanvas";
 
-export const STATUS_TONE: Record<StatusKey, StatusTone> = { moving: "success", idle: "warning", connection_lost: "neutral", missing: "danger" };
+export const STATUS_TONE: Record<TeamKey, StatusTone> = {
+  moving: "success", idle: "warning", connection_lost: "neutral", missing: "danger", in: "success", done: "neutral", absent: "neutral",
+};
 
-function Avatar({ member, size = "md" }: { member: LiveStaff; size?: "md" | "lg" }) {
-  const status = statusOf(member);
+function Avatar({ name, status, size = "md" }: { name: string; status: TeamKey; size?: "md" | "lg" }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative grid shrink-0 place-items-center rounded-full bg-white font-semibold text-navy-800 ring-2 ${size === "lg" ? "size-12 text-[15px]" : "size-10 text-[13px]"}`}
-      style={{ ["--tw-ring-color" as string]: STATUS[status].color, backgroundColor: STATUS[status].soft }}
+      className={`relative grid shrink-0 place-items-center rounded-full font-semibold text-navy-800 ring-2 ${size === "lg" ? "size-12 text-[15px]" : "size-10 text-[13px]"}`}
+      style={{ ["--tw-ring-color" as string]: TEAM_STATUS[status].color, backgroundColor: TEAM_STATUS[status].soft }}
     >
-      {initials(member.name)}
-      <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white" style={{ backgroundColor: STATUS[status].color }} />
+      {initials(name)}
+      <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-white" style={{ backgroundColor: TEAM_STATUS[status].color }} />
     </span>
+  );
+}
+
+const stepper = "tap-square grid size-9 shrink-0 place-items-center rounded-control border border-navy-200 bg-white text-navy-600 shadow-xs hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-40 disabled:hover:bg-white";
+
+/** The one date control, used by the team list and by a person's day. */
+function DayPicker({ date, onDate }: { date: string; onDate: (date: string) => void }) {
+  const today = todayIst();
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" aria-label="Previous day" onClick={() => onDate(shiftDay(date, -1))} className={stepper}>
+        <ChevronLeft aria-hidden="true" className="size-4" />
+      </button>
+      <DateField aria-label="Day" value={date} max={today} required withWeekday onChange={(next) => next && onDate(next)} wrapperClassName="min-w-0 flex-1" />
+      <button type="button" aria-label="Next day" disabled={date >= today} onClick={() => onDate(shiftDay(date, 1))} className={stepper}>
+        <ChevronRight aria-hidden="true" className="size-4" />
+      </button>
+      {date !== today && (
+        <button type="button" onClick={() => onDate(today)} className="tap h-9 shrink-0 rounded-control px-2.5 text-[13px] font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">Today</button>
+      )}
+    </div>
   );
 }
 
 // ── Team ─────────────────────────────────────────────────────────────────────
 
 type TeamProps = {
-  staff: LiveStaff[];
+  rows: TeamRow[];
+  date: string;
+  onDate: (date: string) => void;
   loading: boolean;
   error: string | null;
   onSelect: (userId: number) => void;
-  addressOf: (member: LiveStaff) => Address | undefined;
+  addressOf: (row: TeamRow) => Address | undefined;
 };
 
-export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamProps) {
+/** What happened, in one line: the live status today, otherwise the check-in and check-out times. */
+function rowLine(row: TeamRow) {
+  if (row.member && row.key !== "done") return statusLine(row.member);
+  const record = row.attendance;
+  if (!record?.checkin_at) return "Not checked in";
+  if (record.checkout_at) return `${formatTime(record.checkin_at)} to ${formatTime(record.checkout_at)}`;
+  return `In ${formatTime(record.checkin_at)}, no check-out`;
+}
+
+export function TeamPanel({ rows, date, onDate, loading, error, onSelect, addressOf }: TeamProps) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<StatusKey | "all">("all");
-  const counts = useMemo(() => {
-    const result: Record<StatusKey, number> = { moving: 0, idle: 0, connection_lost: 0, missing: 0 };
-    for (const member of staff) result[statusOf(member)] += 1;
-    return result;
-  }, [staff]);
-  const missing = staff.filter((m) => m.missingSince);
+  const [picked, setFilter] = useState<TeamKey | "all">("all");
+  const counts = new Map<TeamKey, number>();
+  for (const row of rows) counts.set(row.key, (counts.get(row.key) ?? 0) + 1);
+  // A filter that no longer matches anyone (another day was chosen) falls back to everyone.
+  const filter = picked !== "all" && !counts.has(picked) ? "all" : picked;
+  const missing = rows.flatMap((r) => (r.member?.missingSince ? [r.member] : []));
   const term = query.trim().toLowerCase();
-  const shown = staff
-    .filter((m) => (filter === "all" || statusOf(m) === filter) && (!term || m.name.toLowerCase().includes(term)))
-    // Needs attention first, then who is moving, then idle, then lost signal; by name within each.
-    .sort((a, b) => {
-      const order: StatusKey[] = ["missing", "moving", "idle", "connection_lost"];
-      return order.indexOf(statusOf(a)) - order.indexOf(statusOf(b)) || a.name.localeCompare(b.name);
-    });
+  const shown = rows.filter((r) => (filter === "all" || r.key === filter) && (!term || r.name.toLowerCase().includes(term)));
+  const cameIn = rows.filter((r) => r.key !== "absent").length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-3 px-4 pb-3 pt-1 lg:pt-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-navy-900">Team</h2>
-          <span className="text-[13px] tabular-nums text-navy-500">{staff.length} on the map</span>
+          {rows.length > 0 && <span className="text-[13px] tabular-nums text-navy-500">{cameIn} of {rows.length} checked in</span>}
         </div>
+
+        <DayPicker date={date} onDate={onDate} />
 
         <div className="relative">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-navy-400" />
@@ -77,11 +107,10 @@ export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamPr
           />
         </div>
 
-        {/* The status filters double as the map's legend: each chip carries its marker colour. */}
+        {/* The status filters double as the map's legend: each chip carries its marker colour. Only groups with people show. */}
         <div role="radiogroup" aria-label="Show staff by status" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
-          {(["all", ...STATUS_ORDER] as const).map((key) => {
+          {(["all", ...TEAM_ORDER.filter((key) => counts.has(key))] as const).map((key) => {
             const active = filter === key;
-            const count = key === "all" ? staff.length : counts[key];
             return (
               <button
                 key={key}
@@ -93,9 +122,9 @@ export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamPr
                   active ? "border-navy-800 bg-navy-800 text-white" : "border-navy-200 bg-white text-navy-600 hover:border-navy-300 hover:text-navy-900"
                 }`}
               >
-                {key !== "all" && <span aria-hidden="true" className="size-2 rounded-full ring-1 ring-white/70" style={{ backgroundColor: STATUS[key].color }} />}
-                {key === "all" ? "All" : STATUS[key].short}
-                <span className={`tabular-nums ${active ? "text-white/70" : "text-navy-400"}`}>{count}</span>
+                {key !== "all" && <span aria-hidden="true" className="size-2 rounded-full ring-1 ring-white/70" style={{ backgroundColor: TEAM_STATUS[key].color }} />}
+                {key === "all" ? "All" : TEAM_STATUS[key].short}
+                <span className={`tabular-nums ${active ? "text-white/70" : "text-navy-400"}`}>{key === "all" ? rows.length : counts.get(key)}</span>
               </button>
             );
           })}
@@ -108,7 +137,7 @@ export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamPr
           <div className="mx-2 mb-2"><MissingLocationAlert staff={missing} onSelect={onSelect} /></div>
         )}
 
-        {loading && staff.length === 0 && (
+        {loading && rows.length === 0 && (
           <ul aria-label="Loading staff" aria-busy="true" className="space-y-1 px-2">
             {[0, 1, 2].map((i) => (
               <li key={i} className="flex items-center gap-3 py-2.5">
@@ -118,38 +147,35 @@ export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamPr
             ))}
           </ul>
         )}
-        {!loading && staff.length === 0 && !error && (
+        {!loading && rows.length === 0 && !error && (
           <div className="mx-2 rounded-card border border-dashed border-navy-200 px-4 py-8 text-center">
             <MapPin aria-hidden="true" className="mx-auto size-6 text-navy-400" />
-            <p className="mt-2 text-sm font-medium text-navy-800">No one on the map yet</p>
-            <p className="mt-1 text-[13px] text-navy-500">Field staff appear here once they check in on the mobile app.</p>
+            <p className="mt-2 text-sm font-medium text-navy-800">No field staff yet</p>
+            <p className="mt-1 text-[13px] text-navy-500">Sales executives appear here once they are added to the team.</p>
           </div>
         )}
-        {staff.length > 0 && shown.length === 0 && (
+        {rows.length > 0 && shown.length === 0 && (
           <p className="px-4 py-6 text-center text-[13px] text-navy-500">No staff match {term ? `“${query.trim()}”` : "this filter"}.</p>
         )}
 
         <ul className="space-y-0.5" aria-label="Field staff">
-          {shown.map((member) => {
-            const address = member.latitude !== null ? addressLabel(addressOf(member)) : "No position yet";
-            return (
-              <li key={member.userId}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(member.userId)}
-                  className="tap group flex w-full items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
-                >
-                  <Avatar member={member} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-navy-900">{member.name}</span>
-                    <span className={`block truncate text-[12.5px] ${member.missingSince ? "font-medium text-danger-700" : "text-navy-600"}`}>{statusLine(member)}</span>
-                    <span className="block truncate text-[12px] text-navy-500">{address}</span>
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-navy-300 transition-colors group-hover:text-navy-500" />
-                </button>
-              </li>
-            );
-          })}
+          {shown.map((row) => (
+            <li key={row.userId}>
+              <button
+                type="button"
+                onClick={() => onSelect(row.userId)}
+                className="tap group flex w-full items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
+              >
+                <Avatar name={row.name} status={row.key} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-navy-900">{row.name}</span>
+                  <span className={`block truncate text-[12.5px] ${row.key === "missing" ? "font-medium text-danger-700" : "text-navy-600"}`}>{rowLine(row)}</span>
+                  {row.member && row.member.latitude !== null && <span className="block truncate text-[12px] text-navy-500">{addressLabel(addressOf(row))}</span>}
+                </span>
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-navy-300 transition-colors group-hover:text-navy-500" />
+              </button>
+            </li>
+          ))}
         </ul>
       </div>
     </div>
@@ -159,8 +185,7 @@ export function TeamPanel({ staff, loading, error, onSelect, addressOf }: TeamPr
 // ── One person's day ─────────────────────────────────────────────────────────
 
 type DayProps = {
-  member: LiveStaff | null;
-  name: string;
+  row: TeamRow | null;
   date: string;
   onDate: (date: string) => void;
   onBack: () => void;
@@ -171,12 +196,70 @@ type DayProps = {
   summary: DaySummary | null;
   memberAddress: Address | undefined;
   routeAddress: (lat: number, lng: number) => Address | undefined;
-  onFocus: (point: LatLng) => void;
+  activeId: string | null;
+  onFocus: (id: string, point: LatLng) => void;
 };
 
-export function DayPanel({ member, name, date, onDate, onBack, timeline, loading, error, entries, summary, memberAddress, routeAddress, onFocus }: DayProps) {
+const entryPoint = (entry: DayEntry): LatLng | null => {
+  if (entry.kind === "event") return entry.event.lat !== null && entry.event.lng !== null ? [entry.event.lat, entry.event.lng] : null;
+  const at = entry.kind === "stop" ? entry.start : entry.end;
+  return [at.latitude, at.longitude];
+};
+
+const entryTitle = (entry: DayEntry) =>
+  entry.kind === "event" ? EVENT_STYLE[entry.event.type].label : entry.kind === "stop" ? "Stop" : "On the move";
+
+/** The whole day on one line: when they stood still, when they travelled, and what they logged. Gaps are gaps. */
+function DayStrip({ entries, activeId, onFocus }: { entries: DayEntry[]; activeId: string | null; onFocus: DayProps["onFocus"] }) {
+  const from = Math.min(...entries.map(startOfEntry));
+  const to = Math.max(...entries.map(endOfEntry));
+  const span = Math.max(to - from, 60_000);
+  const at = (ms: number) => formatTime(new Date(ms).toISOString());
+  const pickNearest = (event: MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const time = from + ((event.clientX - box.left) / box.width) * span;
+    // Distance to the entry's stretch of time, so a long stop is chosen anywhere inside it.
+    const away = (e: DayEntry) => Math.max(startOfEntry(e) - time, time - endOfEntry(e), 0);
+    const nearest = entries.filter(entryPoint).sort((a, b) => away(a) - away(b))[0];
+    if (nearest) onFocus(nearest.id, entryPoint(nearest)!);
+  };
+  return (
+    <div>
+      {/* A picture of the day. One tap anywhere picks the nearest entry; the list below is the keyboard and screen reader way in. */}
+      <div aria-hidden="true" onClick={pickNearest} className="relative h-8 cursor-pointer overflow-hidden rounded-control bg-navy-100">
+        {entries.map((entry) => {
+          const left = Math.min(98.5, ((startOfEntry(entry) - from) / span) * 100);
+          const width = Math.max(1.5, ((endOfEntry(entry) - startOfEntry(entry)) / span) * 100);
+          const color = entry.kind === "event" ? EVENT_STYLE[entry.event.type].color : entry.kind === "stop" ? STATUS.idle.color : STATUS.moving.color;
+          return (
+            <span
+              key={entry.id}
+              title={`${entryTitle(entry)} · ${at(startOfEntry(entry))}`}
+              className={`absolute ${entry.kind === "event" ? "top-0 z-[1] h-full border-x border-white" : entry.kind === "stop" ? "inset-y-0" : "top-3 h-2 rounded-full"} ${activeId === entry.id ? "outline-2 -outline-offset-2 outline-navy-900" : ""}`}
+              style={{ left: `${left}%`, width: entry.kind === "event" ? "5px" : `${width}%`, backgroundColor: color }}
+            />
+          );
+        })}
+      </div>
+      <div className="mt-1 flex justify-between text-[11.5px] tabular-nums text-navy-500">
+        <span>{at(from)}</span>
+        <span>{at(to)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function DayPanel({ row, date, onDate, onBack, timeline, loading, error, entries, summary, memberAddress, routeAddress, activeId, onFocus }: DayProps) {
   const today = todayIst();
-  const status = member ? statusOf(member) : null;
+  const member = row?.member ?? null;
+  const name = row?.name ?? "Staff member";
+  const record = row?.attendance ?? null;
+  const numbers = stopNumbers(entries);
+  const list = useRef<HTMLDivElement>(null);
+  // Choosing a stop on the map or the strip brings its line into view.
+  useEffect(() => {
+    if (activeId) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [activeId]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -186,13 +269,17 @@ export function DayPanel({ member, name, date, onDate, onBack, timeline, loading
         </button>
 
         <div className="flex items-center gap-3">
-          {member ? <Avatar member={member} size="lg" /> : <span className="grid size-12 place-items-center rounded-full bg-navy-100 text-[15px] font-semibold text-navy-600">{initials(name)}</span>}
+          <Avatar name={name} status={row?.key ?? "absent"} size="lg" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-base font-semibold text-navy-900">{name}</h2>
-            {member && status && (
+            {row && (
               <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                <StatusPill tone={STATUS_TONE[status]} size="sm">{STATUS[status].short}</StatusPill>
-                <span className="truncate text-[12.5px] text-navy-500">{member.missingSince ? `since ${formatTime(member.missingSince)}` : `updated ${formatTime(member.recordedAt)}`}</span>
+                <StatusPill tone={STATUS_TONE[row.key]} size="sm">{TEAM_STATUS[row.key].short}</StatusPill>
+                {record?.checkin_at && (
+                  <span className="truncate text-[12.5px] tabular-nums text-navy-500">
+                    In {formatTime(record.checkin_at)}{record.checkout_at ? `, out ${formatTime(record.checkout_at)}` : ""}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -209,44 +296,31 @@ export function DayPanel({ member, name, date, onDate, onBack, timeline, loading
           </p>
         )}
 
-        <div className="flex items-center gap-1.5">
-          <button type="button" aria-label="Previous day" onClick={() => onDate(shiftDay(date, -1))} className="tap-square grid size-9 shrink-0 place-items-center rounded-control border border-navy-200 bg-white text-navy-600 shadow-xs hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </button>
-          <DateField aria-label="Day" value={date} max={today} required withWeekday onChange={(next) => next && onDate(next)} wrapperClassName="min-w-0 flex-1" />
-          <button type="button" aria-label="Next day" disabled={date >= today} onClick={() => onDate(shiftDay(date, 1))} className="tap-square grid size-9 shrink-0 place-items-center rounded-control border border-navy-200 bg-white text-navy-600 shadow-xs hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-40 disabled:hover:bg-white">
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </button>
-          {date !== today && (
-            <button type="button" onClick={() => onDate(today)} className="tap h-9 shrink-0 rounded-control px-2.5 text-[13px] font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">Today</button>
-          )}
-        </div>
+        <DayPicker date={date} onDate={onDate} />
+        {entries.length > 0 && <DayStrip entries={entries} activeId={activeId} onFocus={onFocus} />}
+        {summary && (
+          <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+            {[
+              { label: "Distance", value: summary.distance > 0 ? formatDistance(summary.distance) : "—" },
+              { label: "Stops", value: String(numbers.size) },
+              { label: "Logged", value: String(summary.visits) },
+            ].map((stat) => (
+              <div key={stat.label} className="flex items-baseline gap-1.5">
+                <dt className="text-navy-500">{stat.label}</dt>
+                <dd className="font-semibold tabular-nums text-navy-900">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-3">
+      <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-3">
         {error && <p role="alert" className="mb-3 rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-[13px] text-danger-700">{error}</p>}
 
         {loading && !timeline && (
           <div aria-busy="true" aria-label="Loading the day" className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-control bg-navy-100 motion-reduce:animate-none" />)}</div>
-            {[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-control bg-navy-100/70 motion-reduce:animate-none" />)}
+            {[0, 1, 2, 3].map((i) => <div key={i} className="h-12 animate-pulse rounded-control bg-navy-100/70 motion-reduce:animate-none" />)}
           </div>
-        )}
-
-        {summary && (
-          <dl className="mb-4 grid grid-cols-2 gap-2">
-            {[
-              { label: "Distance", value: summary.distance > 0 ? formatDistance(summary.distance) : "—" },
-              { label: "Visits logged", value: String(summary.visits) },
-              { label: "First seen", value: summary.firstSeen ? formatTime(summary.firstSeen) : "—" },
-              { label: "Last seen", value: summary.lastSeen ? formatTime(summary.lastSeen) : "—" },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-control border border-navy-100 bg-navy-50/60 px-3 py-2">
-                <dt className="text-[12px] text-navy-500">{stat.label}</dt>
-                <dd className="text-[15px] font-semibold tabular-nums text-navy-900">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
         )}
 
         {timeline && entries.length === 0 && (
@@ -259,7 +333,7 @@ export function DayPanel({ member, name, date, onDate, onBack, timeline, loading
 
         {entries.length > 0 && (
           <ol aria-label="The day, in order" className="relative space-y-1 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-navy-200">
-            {entries.map((entry) => <DayRow key={entry.id} entry={entry} routeAddress={routeAddress} onFocus={onFocus} />)}
+            {entries.map((entry) => <DayRow key={entry.id} entry={entry} number={numbers.get(entry.id)} active={entry.id === activeId} routeAddress={routeAddress} onFocus={onFocus} />)}
           </ol>
         )}
       </div>
@@ -267,13 +341,13 @@ export function DayPanel({ member, name, date, onDate, onBack, timeline, loading
   );
 }
 
-function DayRow({ entry, routeAddress, onFocus }: { entry: DayEntry; routeAddress: DayProps["routeAddress"]; onFocus: (point: LatLng) => void }) {
+function DayRow({ entry, number, active, routeAddress, onFocus }: { entry: DayEntry; number: number | undefined; active: boolean; routeAddress: DayProps["routeAddress"]; onFocus: DayProps["onFocus"] }) {
   if (entry.kind === "event") {
     const { event } = entry;
     const style = EVENT_STYLE[event.type];
     const point: LatLng | null = event.lat !== null && event.lng !== null ? [event.lat, event.lng] : null;
     return (
-      <li className="relative flex gap-3 rounded-control py-2 pl-0 pr-1">
+      <li aria-current={active || undefined} className={`relative flex gap-3 rounded-control py-2 pl-0 pr-1 ${active ? "bg-brand-50" : ""}`}>
         <span aria-hidden="true" className="relative z-10 mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border-2 border-white shadow-xs" style={{ backgroundColor: style.color }}>
           <span className="size-2 rounded-full bg-white" />
         </span>
@@ -282,7 +356,7 @@ function DayRow({ entry, routeAddress, onFocus }: { entry: DayEntry; routeAddres
           <p className="truncate text-sm font-medium text-navy-900">{event.label}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
             {point ? (
-              <button type="button" onClick={() => onFocus(point)} className="tap inline-flex min-h-7 items-center gap-1 font-medium text-brand-700 hover:underline">
+              <button type="button" onClick={() => onFocus(entry.id, point)} className="tap inline-flex min-h-7 items-center gap-1 font-medium text-brand-700 hover:underline">
                 <MapPin aria-hidden="true" className="size-3.5" /> Show on map
               </button>
             ) : (
@@ -310,9 +384,9 @@ function DayRow({ entry, routeAddress, onFocus }: { entry: DayEntry; routeAddres
 
   return (
     <li>
-      <button type="button" onClick={() => onFocus(point)} className="tap group relative flex w-full gap-3 rounded-control py-2 pr-1 text-left transition-colors hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+      <button type="button" aria-current={active || undefined} onClick={() => onFocus(entry.id, point)} className={`tap group relative flex w-full gap-3 rounded-control py-2 pr-1 text-left transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${active ? "bg-brand-50" : "hover:bg-navy-50"}`}>
         <span aria-hidden="true" className="relative z-10 mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border-2 bg-white" style={{ borderColor: color }}>
-          {isStop ? <MapPin className="size-3.5" style={{ color }} /> : <Footprints className="size-3.5" style={{ color }} />}
+          {isStop ? <span className="text-[12px] font-semibold tabular-nums" style={{ color }}>{number}</span> : <Footprints className="size-3.5" style={{ color }} />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] tabular-nums text-navy-500">{time}</span>

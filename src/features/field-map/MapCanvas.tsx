@@ -40,6 +40,17 @@ function eventIcon(event: TimelineEvent) {
   });
 }
 
+export type StopPin = { id: string; number: number; point: LatLng; time: string };
+
+function stopIcon(stop: StopPin, active: boolean) {
+  return L.divIcon({
+    className: "fm-pin-wrap",
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+    html: `<span class="fm-stop${active ? " fm-active" : ""}" role="img" aria-label="${escapeHtml(`Stop ${stop.number}, ${stop.time}`)}">${stop.number}</span>`,
+  });
+}
+
 /** Hands the Leaflet map to the page, for the zoom buttons drawn outside it. */
 function MapRef({ onReady }: { onReady: (map: L.Map | null) => void }) {
   const map = useMap();
@@ -112,13 +123,16 @@ type Props = {
   onSelect: (userId: number) => void;
   route: RoutePoint[];
   events: TimelineEvent[];
+  stops: StopPin[];
+  activeId: string | null;
+  onStop: (id: string, point: LatLng) => void;
   fit: FitRequest;
   focus: FocusRequest | null;
   insets: Insets;
   onReady: (map: L.Map | null) => void;
 };
 
-export default function MapCanvas({ staff, selectedId, onSelect, route, events, fit, focus, insets, onReady }: Props) {
+export default function MapCanvas({ staff, selectedId, onSelect, route, events, stops, activeId, onStop, fit, focus, insets, onReady }: Props) {
   const routeLine = useMemo(() => route.map((p) => [p.latitude, p.longitude] as LatLng), [route]);
   const pinned = events.filter((e): e is TimelineEvent & { lat: number; lng: number } => e.lat !== null && e.lng !== null);
   // The selected person is drawn last, so their marker sits on top of anyone close by.
@@ -144,6 +158,11 @@ export default function MapCanvas({ staff, selectedId, onSelect, route, events, 
             <Tooltip direction="top" offset={[0, -6]}>Start · {formatTime(route[0].recordedAt)}</Tooltip>
           </CircleMarker>
         )}
+
+        {stops.map((stop) => (
+          <Marker key={stop.id} position={stop.point} icon={stopIcon(stop, stop.id === activeId)} zIndexOffset={stop.id === activeId ? 900 : 100} keyboard
+            title={`Stop ${stop.number}`} eventHandlers={{ click: () => onStop(stop.id, stop.point) }} />
+        ))}
 
         {pinned.map((event, index) => (
           <Marker key={`${event.type}-${event.entity_id}-${index}`} position={[event.lat, event.lng]} icon={eventIcon(event)} keyboard>

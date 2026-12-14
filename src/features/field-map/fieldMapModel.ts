@@ -1,4 +1,6 @@
+import type { AttendanceRow } from "@/lib/api/attendance";
 import type { DayTimeline, LiveStaff, RoutePoint, StaffState, TimelineEvent } from "@/lib/api/staff-locations";
+import { parseApiDate } from "@/lib/date-time";
 import { formatTime } from "./MissingLocationAlert";
 
 /*
@@ -91,7 +93,8 @@ export type DayEntry =
   | { kind: "move"; id: string; start: RoutePoint; end: RoutePoint; pings: number; distance: number }
   | { kind: "event"; id: string; event: TimelineEvent };
 
-const timeOf = (iso: string) => new Date(iso).getTime();
+// Server times may come without a zone, so they are read the same way the labels read them.
+const timeOf = (iso: string) => parseApiDate(iso)?.getTime() ?? 0;
 
 /**
  * A day's pings, read the way a person tells their day: where they stopped and for how long, where they moved,
@@ -174,3 +177,48 @@ export function summarise(timeline: DayTimeline, entries: DayEntry[]): DaySummar
 
 export const durationOf = (entry: Extract<DayEntry, { kind: "stop" | "move" }>) =>
   timeOf(entry.end.recordedAt) - timeOf(entry.start.recordedAt);
+
+// ── the team on one day ──────────────────────────────────────────────────────
+
+/** A live status, or what attendance says when there is no live position to speak of. */
+export type TeamKey = StatusKey | "in" | "done" | "absent";
+
+export const TEAM_STATUS: Record<TeamKey, { short: string; color: string; soft: string }> = {
+  ...STATUS,
+  in: { short: "Checked in", color: "#17703f", soft: "#e6f5ec" },
+  done: { short: "Checked out", color: "#557392", soft: "#eef3f9" },
+  absent: { short: "Not checked in", color: "#b0bccd", soft: "#f2f6fb" },
+};
+
+/** Needs attention first, then who is out, then finished, then absent. */
+export const TEAM_ORDER: TeamKey[] = ["missing", "moving", "idle", "connection_lost", "in", "done", "absent"];
+
+export type TeamRow = { userId: number; name: string; key: TeamKey; member: LiveStaff | null; attendance: AttendanceRow | null };
+
+/** Everyone on the team for a day: attendance for who came in, plus live positions when the day is today. */
+export function teamRows(attendance: AttendanceRow[], staff: LiveStaff[], isToday: boolean): TeamRow[] {
+  const live = new Map(isToday ? staff.map((m) => [m.userId, m]) : []);
+  const record = new Map(attendance.map((row) => [row.employee_id, row]));
+  return [...new Set([...record.keys(), ...live.keys()])]
+    .map((userId): TeamRow => {
+      const member = live.get(userId) ?? null;
+      const row = record.get(userId) ?? null;
+      const key: TeamKey = member?.missingSince ? "missing"
+        : row?.status === "checked_out" ? "done"
+        : member ? member.state
+        : row?.status === "active" ? "in"
+        : "absent";
+      return { userId, name: row?.name ?? member?.name ?? "Staff member", key, member, attendance: row };
+    })
+    .sort((a, b) => TEAM_ORDER.indexOf(a.key) - TEAM_ORDER.indexOf(b.key) || a.name.localeCompare(b.name));
+}
+
+// ── the day's strip ──────────────────────────────────────────────────────────
+
+export const startOfEntry = (entry: DayEntry) => timeOf(entry.kind === "event" ? entry.event.timestamp : entry.start.recordedAt);
+export const endOfEntry = (entry: DayEntry) => timeOf(entry.kind === "event" ? entry.event.timestamp : entry.end.recordedAt);
+
+/** Stops are numbered in the order they happened; the map and the list use the same numbers. */
+export function stopNumbers(entries: DayEntry[]) {
+  return new Map(entries.filter((e) => e.kind === "stop").map((e, index) => [e.id, index + 1]));
+}

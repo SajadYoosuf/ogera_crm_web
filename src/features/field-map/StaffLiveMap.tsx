@@ -4,10 +4,11 @@ import type { Map as LeafletMap } from "leaflet";
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { listAttendance, type AttendanceRow } from "@/lib/api/attendance";
 import { ApiError } from "@/lib/api/auth";
 import { getDayTimeline, listLiveStaff, type DayTimeline, type LiveStaff } from "@/lib/api/staff-locations";
 import { DayPanel, TeamPanel } from "./FieldMapPanels";
-import { buildDay, coordKey, hasPosition, summarise, todayIst } from "./fieldMapModel";
+import { buildDay, coordKey, hasPosition, stopNumbers, summarise, teamRows, todayIst, type TeamRow } from "./fieldMapModel";
 import { reverseGeocode, type Address } from "./geocode";
 import MapCanvas, { type FitRequest, type FocusRequest, type Insets, type LatLng } from "./MapCanvas";
 import { formatTime } from "./MissingLocationAlert";
@@ -57,6 +58,10 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   const [selectedId, setSelectedId] = useState<number | null>(initialUserId);
   const [date, setDate] = useState(initialDate ?? todayIst());
   const [timeline, setTimeline] = useState<DayTimeline | null>(null);
+  /** Who came in on the chosen day, kept with its date so another day's answer is never shown. */
+  const [attendance, setAttendance] = useState<{ date: string; rows: AttendanceRow[]; error: string | null } | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const isToday = date === todayIst();
   const [loading, setLoading] = useState(true);
   const [timelineLoading, setTimelineLoading] = useState(initialUserId !== null);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +104,19 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
     const timer = window.setInterval(loadLive, 20_000);
     return () => window.clearInterval(timer);
   }, [token, requestFit]);
+
+  // Attendance for the chosen day; today's is refreshed as people check in and out.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    const load = () =>
+      listAttendance(token, date)
+        .then((rows) => { if (!cancelled) setAttendance({ date, rows, error: null }); })
+        .catch((caught) => { if (!cancelled) setAttendance({ date, rows: [], error: caught instanceof ApiError ? caught.message : "Unable to load attendance." }); });
+    load();
+    const timer = date === todayIst() ? window.setInterval(load, 60_000) : null;
+    return () => { cancelled = true; if (timer !== null) window.clearInterval(timer); };
+  }, [token, date]);
 
   // Street names for live positions, one lookup at a time.
   useEffect(() => {
@@ -164,10 +182,11 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
     selectedRef.current = userId;
     setSelectedId(userId);
     setTimeline(null);
+    setActiveId(null);
     setDayError(null);
     setTimelineLoading(userId !== null);
     setSheet("peek");
-    const member = staffRef.current.find((m) => m.userId === userId);
+    const member = isToday ? staffRef.current.find((m) => m.userId === userId) : undefined;
     if (member && hasPosition(member)) requestFocus([member.latitude, member.longitude]);
     if (userId === null) requestFit(staffRef.current.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
   };
@@ -175,12 +194,22 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   const handleDate = (day: string) => {
     setDate(day);
     setTimeline(null);
+    setActiveId(null);
     setTimelineLoading(selectedId !== null);
   };
 
-  const selected = staff.find((m) => m.userId === selectedId) ?? null;
+  const loaded = attendance?.date === date ? attendance : null;
+  const rows = useMemo(() => teamRows(loaded?.rows ?? [], staff, isToday), [loaded, staff, isToday]);
+  // Live positions belong to today only.
+  const onMap = isToday ? staff : [];
+  const selectedRow = rows.find((r) => r.userId === selectedId) ?? null;
   const entries = useMemo(() => (timeline ? buildDay(timeline) : []), [timeline]);
   const summary = useMemo(() => (timeline && timeline.route.length + timeline.events.length > 0 ? summarise(timeline, entries) : null), [timeline, entries]);
+
+  const stops = useMemo(() => {
+    const numbers = stopNumbers(entries);
+    return entries.flatMap((e) => (e.kind === "stop" ? [{ id: e.id, number: numbers.get(e.id)!, point: [e.start.latitude, e.start.longitude] as LatLng, time: formatTime(e.start.recordedAt) }] : []));
+  }, [entries]);
 
   const staffAddress = (member: LiveStaff): Address | undefined => {
     const entry = staffAddresses[member.userId];
@@ -190,10 +219,13 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
   const fitAll = () => {
     if (selectedId !== null && timeline && timelinePoints(timeline).length) requestFit(timelinePoints(timeline));
-    else requestFit(staff.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
+    else requestFit(onMap.filter(hasPosition).map((m) => [m.latitude, m.longitude] as LatLng));
   };
 
-  const focusEntry = (point: LatLng) => {
+  const addressOfRow = (row: TeamRow) => (row.member ? staffAddress(row.member) : undefined);
+
+  const focusEntry = (id: string, point: LatLng) => {
+    setActiveId(id);
     requestFocus(point);
     if (!large) setSheet("peek");
   };
@@ -234,8 +266,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
 
   const panel = selectedId !== null ? (
     <DayPanel
-      member={selected}
-      name={selected?.name ?? "Staff member"}
+      row={selectedRow}
       date={date}
       onDate={handleDate}
       onBack={() => selectUser(null)}
@@ -244,12 +275,13 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
       error={dayError}
       entries={entries}
       summary={summary}
-      memberAddress={selected ? staffAddress(selected) : undefined}
+      memberAddress={selectedRow ? addressOfRow(selectedRow) : undefined}
       routeAddress={(lat, lng) => routeAddresses[coordKey(lat, lng)]}
+      activeId={activeId}
       onFocus={focusEntry}
     />
   ) : (
-    <TeamPanel staff={staff} loading={loading} error={error} onSelect={(id) => selectUser(id)} addressOf={staffAddress} />
+    <TeamPanel rows={rows} date={date} onDate={handleDate} loading={loading || !loaded} error={error ?? loaded?.error ?? null} onSelect={(id) => selectUser(id)} addressOf={addressOfRow} />
   );
 
   const control = "tap-square grid size-10 place-items-center bg-white text-navy-700 transition-colors hover:bg-navy-50 focus-visible:relative focus-visible:z-10 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/40";
@@ -266,11 +298,14 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
         {mapShown && (
           <div className="absolute inset-0">
             <MapCanvas
-              staff={staff}
+              staff={onMap}
               selectedId={selectedId}
               onSelect={(id) => selectUser(id)}
               route={timeline?.route ?? []}
               events={timeline?.events ?? []}
+              stops={stops}
+              activeId={activeId}
+              onStop={focusEntry}
               fit={fit}
               focus={focus}
               insets={insets}
@@ -280,14 +315,14 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
         )}
 
         {/* Live status, top left */}
-        <div className="pointer-events-none absolute left-3 top-3 z-[2] flex items-center gap-2 rounded-full border border-navy-200/80 bg-white/95 px-3 py-1.5 text-[12.5px] text-navy-700 shadow-card backdrop-blur" role="status">
+        {isToday && <div className="pointer-events-none absolute left-3 top-3 z-[2] flex items-center gap-2 rounded-full border border-navy-200/80 bg-white/95 px-3 py-1.5 text-[12.5px] text-navy-700 shadow-card backdrop-blur" role="status">
           <span aria-hidden="true" className="relative flex size-2">
             <span className="absolute inset-0 animate-ping rounded-full bg-success-600 opacity-60 motion-reduce:animate-none" />
             <span className="relative size-2 rounded-full bg-success-600" />
           </span>
           <span className="font-medium">Live</span>
           {updatedAt && <span className="text-navy-500">· {formatTime(updatedAt)}</span>}
-        </div>
+        </div>}
 
         {/* Zoom and fit, top right: 40px on a mouse, 44px on touch */}
         <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">
@@ -347,6 +382,10 @@ const MAP_CSS = `
 .leaflet-marker-icon:focus-visible .fm-pin, .leaflet-marker-icon:focus-visible .fm-event { outline: 3px solid #0e7a4f; outline-offset: 3px; }
 .leaflet-marker-icon:focus { outline: none; }
 .fm-event { display: block; width: 100%; height: 100%; border-radius: 9999px; background: var(--c); border: 3px solid #fff; box-shadow: 0 1px 4px rgb(17 42 70 / 35%); transform: scale(0.75); }
+.fm-stop { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 9999px; background: #8a5200;
+  color: #fff; border: 2px solid #fff; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgb(17 42 70 / 35%); }
+.fm-stop.fm-active { background: #112a46; transform: scale(1.25); }
+.leaflet-marker-icon:focus-visible .fm-stop { outline: 3px solid #0e7a4f; outline-offset: 3px; }
 .fm-map .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 8px 24px rgb(17 42 70 / 18%); }
 .fm-map .leaflet-popup-content { margin: 10px 14px; line-height: 1.35; }
 .fm-popup-kicker { font-size: 11.5px; font-weight: 600; margin: 0; }

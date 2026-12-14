@@ -295,6 +295,9 @@ for (const size of [
       await page.getByRole("button", { name: "Previous day" }).click();
       await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
       await page.getByRole("button", { name: "All staff" }).click();
+      // The chosen day stays: the team list shows who came in then, not who is live now.
+      await expect(staff.getByRole("button", { name: /Nisha Nair/ })).toBeVisible();
+      await page.getByRole("button", { name: "Today" }).click();
       await expect(staff.getByRole("button", { name: /Shamil Ahmed/ })).toBeVisible();
     });
 
