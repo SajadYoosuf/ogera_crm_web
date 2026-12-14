@@ -8,3 +8,8 @@ if (typeof Element !== "undefined") {
   if (!proto.releasePointerCapture) proto.releasePointerCapture = () => {};
   if (!proto.scrollIntoView) proto.scrollIntoView = () => {};
 }
+
+// Radix's Switch and Checkbox measure themselves; jsdom has no ResizeObserver.
+if (typeof window !== "undefined" && !("ResizeObserver" in window)) {
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+}
