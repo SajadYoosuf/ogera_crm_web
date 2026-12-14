@@ -17,6 +17,7 @@ export type Ticket = {
   category: string | null;
   contact_id: number | null;
   contact_name: string | null;
+  contact_phone?: string | null;
   assignee_id: number | null;
   assignee_name: string | null;
   created_by: number | null;
@@ -54,6 +55,8 @@ export type TicketStatsResponse = {
   open: number;
   in_progress: number;
   pending: number;
+  resolved?: number;
+  closed?: number;
   overdue: number;
 };
 

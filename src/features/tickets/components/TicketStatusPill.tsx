@@ -28,7 +28,3 @@ export function TicketPriorityPill({ priority }: { priority: TicketPriority }) {
   const cfg = PRIORITY_CONFIG[priority] ?? { label: priority, tone: "neutral" as const };
   return <StatusPill tone={cfg.tone} dot={false}>{cfg.label}</StatusPill>;
 }
-
-export function SlaBreachDot() {
-  return <span role="img" aria-label="SLA breached" title="SLA breached" className="inline-block size-2 shrink-0 rounded-full bg-danger-600" />;
-}

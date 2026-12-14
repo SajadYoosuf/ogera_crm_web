@@ -128,7 +128,7 @@ for (const size of [
   test.describe(`${size.name} (${size.width})`, () => {
     test.use({ viewport: { width: size.width, height: size.height }, hasTouch: size.touch, isMobile: size.width < 768 });
 
-    test("Support: list, ticket detail and New ticket", async ({ page }) => {
+    test("Support: queue, ticket page and new ticket", async ({ page }) => {
       await signInAs(page);
       await stubBackend(page);
       await page.goto("/dashboard/tickets");
@@ -137,22 +137,15 @@ for (const size of [
       await expectFits(page, "main", size.touch);
       await shot(page, "support");
 
-      await page.getByText("Water tank leaking", { exact: false }).locator("visible=true").first().click();
-      const detail = page.getByRole("dialog");
-      await expect(detail.getByText("Technician booked")).toBeVisible();
-      await expect(detail.getByRole("combobox", { name: "Assigned to" })).toHaveValue("2");
-      await expectFits(page, "[role=dialog]", size.touch);
+      await page.getByRole("link", { name: /Water tank leaking/ }).first().click();
+      await expect(page.getByText("Technician booked")).toBeVisible();
+      await expectFits(page, "main", size.touch);
       await shot(page, "ticket-detail");
-      await page.keyboard.press("Escape");
-      await expect(detail).toBeHidden();
 
-      await page.getByRole("button", { name: "New ticket" }).click();
-      const create = page.getByRole("dialog", { name: "New ticket" });
-      await expect(create.getByLabel("Subject")).toBeFocused();
-      await expectFits(page, "[role=dialog]", size.touch);
+      await page.goto("/dashboard/tickets/new");
+      await expect(page.getByLabel("Subject")).toBeFocused();
+      await expectFits(page, "main", size.touch);
       await shot(page, "new-ticket");
-      await create.getByRole("button", { name: "Cancel" }).click();
-      await expect(create).toBeHidden();
     });
 
     test("Employees: list, detail, Add and Delete dialogs", async ({ page }) => {
