@@ -294,13 +294,13 @@ function TasksPage() {
   // There are at most four, so each is its own button: one click, no menu to open first.
   const ACTION_ICONS: Record<string, LucideIcon> = { view: Eye, reschedule: CalendarClock, reassign: UserRoundPlus, delete: Trash2 };
   const actionMenu = (task: LeadTask) => (
-    <div role="group" aria-label="Task actions" className="flex items-center justify-end gap-1">
+    <div role="group" aria-label="Task actions" className="flex items-center justify-end gap-1 max-sm:shrink-0">
       {menuItems(task).map((item) => {
         if ("separator" in item) return null;
         const Icon = ACTION_ICONS[item.key];
         return (
           <button key={item.key} type="button" aria-label={String(item.label)} title={String(item.label)} onClick={item.onSelect}
-            className={`inline-flex size-11 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
+            className={`inline-flex size-9 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
             <Icon className="size-4" aria-hidden="true" />
           </button>
         );
@@ -380,13 +380,13 @@ function TasksPage() {
                   wrapperClassName="w-full md:w-72"
                 />
               </div>
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+              <div className="flex w-full items-center gap-2 sm:flex-wrap xl:w-auto xl:flex-nowrap">
                 <DateField
                   aria-label="Due date"
                   placeholder="Any due date"
                   value={filters.dueDate}
                   onChange={(next) => setParams({ date: next || null })}
-                  wrapperClassName="w-full sm:w-48"
+                  wrapperClassName="min-w-0 flex-1 sm:w-48 sm:flex-none"
                 />
                 <ContactsFilterMenu title="Filter tasks" groups={filterGroups} onChange={(key, value) => setParams({ [key]: value || null })} onClear={() => setParams(Object.fromEntries(PANEL_KEYS.map((k) => [k, null])))} />
               </div>
@@ -441,7 +441,7 @@ function TasksPage() {
                       {items.map((task) => {
                         const overdue = overdueMinutes(task) > 0;
                         return (
-                          <li key={task.id} className={`relative p-3.5 ${overdue ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-danger-600" : ""}`}>
+                          <li key={task.id} className={`relative px-3.5 py-3 ${overdue ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-danger-600" : ""}`}>
                             <div className="flex items-start justify-between gap-2">
                               <button type="button" onClick={() => openTask(task)} className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
                                 <p className="truncate text-[14px] font-semibold text-navy-900">{task.title || "Follow-up"}</p>
@@ -450,18 +450,18 @@ function TasksPage() {
                                   {task.lead_phone && <span className="shrink-0 tabular-nums text-navy-400">· {task.lead_phone}</span>}
                                 </p>
                               </button>
-                              <div onClick={(e) => e.stopPropagation()}>{actionMenu(task)}</div>
                             </div>
-                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               {typeLabel(task) && <StatusPill tone="neutral" dot={false}>{typeLabel(task)}</StatusPill>}
                               <StatusPill tone={PRIORITY_TONE[task.priority] ?? "neutral"}>{priorityLabel(task.priority)}</StatusPill>
                               {task.entity_type === "contact" && <StatusPill tone="info" dot={false} size="sm">Contact</StatusPill>}
-                            </div>
-                            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                              <div className="min-w-0">{dueLabel(task)}</div>
-                              <div onClick={(e) => e.stopPropagation()}>
+                              <div className="ml-auto" onClick={(e) => e.stopPropagation()}>
                                 <StatusSelect task={task} editable={isAssignee(task)} onChange={(status) => void changeStatus(task, status)} />
                               </div>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">{dueLabel(task)}</div>
+                              <div onClick={(e) => e.stopPropagation()}>{actionMenu(task)}</div>
                             </div>
                             {head && (
                               <p className="mt-2 text-xs text-navy-500">Owner: {task.assigned_to_name ?? <span className="text-warning-600">Unassigned</span>}</p>

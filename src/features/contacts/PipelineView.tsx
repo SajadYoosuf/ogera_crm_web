@@ -299,13 +299,13 @@ export default function PipelineView() {
                 wrapperClassName="w-full md:w-64"
               />
             </div>
-            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center xl:w-auto">
+            <div className="flex w-full items-center gap-2 xl:w-auto">
               {progress && (
                 <span role="status" className="text-sm text-navy-500 sm:mr-2">
                   Loading <span className="font-medium tabular-nums text-navy-900">{progress.loaded.toLocaleString("en-IN")}</span> of {progress.total.toLocaleString("en-IN")}…
                 </span>
               )}
-              <DateRangePicker label="Created" bare from={filters.from} to={filters.to} onChange={(from, to) => setFilters((current) => ({ ...current, from, to }))} emptyLabel="Any date" className="w-full sm:w-auto" />
+              <DateRangePicker label="Created" bare from={filters.from} to={filters.to} onChange={(from, to) => setFilters((current) => ({ ...current, from, to }))} emptyLabel="Any date" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
               <ContactsFilterMenu title="Filter deals" groups={filterGroups} onChange={setFilter} onClear={clearPanel} />
             </div>
           </div>

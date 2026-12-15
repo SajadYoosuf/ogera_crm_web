@@ -109,16 +109,16 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
 
   return (
     <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
-      {newHref && <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link>}
+    <div className="flex items-center justify-between gap-3">
+      <p className="min-w-0 text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
+      {newHref && <Link href={newHref} aria-label="New quote" className={buttonClass("primary", "md", "max-sm:size-11 max-sm:px-0!")}><Plus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">New quote</span></Link>}
     </div>
     {summary}
     <Card padded={false} accent className="overflow-visible">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 p-3 sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SelectMenu aria-label="Status" value={readyToConvert ? READY : status || ALL} onValueChange={(value) => { if (value === READY) onReadyToConvertChange?.(true); else setStatus(value === ALL ? "" : (value as QuoteStatus)); setPage(1); }} options={onReadyToConvertChange ? [...STATUS_OPTIONS, { value: READY, label: "Ready to convert" }] : STATUS_OPTIONS} wrapperClassName="w-44" />
-          <SelectMenu aria-label="Per page" value={String(limit)} onValueChange={(value) => { setLimit(Number(value) as 10 | 20 | 50); setPage(1); }} options={QUOTE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="w-36" />
+      <div className="flex items-center justify-between gap-2 border-b border-navy-100 p-3 sm:flex-wrap sm:gap-3 sm:p-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+          <SelectMenu aria-label="Status" value={readyToConvert ? READY : status || ALL} onValueChange={(value) => { if (value === READY) onReadyToConvertChange?.(true); else setStatus(value === ALL ? "" : (value as QuoteStatus)); setPage(1); }} options={onReadyToConvertChange ? [...STATUS_OPTIONS, { value: READY, label: "Ready to convert" }] : STATUS_OPTIONS} wrapperClassName="min-w-0 flex-1 sm:w-44 sm:flex-none" />
+          <SelectMenu aria-label="Per page" value={String(limit)} onValueChange={(value) => { setLimit(Number(value) as 10 | 20 | 50); setPage(1); }} options={QUOTE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="hidden w-36 sm:block" />
         </div>
         <div className="flex items-center gap-2">
           <IconButton label="Refresh" icon="refresh" variant="secondary" onClick={reload} />
