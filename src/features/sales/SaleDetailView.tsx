@@ -154,14 +154,14 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Header band */}
-      <section aria-label="Sale summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-5 text-white shadow-lg sm:p-6">
+      <section aria-label="Sale summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-4 text-white shadow-lg sm:p-6">
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0 space-y-3">
+        <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-2 sm:space-y-3">
             <p className="text-sm text-white/65">
               Sale on {formatDateTimeIst(sale.sold_at)} for
             </p>
-            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">
+            <h2 className="break-words text-xl font-semibold tracking-[-0.015em] sm:text-[28px]">
               <Link href={`/dashboard/contacts/${sale.customer.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
                 {sale.customer.name ?? "Unnamed customer"}
               </Link>
@@ -172,7 +172,7 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
           <div className="w-full space-y-2 lg:w-72">
             <div className="lg:text-right">
               <p className="text-sm text-white/65">Total</p>
-              <p className="text-3xl font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{documentMoney(total)}</p>
+              <p className="text-[28px] font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{documentMoney(total)}</p>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Share of the total paid" aria-valuenow={paidShare} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full rounded-full bg-brand-300" style={{ width: `${paidShare}%` }} />
@@ -185,8 +185,8 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
         </div>
       </section>
 
-      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-4 sm:space-y-5 lg:order-1">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <section aria-labelledby="sale-items" className={cn(PANEL, "overflow-hidden")}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pb-3 pt-4 sm:px-5">
               <h2 id="sale-items" className="text-sm font-semibold text-navy-900">Products</h2>
@@ -243,10 +243,13 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-4 sm:space-y-5 max-lg:-order-1 lg:order-2">
-          <NextStep sale={sale} token={token} balance={balance} onUpdated={onUpdated} onRecordPayment={onRecordPayment} />
+        <aside className="contents">
+          {/* Phones: the next step first, then the products, with the details last. Wide screens stack both in the right column. */}
+          <div className="min-w-0 max-lg:-order-1 lg:col-start-2 lg:row-start-1">
+            <NextStep sale={sale} token={token} balance={balance} onUpdated={onUpdated} onRecordPayment={onRecordPayment} />
+          </div>
 
-          <section aria-labelledby="sale-details" className={CARD}>
+          <section aria-labelledby="sale-details" className={cn(CARD, "min-w-0 lg:col-start-2 lg:row-start-2")}>
             <h2 id="sale-details" className="text-sm font-semibold text-navy-900">Details</h2>
             <dl className="mt-3 space-y-3 text-sm">
               <Detail icon={<Phone className="size-4" />} label="Phone">

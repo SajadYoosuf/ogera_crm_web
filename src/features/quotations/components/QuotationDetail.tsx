@@ -219,9 +219,9 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
       {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{error}</p>}
 
       {/* Header band */}
-      <section aria-label="Quote summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-5 text-white shadow-lg sm:p-6">
+      <section aria-label="Quote summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-4 text-white shadow-lg sm:p-6">
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 space-y-3">
             <p className="text-sm text-white/65">
               Quote <span className="font-medium tabular-nums text-white/90">{quote.quote_no}</span> for
@@ -237,7 +237,7 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
           <div className="flex flex-col gap-4 lg:items-end">
             <div className="lg:text-right">
               <p className="text-sm text-white/65">Total</p>
-              <p className="text-3xl font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{quoteMoney(quote.total_amount)}</p>
+              <p className="text-[28px] font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{quoteMoney(quote.total_amount)}</p>
               <p className="mt-1 text-xs text-white/60">
                 {itemCount} {itemCount === 1 ? "product" : "products"}
                 {discount > 0 && <>, {quoteMoney(discount)} off</>}
