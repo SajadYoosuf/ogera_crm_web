@@ -33,9 +33,9 @@ export default function ContactsFilterMenu({ groups, onChange, onClear, title = 
 
   return (
     <div ref={rootRef} className="relative">
-      <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((previous) => !previous)} leadingIcon={<UiIcon name="filter" />} className="w-full sm:w-auto">
-        Filter
-        {activeCount > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 text-[11px] font-semibold text-white">{activeCount}</span>}
+      <Button aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((previous) => !previous)} leadingIcon={<UiIcon name="filter" />} className="relative max-sm:size-11 max-sm:px-0!">
+        <span className="max-sm:sr-only">Filter</span>
+        {activeCount > 0 && <span className="flex h-5 max-sm:absolute max-sm:-right-1.5 max-sm:-top-1.5 min-w-5 items-center justify-center rounded-full bg-brand-gradient px-1.5 text-[11px] font-semibold text-white">{activeCount}</span>}
       </Button>
 
       {open && (

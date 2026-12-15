@@ -69,8 +69,8 @@ export function SummaryTile({
     <div className={cn("flex min-w-0 flex-col rounded-card border px-3.5 py-3 sm:px-4 sm:py-3.5", SURFACE[tone], className)}>
       {dark && <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 -z-10 size-36 rounded-full bg-brand-600/30 blur-2xl" />}
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <p className={cn("text-[13px] sm:truncate font-medium leading-5", dark ? "text-white/75" : "text-navy-500")}>{label}</p>
+        <div className="flex min-w-0 items-center gap-x-2 gap-y-1 sm:flex-wrap">
+          <p className={cn("truncate text-xs font-medium leading-5 sm:text-[13px]", dark ? "text-white/75" : "text-navy-500")}>{label}</p>
           {aside}
         </div>
         {Icon && (
@@ -81,7 +81,7 @@ export function SummaryTile({
       </div>
       {/* A div, not a p: some values hold a chart or bar, which render divs and are invalid inside a paragraph. */}
       <div className={cn("-mt-1 truncate text-xl font-semibold leading-8 tabular-nums tracking-[-0.025em] sm:text-2xl", Icon && "pr-1", valueClassName)}>{value}</div>
-      {hint && <p className={cn("truncate text-xs leading-5", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
+      {hint && <p className={cn("truncate text-xs leading-5 max-sm:hidden", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
       {children}
     </div>
   );

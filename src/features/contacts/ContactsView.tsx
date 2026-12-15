@@ -134,9 +134,9 @@ export default function ContactsView() {
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
         {/* Page actions live here, not in the top bar: the top bar is for search, alerts and the account on every page. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-navy-500">
-            {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-navy-500">
+            {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts<span className="max-sm:hidden"> across consumers, partners and dealers</span></>}
           </p>
           <div className="ml-auto flex items-center gap-2">
             {(canImportContacts || canExportContacts || canAssignContacts) && (
@@ -175,8 +175,8 @@ export default function ContactsView() {
               />
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
-              <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="w-full sm:w-auto" />
+            <div className="flex w-full gap-2 sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+              <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
               <ContactsSortMenu value={sort} onChange={changeSort} />
               <ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} />
             </div>

@@ -18,7 +18,7 @@ export default function ContactsSortMenu({ value, onChange }: { value: ContactSo
       value={value}
       onValueChange={(next) => onChange(next as ContactSort)}
       options={SORT_OPTIONS}
-      wrapperClassName="w-full sm:w-40"
+      wrapperClassName="min-w-0 flex-1 sm:w-40 sm:flex-none"
     />
   );
 }
