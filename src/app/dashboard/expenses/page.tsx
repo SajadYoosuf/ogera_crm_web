@@ -259,7 +259,7 @@ export default function ExpensesPage() {
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
         <p className="text-sm text-navy-500">
-          Fuel and other expenses submitted by field staff. Approve a claim, or reject it with a note the employee will receive.
+          Fuel and other expenses submitted by field staff.<span className="max-sm:hidden"> Approve a claim, or reject it with a note the employee will receive.</span>
         </p>
 
         <ExpenseSummaryStrip

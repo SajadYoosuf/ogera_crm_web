@@ -47,8 +47,8 @@ export default function TicketsView() {
     }
   }
 
-  const newTicket = (label: string) => (
-    <Link href="/dashboard/tickets/new" className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />{label}</Link>
+  const newTicket = (label: string, compact = false) => (
+    <Link href="/dashboard/tickets/new" aria-label={label} className={buttonClass("primary", "md", compact ? "max-sm:ml-auto max-sm:size-11 max-sm:px-0!" : undefined)}><Plus className="size-4" aria-hidden="true" /><span className={compact ? "max-sm:sr-only" : undefined}>{label}</span></Link>
   );
 
   return (
@@ -61,9 +61,9 @@ export default function TicketsView() {
       </header>
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-navy-500">Customer problems being tracked until they are fixed.</p>
-          {newTicket("New ticket")}
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-navy-500 max-sm:hidden">Customer problems being tracked until they are fixed.</p>
+          {newTicket("New ticket", true)}
         </div>
 
         <TicketSummaryStrip reloadKey={statsKey} status={list.filters.status} onStatusChange={(v) => list.changeFilter("status", v)} />
@@ -76,7 +76,7 @@ export default function TicketsView() {
                 onValueChange={(v) => list.changeFilter("status", v as TicketStatus | "")}
                 options={[{ value: "", label: "All" }, ...STATUSES]} className="max-sm:!grid max-sm:grid-cols-3" />
             </div>
-            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <SelectMenu aria-label="Priority" value={list.filters.priority || ALL}
                 onValueChange={(v) => list.changeFilter("priority", (v === ALL ? "" : v) as TicketPriority | "")}
                 options={[{ value: ALL, label: "All priorities" }, ...PRIORITIES.map((p) => ({ value: p.value, label: p.label }))]} wrapperClassName="sm:w-44" />
