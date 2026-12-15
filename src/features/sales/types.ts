@@ -147,6 +147,9 @@ export type SaleDetailItem = {
   unit_price: Money;
   discount: Money;
   line_total: Money;
+  /** GST snapshot taken when the sale was made. null = sold without GST. */
+  gst_rate?: string | null;
+  hsn_code?: string | null;
 };
 
 export type SaleDetailPayment = {

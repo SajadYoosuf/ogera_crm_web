@@ -8,12 +8,15 @@
 import { useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { QuotationGuide } from "./components/QuotationGuide";
 import { QuotationList } from "./components/QuotationList";
 import { QuotationSummary } from "./components/QuotationSummary";
 import type { QuoteStatus } from "./types";
 
 export default function QuotationsView() {
   const [status, setStatus] = useState<QuoteStatus | "">("");
+  const [readyToConvert, setReadyToConvert] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   return (
     <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
@@ -25,12 +28,16 @@ export default function QuotationsView() {
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-6">
+      <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
+        <QuotationGuide />
         <QuotationList
           newHref="/dashboard/quotations/new"
           status={status}
           onStatusChange={setStatus}
-          summary={<QuotationSummary status={status} onStatusChange={setStatus} />}
+          readyToConvert={readyToConvert}
+          onReadyToConvertChange={setReadyToConvert}
+          onChanged={() => setReloadKey((k) => k + 1)}
+          summary={<QuotationSummary status={status} onStatusChange={setStatus} readyToConvert={readyToConvert} onReadyToConvertChange={setReadyToConvert} reloadKey={reloadKey} />}
         />
       </main>
     </div>
