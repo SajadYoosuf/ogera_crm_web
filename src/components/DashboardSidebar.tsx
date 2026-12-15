@@ -28,6 +28,11 @@ const HEAD_ONLY_MENU = new Set(["employees", "field-map", "attendance", "expense
 /** Menu entries only non-head (staff) roles see. */
 const STAFF_ONLY_MENU = new Set(["my-expenses"]);
 
+/** Menu entries that need a permission (resource, action), checked with canDo. */
+const PERMISSION_MENU: Record<string, [resource: string, action: string]> = {
+  invoices: ["invoices", "read"],
+};
+
 const menuItems: MenuItem[] = [
   {
     id: "dashboard",
@@ -98,6 +103,18 @@ const menuItems: MenuItem[] = [
       <>
         <rect x="3" y="3" width="18" height="18" rx="2" />
         <path d="M3 9h18M9 21V9" />
+      </>
+    ),
+  },
+  {
+    id: "invoices",
+    label: "Invoices",
+    href: "/dashboard/invoices",
+    category: "MAIN",
+    icon: (
+      <>
+        <path d="M6 2h9l5 5v15H6z" />
+        <path d="M14 2v6h6M9 13h8M9 17h5" />
       </>
     ),
   },
@@ -241,7 +258,7 @@ function setCollapsed(value: boolean) {
 }
 
 export default function DashboardSidebar() {
-  const { user, token, clearSession } = useAuth();
+  const { user, token, clearSession, canDo } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadWa, setUnreadWa] = useState(0);
   const [overdueTasks, setOverdueTasks] = useState(0);
@@ -298,6 +315,8 @@ export default function DashboardSidebar() {
   const visibleMenuItems = menuItems.filter((item) => {
     if (HEAD_ONLY_MENU.has(item.id) && !isLeadHead(user)) return false;
     if (STAFF_ONLY_MENU.has(item.id) && isLeadHead(user)) return false;
+    const needs = PERMISSION_MENU[item.id];
+    if (needs && !canDo(needs[0], needs[1])) return false;
     return true;
   });
 
