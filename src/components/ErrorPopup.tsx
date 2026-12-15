@@ -10,7 +10,7 @@ export default function ErrorPopup({ message, onDismiss }: { message: string; on
       role="alertdialog"
       aria-modal="false"
       aria-labelledby="error-popup-message"
-      className="fixed left-1/2 top-1/2 z-[1200] w-[min(90vw,360px)] -translate-x-1/2 -translate-y-1/2 rounded-[14px] border border-rose-200 bg-white p-5 shadow-2xl"
+      className="fixed inset-x-0 bottom-0 z-[1200] w-full rounded-t-[18px] border border-rose-200 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[min(90vw,360px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[14px] sm:pb-5"
     >
       <div className="flex items-start gap-3">
         <svg className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -23,7 +23,7 @@ export default function ErrorPopup({ message, onDismiss }: { message: string; on
           type="button"
           onClick={onDismiss}
           autoFocus
-          className="h-9 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F]"
+          className="h-11 max-sm:w-full rounded-[8px] bg-[#0E4D3A] px-4 sm:h-9 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F]"
         >
           OK
         </button>
