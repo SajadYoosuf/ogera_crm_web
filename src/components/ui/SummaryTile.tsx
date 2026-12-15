@@ -79,8 +79,9 @@ export function SummaryTile({
           </span>
         )}
       </div>
-      <p className={cn("-mt-1 truncate text-xl font-semibold leading-8 tabular-nums tracking-[-0.025em] sm:text-2xl", Icon && "pr-1", valueClassName)}>{value}</p>
-      {hint && <p className={cn("text-xs leading-5 sm:truncate", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
+      {/* A div, not a p: some values hold a chart or bar, which render divs and are invalid inside a paragraph. */}
+      <div className={cn("-mt-1 truncate text-xl font-semibold leading-8 tabular-nums tracking-[-0.025em] sm:text-2xl", Icon && "pr-1", valueClassName)}>{value}</div>
+      {hint && <p className={cn("truncate text-xs leading-5", dark ? "text-white/65" : "text-navy-500")}>{hint}</p>}
       {children}
     </div>
   );

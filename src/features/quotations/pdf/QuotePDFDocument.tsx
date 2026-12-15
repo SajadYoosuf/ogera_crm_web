@@ -361,6 +361,7 @@ export function QuotePDFDocument({ quote, company, logoSrc, signatureSrc }: Prop
             <Text style={s.addressLabel}>Quotation By</Text>
             <Text style={s.addressName}>{companyName}</Text>
             {company?.address ? <Text style={s.addressDetail}>{company.address}</Text> : null}
+            {quote.gst ? <Text style={s.addressDetail}>GSTIN: {quote.gst.gstin}</Text> : null}
             {company?.pan ? <Text style={s.addressDetail}>PAN: {company.pan}</Text> : null}
             {company?.phone ? <Text style={s.addressDetail}>{company.phone}</Text> : null}
             {company?.email ? <Text style={s.addressDetail}>{company.email}</Text> : null}
@@ -399,7 +400,10 @@ export function QuotePDFDocument({ quote, company, logoSrc, signatureSrc }: Prop
         {quote.items.map((item, idx) => (
           <View key={item.id} style={[s.tableRow, idx % 2 === 1 ? s.tableRowAlt : {}]} wrap={false}>
             <Text style={[s.colNo, s.cellMuted]}>{idx + 1}.</Text>
-            <Text style={[s.colProduct, s.cellText]}>{item.product_name}</Text>
+            <Text style={[s.colProduct, s.cellText]}>
+              {item.product_name}
+              {quote.gst && item.gst_rate ? `\n${item.hsn_code ? `HSN ${item.hsn_code} · ` : ""}GST ${Number(item.gst_rate)}%` : ""}
+            </Text>
             <Text style={[s.colQty, s.cellText]}>{String(item.quantity)}</Text>
             <Text style={[s.colRate, s.cellText]}>{money(item.unit_price)}</Text>
             <Text style={[s.colDiscount, s.cellMuted]}>
@@ -422,6 +426,22 @@ export function QuotePDFDocument({ quote, company, logoSrc, signatureSrc }: Prop
                 <Text style={s.discountValue}>- {money(quote.discount_total)}</Text>
               </View>
             )}
+            {quote.gst ? (
+              <>
+                <View style={s.totalRow}>
+                  <Text style={s.totalLabel}>Taxable value</Text>
+                  <Text style={s.totalValue}>{money(quote.gst.taxable_total)}</Text>
+                </View>
+                <View style={s.totalRow}>
+                  <Text style={s.totalLabel}>CGST (included)</Text>
+                  <Text style={s.totalValue}>{money(quote.gst.cgst_total)}</Text>
+                </View>
+                <View style={s.totalRow}>
+                  <Text style={s.totalLabel}>SGST (included)</Text>
+                  <Text style={s.totalValue}>{money(quote.gst.sgst_total)}</Text>
+                </View>
+              </>
+            ) : null}
             <View style={s.grandRow}>
               <Text style={s.grandLabel}>Total</Text>
               <Text style={s.grandValue}>{money(quote.total_amount)}</Text>
@@ -433,6 +453,12 @@ export function QuotePDFDocument({ quote, company, logoSrc, signatureSrc }: Prop
         <Text style={s.amountWords}>
           Total in words: {amountInWords(quote.total_amount)}
         </Text>
+
+        {quote.gst ? (
+          <Text style={s.amountWords}>
+            Prices include GST ({quote.gst.rates.map((r) => `${Number(r.rate)}%`).join(", ")}). Supply within the state (CGST + SGST).
+          </Text>
+        ) : null}
 
         {/* ── Terms & Conditions ── */}
         {quote.notes ? (

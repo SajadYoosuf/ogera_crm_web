@@ -15,6 +15,9 @@ export type Product = {
   offer_price: string | null;
   sku: string | null;
   description: string | null;
+  /** Optional GST defaults, decimal string such as "18.00". */
+  gst_rate?: string | null;
+  hsn_code?: string | null;
   is_active: boolean;
   data: ProductData;
   created_by: number | null;
@@ -64,6 +67,8 @@ export type ProductCreate = {
   offer_price?: string | null;
   sku?: string | null;
   description?: string | null;
+  gst_rate?: string | null;
+  hsn_code?: string | null;
   is_active?: boolean;
   data?: ProductData;
 };

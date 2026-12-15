@@ -21,6 +21,21 @@ export type QuotationItemResponse = {
   discount: Money;
   line_total: Money;
   sort_order: number;
+  /** GST (optional). null or absent = quoted without GST. Prices include it. */
+  gst_rate?: string | null;
+  hsn_code?: string | null;
+  taxable_value?: Money | null;
+  cgst?: Money | null;
+  sgst?: Money | null;
+};
+
+/** Tax breakdown of a GST quote, computed by the server. */
+export type QuotationGst = {
+  gstin: string;
+  rates: { rate: string; taxable_value: Money; cgst: Money; sgst: Money }[];
+  taxable_total: Money;
+  cgst_total: Money;
+  sgst_total: Money;
 };
 
 export type QuotationListItem = {
@@ -47,7 +62,13 @@ export type QuotationListItem = {
 
 export type QuotationResponse = QuotationListItem & {
   items: QuotationItemResponse[];
+  /** null or absent for a quote without GST. */
+  gst?: QuotationGst | null;
 };
+
+/** POST /quotations/convert-bulk: one outcome per quote. One failure never blocks the others. */
+export type BulkConvertItem = { id: number; quote_no: string | null; ok: boolean; sale_id: number | null; error: string | null };
+export type BulkConvertResponse = { converted: number; failed: number; results: BulkConvertItem[] };
 
 export type QuotationListResponse = {
   items: QuotationListItem[];
