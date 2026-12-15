@@ -21,6 +21,7 @@ import { OrderStatusBadge, PaymentStatusBadge, SaleSourceBadge } from "./compone
 import { PAYMENT_METHOD_LABEL } from "./components/paymentLabels";
 import RecordPaymentModal from "./components/RecordPaymentModal";
 import StatusControl from "./components/StatusControl";
+import SaleInvoiceCard from "@/features/invoices/components/SaleInvoiceCard";
 import type { SaleDetail } from "./types";
 
 const BUTTON =
@@ -246,6 +247,8 @@ export default function SaleDetailView({ saleIdParam }: { saleIdParam: string })
                     </p>
                   </div>
                 </section>
+
+                {token && <SaleInvoiceCard token={token} saleId={sale.id} orderStatus={sale.order_status} />}
 
                 <section className={CARD} aria-labelledby="sale-status">
                   <h2 id="sale-status" className={SECTION_TITLE}>Order status</h2>
