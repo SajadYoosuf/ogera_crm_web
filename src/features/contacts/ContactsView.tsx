@@ -138,7 +138,7 @@ export default function ContactsView() {
           <p className="text-sm text-navy-500">
             {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {(canImportContacts || canExportContacts || canAssignContacts) && (
               <ContactsMoreMenu
                 onImport={canImportContacts ? () => setIoDialog("import") : undefined}
@@ -147,7 +147,7 @@ export default function ContactsView() {
               />
             )}
             {canCreateContact && (
-              <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}>Add contact</Button>
+              <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>} compactOnPhone>Add contact</Button>
             )}
           </div>
         </div>

@@ -331,7 +331,7 @@ export default function LeadsView() {
               ? "Loading leads…"
               : <><span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> {filtered ? "matching leads" : list.total === 1 ? "lead" : "leads"}</>}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {/* Import, export and bulk assign: admin/manager + fine-grained permission. */}
             {(canImport || canExport || canAssign) && (
               <LeadsMoreMenu
@@ -340,7 +340,7 @@ export default function LeadsView() {
                 onBulkAssign={canAssign ? () => setIsBulkAssignOpen(true) : undefined}
               />
             )}
-            {canCreate && <Button variant="primary" onClick={() => setIsCreateOpen(true)} leadingIcon={PLUS_ICON}>Add lead</Button>}
+            {canCreate && <Button variant="primary" onClick={() => setIsCreateOpen(true)} leadingIcon={PLUS_ICON} compactOnPhone>Add lead</Button>}
           </div>
         </div>
 

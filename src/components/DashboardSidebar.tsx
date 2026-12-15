@@ -113,11 +113,11 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
    */
   const NOTCH =
     "lg:mr-0 lg:rounded-l-xl lg:rounded-r-none lg:pr-5 " +
-    // Each corner is a 16px box whose own shape is a quarter circle; its box-shadow paints the page colour
-    // everywhere outside that circle. The browser anti-aliases a real border-radius cleanly, and the shadow
-    // spills 16px into the item so there is never a seam. The nav clips whatever spills past the edge.
-    "lg:before:absolute lg:before:-top-4 lg:before:right-0 lg:before:size-4 lg:before:content-[''] lg:before:rounded-br-[16px] lg:before:shadow-[8px_8px_0_8px_var(--shell-canvas)] " +
-    "lg:after:absolute lg:after:-bottom-4 lg:after:right-0 lg:after:size-4 lg:after:content-[''] lg:after:rounded-tr-[16px] lg:after:shadow-[8px_-8px_0_8px_var(--shell-canvas)]";
+    // Each corner is a 16px box painted with a radial gradient: clear inside a quarter circle, page colour
+    // outside it. A gradient scales cleanly at any zoom or device pixel ratio (the old box-shadow trick
+    // showed small squares when the browser scaled the page to fit, as in tablet emulation).
+    "lg:before:absolute lg:before:-top-4 lg:before:right-0 lg:before:size-4 lg:before:content-[''] lg:before:bg-[radial-gradient(circle_at_0_0,transparent_15.5px,var(--shell-canvas)_16px)] " +
+    "lg:after:absolute lg:after:-bottom-4 lg:after:right-0 lg:after:size-4 lg:after:content-[''] lg:after:bg-[radial-gradient(circle_at_0_100%,transparent_15.5px,var(--shell-canvas)_16px)]";
 
   const renderLink = (item: NavItem) => {
     const isActive = isActivePath(activeHref ?? pathname, item.href);
@@ -131,7 +131,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
         aria-current={isActive ? "page" : undefined}
         title={collapsed ? item.label : undefined}
         aria-label={collapsed ? item.label : undefined}
-        className={`relative mx-3 flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-300/80 motion-reduce:transition-none lg:h-10 ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
+        className={`relative mx-3 flex h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-300/80 motion-reduce:transition-none lg:h-10 lg:[@media(min-height:1000px)]:h-12 ${collapsed ? "lg:justify-center lg:px-0" : ""} ${
           isActive ? `bg-(--shell-canvas) font-semibold text-(--shell-active-fg) ${NOTCH}` : "text-(--shell-fg) hover:bg-(--shell-hover) hover:text-(--shell-fg-strong)"
         }`}
       >
@@ -191,12 +191,12 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
         </div>
 
         {/* Menu: grouped by what the person is doing; items run to the sidebar edge so the active one can open into the page */}
-        <nav aria-label="Primary" className="flex-1 overflow-y-auto overflow-x-hidden pb-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav aria-label="Primary" className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden pb-4 pt-1 [@media(min-height:1000px)]:justify-evenly [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {NAV_GROUPS.map((group, index) => {
             const groupItems = items.filter((item) => item.group === group.key);
             if (groupItems.length === 0) return null;
             return (
-              <div key={group.key} className={index > 0 ? "mt-5" : ""}>
+              <div key={group.key} className={index > 0 ? "mt-5 [@media(min-height:1000px)]:mt-0" : ""}>
                 {group.title && (
                   <>
                     <p className={`mb-1.5 px-8 text-xs font-medium text-(--shell-muted) ${collapsed ? "lg:hidden" : ""}`}>{group.title}</p>
