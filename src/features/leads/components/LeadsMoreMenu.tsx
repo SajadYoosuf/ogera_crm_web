@@ -1,5 +1,6 @@
 "use client";
 
+import { Ellipsis } from "lucide-react";
 import { Button, DropdownMenu, UiIcon, type MenuItem } from "@/components/ui";
 
 /**
@@ -16,7 +17,7 @@ export default function LeadsMoreMenu({ onImport, onExport, onBulkAssign }: { on
     <DropdownMenu
       label="More lead actions"
       items={items}
-      trigger={<Button aria-label="More lead actions" trailingIcon={<UiIcon name="chevron" className="size-3.5" />}>Manage</Button>}
+      trigger={<Button aria-label="More lead actions" compactOnPhone leadingIcon={<Ellipsis className="size-4 sm:hidden" aria-hidden="true" />} trailingIcon={<UiIcon name="chevron" className="size-3.5 max-sm:hidden" />}>Manage</Button>}
     />
   );
 }

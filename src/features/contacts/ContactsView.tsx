@@ -158,10 +158,11 @@ export default function ContactsView() {
             <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
               <div className="max-w-full">
                 <SegmentedControl
+                  className="max-[340px]:[&>button]:px-1"
                   label="Contact type"
                   value={filters.type}
                   onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
+                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.value === "" ? <><span className="max-[360px]:hidden">All Contacts</span><span className="min-[361px]:hidden">All</span></> : tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
                 />
               </div>
               <Input
