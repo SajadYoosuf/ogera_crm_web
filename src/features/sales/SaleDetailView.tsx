@@ -28,6 +28,7 @@ import { formatDateTimeIst, historyLine } from "./detail";
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL } from "./components/SaleBadges";
 import { PAYMENT_METHOD_LABEL } from "./components/paymentLabels";
 import RecordPaymentModal from "./components/RecordPaymentModal";
+import SaleBillDownload from "./components/SaleBillDownload";
 import StatusControl from "./components/StatusControl";
 import type { SaleDetail } from "./types";
 
@@ -257,6 +258,9 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
               <Detail icon={<CalendarDays className="size-4" />} label="Date">{formatDateTimeIst(sale.sold_at)}</Detail>
               {sale.notes && <Detail icon={<NotebookText className="size-4" />} label="Notes"><span className="whitespace-pre-wrap break-words">{sale.notes}</span></Detail>}
             </dl>
+            <div className="mt-4 border-t border-navy-100 pt-4">
+              <SaleBillDownload saleId={sale.id} saleNo={sale.sale_no} />
+            </div>
           </section>
         </aside>
       </div>

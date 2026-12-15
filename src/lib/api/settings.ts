@@ -35,6 +35,11 @@ export type Company = {
   pan: string | null;
   phone: string | null;
   email: string | null;
+  /** Optional GST (backend migration 011). gst_enabled false = plain bills. */
+  gstin: string | null;
+  gst_enabled: boolean;
+  /** Decimal string such as "18.00". */
+  gst_default_rate: string | null;
 };
 
 export type RoleSummary = {
@@ -73,7 +78,7 @@ export const reorderEnum = (token: string, category: EnumCategory, orderedIds: n
 export const getCompany = (token: string) => apiCall<Company>(token, "GET", "/settings/company");
 export const updateCompany = (
   token: string,
-  patch: { company_name?: string; company_logo_url?: string; company_signature_url?: string; address?: string; pan?: string; phone?: string; email?: string },
+  patch: { company_name?: string; company_logo_url?: string; company_signature_url?: string; address?: string; pan?: string; phone?: string; email?: string; gstin?: string; gst_enabled?: boolean; gst_default_rate?: string },
 ) => apiCall<Company>(token, "PATCH", "/settings/company", patch);
 
 async function _uploadImage(token: string, endpoint: string, file: File): Promise<Company> {

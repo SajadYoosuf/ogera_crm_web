@@ -5,6 +5,7 @@
 
 import { apiCall, API_BASE_URL } from "@/lib/api/auth";
 import type {
+  BulkConvertResponse,
   QuotationCreate,
   QuotationListResponse,
   QuotationReject,
@@ -15,6 +16,8 @@ import type {
 
 export type QuotationListQuery = {
   status?: QuoteStatus;
+  /** Only accepted quotes that have no sale yet (the "Ready to convert" list). */
+  ready_to_convert?: boolean;
   contact_id?: number;
   created_by?: number;
   from?: string;
@@ -106,6 +109,11 @@ export async function convertQuotationToSale(
     `/quotations/${id}/convert-to-sale`,
   );
   return { sale_id: body?.sale_id ?? null, sale_no: body?.sale_no ?? null };
+}
+
+/** POST /quotations/convert-bulk: turn many accepted quotes into sales. Up to 200 per request. */
+export function convertQuotationsBulk(token: string, quoteIds: number[]): Promise<BulkConvertResponse> {
+  return apiCall<BulkConvertResponse>(token, "POST", "/quotations/convert-bulk", { quote_ids: quoteIds });
 }
 
 /** Returns a URL to the PDF proxy route that the browser can download from. */

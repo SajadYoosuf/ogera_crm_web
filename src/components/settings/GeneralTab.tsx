@@ -8,7 +8,7 @@
 import Image from "next/image";
 import { Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, ErrorState, Input, Skeleton, Textarea, cn } from "@/components/ui";
+import { Button, Checkbox, ErrorState, Input, Skeleton, Textarea, cn } from "@/components/ui";
 import { RECORD_BAND, RecordPanel } from "@/components/ui/Record";
 import { useAuth } from "@/context/AuthContext";
 import { getCompany, updateCompany, uploadLogo, uploadSignature, type Company } from "@/lib/api/settings";
@@ -68,12 +68,25 @@ function fieldsFrom(c: Company): Fields {
   return { name: c.company_name, address: c.address ?? "", pan: c.pan ?? "", phone: c.phone ?? "", email: c.email ?? "" };
 }
 
+type GstFields = { enabled: boolean; gstin: string; rate: string };
+
+function gstFrom(c: Company): GstFields {
+  return { enabled: Boolean(c.gst_enabled), gstin: c.gstin ?? "", rate: c.gst_default_rate ?? "" };
+}
+
+// 2 digit state code, 10 character PAN, entity number, "Z", check character. The server checks it again.
+const GSTIN_PATTERN = /^(0[1-9]|[1-2][0-9]|3[0-8]|97|99)[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const RATE_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
+
 export default function GeneralTab() {
   const { token } = useAuth();
   const [company, setCompany] = useState<Company | null>(null);
   const [fields, setFields] = useState<Fields>({ name: "", address: "", pan: "", phone: "", email: "" });
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [gst, setGst] = useState<GstFields>({ enabled: false, gstin: "", rate: "" });
+  const [gstBusy, setGstBusy] = useState(false);
+  const [gstShowErrors, setGstShowErrors] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [sigBusy, setSigBusy] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
@@ -85,6 +98,7 @@ export default function GeneralTab() {
       const data = await getCompany(token);
       setCompany(data);
       setFields(fieldsFrom(data));
+      setGst(gstFrom(data));
     } catch (caught) { setLoadError(errorText(caught, "Company details could not be loaded.")); }
   }, [token]);
 
@@ -113,6 +127,35 @@ export default function GeneralTab() {
       setNotice({ text: "Company profile saved.", tone: "ok" });
     } catch (caught) { setNotice({ text: errorText(caught, "Could not save."), tone: "error" }); }
     finally { setBusy(false); }
+  }
+
+  const gstinValue = gst.gstin.trim().toUpperCase();
+  const gstErrors: { gstin?: string; rate?: string } = {};
+  if (gstinValue && !GSTIN_PATTERN.test(gstinValue)) gstErrors.gstin = "Enter a valid 15-character GSTIN, for example 32ABCDE1234F1Z5.";
+  if (gst.enabled && !gstinValue) gstErrors.gstin = "Enter the GSTIN before turning GST on.";
+  if (gst.rate.trim() && (!RATE_PATTERN.test(gst.rate.trim()) || Number(gst.rate) > 100)) gstErrors.rate = "Enter a rate from 0 to 100.";
+  if (gst.enabled && !gst.rate.trim()) gstErrors.rate = "Enter the default rate used when a product has none.";
+  const gstDirty = company !== null && (
+    gst.enabled !== Boolean(company.gst_enabled) ||
+    gstinValue !== (company.gstin ?? "") ||
+    gst.rate.trim() !== (company.gst_default_rate ?? "")
+  );
+
+  async function saveGst() {
+    if (!token || !company) return;
+    setGstShowErrors(true);
+    if (gstErrors.gstin || gstErrors.rate) return;
+    setGstBusy(true); setNotice(null);
+    try {
+      const data = await updateCompany(token, {
+        gstin: gstinValue,
+        gst_enabled: gst.enabled,
+        ...(gst.rate.trim() ? { gst_default_rate: gst.rate.trim() } : {}),
+      });
+      setCompany(data); setGst(gstFrom(data)); setGstShowErrors(false);
+      setNotice({ text: data.gst_enabled ? "GST is on. New bills will show the tax split." : "GST settings saved.", tone: "ok" });
+    } catch (caught) { setNotice({ text: errorText(caught, "Could not save GST settings."), tone: "error" }); }
+    finally { setGstBusy(false); }
   }
 
   async function handleLogoUpload(file: File) {
@@ -194,6 +237,50 @@ export default function GeneralTab() {
               <ImageRow label="Company logo" hint="PNG or JPEG, up to 2 MB, about 240 × 80 px" currentUrl={company.company_logo_url} onUpload={handleLogoUpload} onRemove={handleLogoRemove} busy={logoBusy} />
               <ImageRow label="Authorised signature" hint="PNG or JPEG, up to 2 MB, transparent works best" currentUrl={company.company_signature_url} onUpload={handleSigUpload} onRemove={handleSigRemove} busy={sigBusy} />
             </div>
+          </RecordPanel>
+
+          <RecordPanel title="GST">
+            <form onSubmit={(e) => { e.preventDefault(); if (gstDirty) void saveGst(); }} className="space-y-4" noValidate>
+              <Checkbox
+                label="Charge GST on bills"
+                description="Prices you enter already include GST. Bills show the taxable value with CGST and SGST, and totals do not change."
+                checked={gst.enabled}
+                disabled={gstBusy}
+                onCheckedChange={(checked) => setGst((prev) => ({ ...prev, enabled: checked }))}
+              />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input
+                  label="GSTIN"
+                  value={gst.gstin}
+                  maxLength={15}
+                  disabled={gstBusy}
+                  autoCapitalize="characters"
+                  placeholder="32ABCDE1234F1Z5"
+                  hint="15 characters. The first 2 digits are your state code (Kerala is 32)."
+                  error={gstShowErrors ? gstErrors.gstin : undefined}
+                  onChange={(e) => setGst((prev) => ({ ...prev, gstin: e.target.value.toUpperCase() }))}
+                />
+                <Input
+                  label="Default GST rate (%)"
+                  inputMode="decimal"
+                  value={gst.rate}
+                  maxLength={6}
+                  disabled={gstBusy}
+                  placeholder="18"
+                  hint="Used for products that have no GST rate of their own."
+                  error={gstShowErrors ? gstErrors.rate : undefined}
+                  onChange={(e) => setGst((prev) => ({ ...prev, rate: e.target.value }))}
+                />
+              </div>
+              <p className="rounded-control bg-navy-50 px-3.5 py-2.5 text-xs text-navy-600">
+                Applies to sales made after you turn it on. Older sales keep the way they were billed. Supply within your state only (CGST and SGST).
+              </p>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={gstBusy || !gstDirty} className="w-full sm:w-auto">
+                  {gstBusy ? "Saving…" : "Save GST settings"}
+                </Button>
+              </div>
+            </form>
           </RecordPanel>
         </div>
 
