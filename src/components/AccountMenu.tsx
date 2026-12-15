@@ -24,7 +24,7 @@ export default function AccountMenu() {
         { key: "logout", label: "Log out", icon: <LogOut className="size-4" />, danger: true, onSelect: () => { clearSession(); router.push("/"); } },
       ]}
       trigger={
-        <button type="button" aria-label={`Account menu for ${name}`} className="group flex h-11 items-center gap-2 rounded-control pr-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:h-9">
+        <button type="button" aria-label={`Account menu for ${name}`} className="tap group flex h-11 items-center gap-2 rounded-control pr-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:h-9">
           <span className="flex size-9 items-center justify-center rounded-full bg-brand-gradient text-sm font-semibold text-white shadow-brand sm:size-8">{name.charAt(0).toUpperCase()}</span>
           <ChevronDown className="hidden size-4 text-navy-500 transition-colors group-hover:text-navy-800 sm:block" aria-hidden="true" />
         </button>

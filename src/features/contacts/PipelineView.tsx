@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui";
-import PipelineTabBar, { type PipelineTab } from "./components/PipelineTabBar";
+import { EmptyState, ErrorState, Input, SegmentedControl, Skeleton, UiIcon } from "@/components/ui";
+import DateRangePicker from "@/components/DateRangePicker";
+import type { FilterGroup } from "@/components/FilterPanel";
 import PipelineBoard from "./components/PipelineBoard";
-import PipelineFilterBar, { NO_PIPELINE_FILTERS, type FilterOption, type PipelineFilterValues } from "./components/PipelineFilterBar";
+import ContactsFilterMenu from "./components/ContactsFilterMenu";
+import { DealSummaryStrip } from "./components/DealSummaryStrip";
 import { useContactLookups } from "./hooks/useContactLookups";
 import { useContactActions } from "./hooks/useContactActions";
 import ContactDialogs from "./components/ContactDialogs";
@@ -20,16 +22,32 @@ import {
   listPipelineStages,
   listPipelineContacts,
   setContactStage,
-  type ApiContact,
   type PipelineFilters,
   type PipelineStageItem,
   type PipelineContact,
 } from "./api/contacts";
-import { fromApi } from "./utils";
-import { centsToRupees, sumProductCents, usePipelineProductTotals } from "./hooks/usePipelineProductTotals";
-import { formatRupees } from "@/lib/shared/format";
+import { boardCache } from "./pipelineBoardCache";
+import { STUCK_DAYS, matchesFocus, summarise, type DealFocus } from "./dealStages";
 
 const SEARCH_DELAY_MS = 300;
+
+export type PipelineTab = "consumer" | "partner" | "dealer";
+
+const TABS: { value: PipelineTab; label: string }[] = [
+  { value: "consumer", label: "Consumer" },
+  { value: "partner", label: "Partner" },
+  { value: "dealer", label: "Dealer" },
+];
+
+type PipelineFilterValues = { search: string; source: string; assignedTo: string; branch: string; from: string; to: string };
+const NO_PIPELINE_FILTERS: PipelineFilterValues = { search: "", source: "", assignedTo: "", branch: "", from: "", to: "" };
+type PanelKey = "source" | "branch" | "assignedTo";
+
+const FOCUS_LABEL: Record<Exclude<DealFocus, null>, string> = {
+  stuck: `Stuck ${STUCK_DAYS}+ days`,
+  salePending: "Sale pending",
+};
+
 
 export default function PipelineView() {
   const { token } = useAuth();
@@ -41,11 +59,25 @@ export default function PipelineView() {
   const [stages, setStages] = useState<PipelineStageItem[]>([]);
   const [contacts, setContacts] = useState<PipelineContact[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  // Which tab the board on screen belongs to. Coming back to the page refetches in the background and keeps the
+  // board; only a different tab (whose cards would be wrong) or an empty board shows the skeleton.
+  const [boardTab, setBoardTab] = useState<PipelineTab | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [counts, setCounts] = useState<Record<PipelineTab, number>>({ consumer: 0, partner: 0, dealer: 0 });
+  // Deals per tab, known once that tab has loaded.
+  const [counts, setCounts] = useState<Partial<Record<PipelineTab, number>>>({});
+  // "Stuck" or "Sale pending" from the summary strip: the board shows only those deals.
+  const [focus, setFocus] = useState<DealFocus>(null);
+  // When the board was loaded. Days in stage are measured from here, so every card agrees and memoised cards keep still.
+  const [now, setNow] = useState(() => Date.now());
+  // While a big board downloads: how many contacts are in so far, of how many.
+  const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const requestSeq = useRef(0);
+  const loadAbort = useRef<AbortController | null>(null);
+  // The cache entry the board on screen came from, so a moved card is moved there too.
+  const boardKey = useRef<string | null>(null);
 
   const hasFilters = Object.values(filters).some(Boolean);
+  const showSkeleton = (isLoading && (boardTab !== tab || stages.length === 0)) || (boardTab === null && !error);
 
   // Search waits for a short pause after typing, so the board is not reloaded on every key.
   useEffect(() => {
@@ -68,21 +100,51 @@ export default function PipelineView() {
       if (!token) return;
       // Only the newest request may update the board, so a slow earlier response cannot overwrite newer filters.
       const seq = ++requestSeq.current;
-      // A silent reload (after a change in the detail modal) keeps the current board on screen instead of showing the spinner.
-      if (!options.silent) {
+      loadAbort.current?.abort();
+      const controller = new AbortController();
+      loadAbort.current = controller;
+      const cacheKey = `${token}|${contactType}|${JSON.stringify(apiFilters)}`;
+      const cached = boardCache.get(cacheKey);
+      // A board seen before shows at once and is refreshed quietly; so is a reload after a change in the detail modal.
+      const silent = options.silent || Boolean(cached);
+      boardKey.current = cacheKey;
+      if (cached) {
+        setStages(cached.stages);
+        setContacts(cached.contacts);
+        setBoardTab(contactType);
+        setCounts((prev) => ({ ...prev, [contactType]: cached.contacts.length }));
+      }
+      if (!silent) {
         setIsLoading(true);
         setError(null);
       }
+      const stagesRequest = listPipelineStages(token, contactType);
+      // A first load fills the board in as pages arrive: the columns appear as soon as the stages are in.
+      if (!silent) {
+        stagesRequest.then((loaded) => { if (seq === requestSeq.current) setStages(loaded); }, () => undefined);
+      }
+      const onProgress = silent ? undefined : (loaded: PipelineContact[], total: number) => {
+        if (seq !== requestSeq.current) return;
+        setContacts(loaded);
+        setBoardTab(contactType);
+        setProgress(loaded.length < total ? { loaded: loaded.length, total } : null);
+      };
       // Settled separately: the stage columns must still show when only the contacts request fails.
       const [stagesResult, contactsResult] = await Promise.allSettled([
-        listPipelineStages(token, contactType),
-        listPipelineContacts(token, contactType, apiFilters),
+        stagesRequest,
+        listPipelineContacts(token, contactType, apiFilters, { onProgress, signal: controller.signal }),
       ]);
-      if (seq !== requestSeq.current) return;
+      if (seq !== requestSeq.current || controller.signal.aborted) return;
+      setProgress(null);
+      setNow(Date.now());
+      if (stagesResult.status === "fulfilled" && contactsResult.status === "fulfilled") {
+        boardCache.set(cacheKey, { stages: stagesResult.value, contacts: contactsResult.value });
+      }
       const loadedContacts = contactsResult.status === "fulfilled" ? contactsResult.value : [];
       // Cleared on failure, so another tab's columns are never left on screen.
       setStages(stagesResult.status === "fulfilled" ? stagesResult.value : []);
       setContacts(loadedContacts);
+      setBoardTab(contactType);
       setCounts((prev) => ({ ...prev, [contactType]: loadedContacts.length }));
       if (stagesResult.status === "rejected") setError("Failed to load deals. Please try again.");
       else if (contactsResult.status === "rejected") setError("Failed to load contacts. Please try again.");
@@ -93,7 +155,11 @@ export default function PipelineView() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(tab); }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // Hidden or unmounted: stop downloading. Showing the page again starts a fresh (quiet) load.
+      loadAbort.current?.abort();
+    };
   }, [load, tab]);
 
   // Edit, delete and the detail modal are the same as on the Contacts page. Any change reloads the board quietly.
@@ -104,8 +170,8 @@ export default function PipelineView() {
     onChanged: () => load(tab, { silent: true }),
   });
 
-  const productTotals = usePipelineProductTotals(contacts);
-  const boardTotalCents = sumProductCents(contacts, productTotals);
+  const summary = useMemo(() => summarise(contacts, now), [contacts, now]);
+  const visibleContacts = useMemo(() => (focus ? contacts.filter((contact) => matchesFocus(contact, focus, now)) : contacts), [contacts, focus, now]);
 
   // Drag and drop: a card dropped on a column moves the contact to that stage. Lost and Inactive need a
   // loss reason, so those drops open the reason form first, as the contact modal does.
@@ -121,10 +187,13 @@ export default function PipelineView() {
   // The card moves at once and the server is told afterwards. If the server refuses, the card goes back.
   async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
     if (!token) return;
-    const before = contacts;
-    setContacts((current) => current.map((item) => (item.id === contact.id
-      ? { ...item, lead_stage: { stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label, changed_at: new Date().toISOString() } }
-      : item)));
+    const patch = (changes: Partial<PipelineContact>) => {
+      const update = (list: PipelineContact[]) => list.map((item) => (item.id === contact.id ? { ...item, ...changes } : item));
+      setContacts(update);
+      const entry = boardKey.current ? boardCache.get(boardKey.current) : undefined;
+      if (entry) boardCache.set(boardKey.current!, { ...entry, contacts: update(entry.contacts) });
+    };
+    patch({ lead_stage: { stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label, changed_at: new Date().toISOString() } });
     setPendingMove(null);
     setMoveBusy(true);
     setMoveError("");
@@ -132,10 +201,11 @@ export default function PipelineView() {
       const result = await setContactStage(token, contact.id, stage.id, details);
       if (result.sale_prompt) setSalePrompt({ id: contact.id, name: contact.name });
       if (result.quotation_prompt) setQuotationPrompt({ id: contact.id, name: contact.name });
-      // Quiet refresh in the background, so the board matches the server without a spinner.
-      void load(tab, { silent: true });
+      // The card already shows the new stage. The one other field a move changes is "Sale pending": on at Won
+      // (no sale is made after this move yet), off anywhere else. So no reload of thousands of contacts per drop.
+      patch({ sale_pending: stage.slug === "won" });
     } catch (err) {
-      setContacts(before);
+      patch({ lead_stage: contact.lead_stage, sale_pending: contact.sale_pending });
       setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
     } finally {
       setMoveBusy(false);
@@ -159,22 +229,33 @@ export default function PipelineView() {
     void moveRef.current(contact, stage);
   }, [setMoveError, setPendingMove]);
 
-  const actionsRef = useRef(actions);
-  useEffect(() => { actionsRef.current = actions; });
-  const openCard = useCallback((c: PipelineContact) => actionsRef.current.openDetail(fromApi(c as unknown as ApiContact)), []);
+  const openCard = useCallback((c: PipelineContact) => router.push(`/dashboard/contacts/${c.id}?from=deals`), [router]);
 
-  const handleTabChange = (next: PipelineTab) => {
-    setTab(next);
-  };
+  const createSale = useCallback((c: PipelineContact) => router.push(`/dashboard/sales/new?contactId=${c.id}&source=pipeline`), [router]);
 
-  const sourceOptions: FilterOption[] = leadSources.map((item) => ({ value: String(item.id), label: item.name }));
-  const branchOptions: FilterOption[] = branches.map((item) => ({ value: String(item.id), label: item.name }));
-  const employeeOptions: FilterOption[] = employees
-    .filter((employee) => employee.is_active)
-    .map((employee) => ({ value: String(employee.id), label: employee.name }));
+  // Source, branch and (for heads) owner sit in the Filter panel, as on the Contacts page.
+  const filterGroups: FilterGroup[] = [
+    { key: "source", label: "Lead source", value: filters.source, options: leadSources.map((item) => ({ value: String(item.id), label: item.name })) },
+    { key: "branch", label: "Branch", value: filters.branch, options: branches.map((item) => ({ value: String(item.id), label: item.name })) },
+    ...(canAssign ? [{
+      key: "assignedTo",
+      label: "Owner",
+      value: filters.assignedTo,
+      options: employees.filter((employee) => employee.is_active).map((employee) => ({ value: String(employee.id), label: employee.name })),
+    }] : []),
+  ];
+  const setFilter = (key: string, value: string) => setFilters((current) => ({ ...current, [key as PanelKey]: value }));
+  const clearPanel = () => setFilters((current) => ({ ...current, source: "", branch: "", assignedTo: "" }));
+  const clearAll = () => { setFilters(NO_PIPELINE_FILTERS); setFocus(null); };
+  const chips = filterGroups
+    .filter((group) => group.value)
+    .map((group) => ({ key: group.key, label: group.label, value: group.options.find((option) => option.value === group.value)?.label ?? group.value }));
+  // The strip waits for the whole board, so its figures do not climb while pages arrive.
+  const boardReady = !showSkeleton && boardTab === tab && !progress;
 
   return (
-    <div className="flex h-full flex-col">
+    // Phones: the page scrolls and the board has a fixed height under the summary. Wider: everything fits the screen.
+    <div className="flex flex-col sm:h-full">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Deals</h1>
@@ -182,58 +263,116 @@ export default function PipelineView() {
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-7 sm:py-6">
-        <div className="flex shrink-0 flex-col gap-3 rounded-card border border-navy-200/70 bg-white p-3 shadow-card sm:p-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <PipelineTabBar active={tab} onChange={handleTabChange} />
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-navy-500">
-              <span><span className="font-medium tabular-nums text-navy-900">{counts[tab]}</span> contacts</span>
-              {stages.length > 0 && <span><span className="font-medium tabular-nums text-navy-900">{stages.length}</span> stages</span>}
-              {contacts.length > 0 && <span>Needed <span className="font-medium tabular-nums text-brand-700">{formatRupees(centsToRupees(boardTotalCents))}</span></span>}
-            </p>
+      <div className="flex flex-col gap-4 px-4 py-4 sm:min-h-0 sm:flex-1 sm:px-7 sm:py-5">
+        <DealSummaryStrip summary={boardReady ? summary : null} focus={focus} onFocusChange={setFocus} />
+
+        <div className="shrink-0 rounded-card border border-navy-200/70 bg-white shadow-card">
+          <div className="flex flex-col gap-3 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+              <div className="max-w-full overflow-x-auto">
+                <SegmentedControl
+                  label="Deal type"
+                  value={tab}
+                  onValueChange={(value) => setTab(value as PipelineTab)}
+                  options={TABS.map((item) => ({
+                    value: item.value,
+                    label: (
+                      <>
+                        {item.label}
+                        {counts[item.value] !== undefined && (
+                          <span aria-hidden="true" className={`ml-1.5 text-xs tabular-nums ${tab === item.value ? "text-brand-700" : "text-navy-400"}`}>{counts[item.value]!.toLocaleString("en-IN")}</span>
+                        )}
+                      </>
+                    ),
+                  }))}
+                />
+              </div>
+              <Input
+                aria-label="Search deals"
+                type="search"
+                value={filters.search}
+                onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+                placeholder="Search name or phone…"
+                autoComplete="off"
+                enterKeyHint="search"
+                leading={<UiIcon name="search" className="size-4" />}
+                wrapperClassName="w-full md:w-64"
+              />
+            </div>
+            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center xl:w-auto">
+              {progress && (
+                <span role="status" className="text-sm text-navy-500 sm:mr-2">
+                  Loading <span className="font-medium tabular-nums text-navy-900">{progress.loaded.toLocaleString("en-IN")}</span> of {progress.total.toLocaleString("en-IN")}…
+                </span>
+              )}
+              <DateRangePicker label="Created" bare from={filters.from} to={filters.to} onChange={(from, to) => setFilters((current) => ({ ...current, from, to }))} emptyLabel="Any date" className="w-full sm:w-auto" />
+              <ContactsFilterMenu title="Filter deals" groups={filterGroups} onChange={setFilter} onClear={clearPanel} />
+            </div>
           </div>
-          <PipelineFilterBar
-            values={filters}
-            onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
-            onClear={() => setFilters(NO_PIPELINE_FILTERS)}
-            sourceOptions={sourceOptions}
-            branchOptions={branchOptions}
-            employeeOptions={employeeOptions}
-            canAssign={canAssign}
-          />
+
+          {(chips.length > 0 || focus) && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-navy-100 bg-navy-50/50 px-4 py-2.5">
+              {focus && (
+                <button type="button" onClick={() => setFocus(null)} aria-label={`Show all deals, not only ${FOCUS_LABEL[focus].toLowerCase()}`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-warning-200 bg-warning-50 pl-3 pr-2 text-xs font-medium text-warning-600 transition-colors hover:bg-warning-200/60">
+                  <span className="opacity-75">Only</span>
+                  {FOCUS_LABEL[focus]}
+                  <UiIcon name="close" className="size-3" />
+                </button>
+              )}
+              {chips.map((chip) => (
+                <button key={chip.key} type="button" onClick={() => setFilter(chip.key, "")} aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                  <span className="text-brand-600">{chip.label}</span>
+                  {chip.value}
+                  <UiIcon name="close" className="size-3" />
+                </button>
+              ))}
+              <button type="button" onClick={clearAll} className="px-2 text-xs font-medium text-navy-500 transition-colors hover:text-navy-900">Clear all</button>
+            </div>
+          )}
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {isLoading && (
+        <div className="flex h-[72svh] shrink-0 flex-col overflow-hidden sm:h-auto sm:min-h-0 sm:flex-1">
+          {showSkeleton && (
             <div aria-busy="true" aria-label="Loading deals" className="flex h-full gap-3 overflow-hidden">
               {Array.from({ length: 5 }, (_, column) => (
-                <div key={column} className="flex w-[260px] shrink-0 flex-col gap-2 rounded-card border border-navy-200/70 bg-navy-50/80 p-3">
+                <div key={column} className="flex w-[272px] shrink-0 flex-col gap-2 rounded-card border border-navy-200/70 bg-navy-50/80 p-3">
                   <Skeleton className="h-4 w-24" />
-                  {Array.from({ length: 3 - (column % 2) }, (_, card) => <Skeleton key={card} className="h-24 w-full" />)}
+                  <Skeleton className="h-3 w-16" />
+                  {Array.from({ length: 3 - (column % 2) }, (_, card) => <Skeleton key={card} className="h-28 w-full" />)}
                 </div>
               ))}
             </div>
           )}
 
-          {!isLoading && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
+          {!showSkeleton && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
 
           {moveError && !pendingMove && <p role="alert" className="mb-2 text-center text-sm text-danger-600">{moveError}</p>}
 
-          {!isLoading && stages.length > 0 && (
+          {!showSkeleton && !error && focus && visibleContacts.length === 0 && stages.length > 0 && (
+            <p className="pb-2 text-center text-sm text-navy-500">
+              No {FOCUS_LABEL[focus].toLowerCase()} deals here. <button type="button" onClick={() => setFocus(null)} className="font-medium text-brand-700 hover:underline">Show all deals</button>
+            </p>
+          )}
+          {!showSkeleton && !error && !focus && hasFilters && contacts.length === 0 && stages.length > 0 && (
+            <p className="pb-2 text-center text-sm text-navy-500">No deals match these filters.</p>
+          )}
+
+          {!showSkeleton && stages.length > 0 && (
             <PipelineBoard
               stages={stages}
-              contacts={contacts}
-              productTotals={productTotals}
+              contacts={visibleContacts}
+              now={now}
+              openCents={summary.openCents}
               onCardClick={openCard}
               onDropContact={handleDrop}
+              onCreateSale={createSale}
             />
           )}
 
-          {!isLoading && !error && stages.length === 0 && (
+          {!showSkeleton && !error && stages.length === 0 && (
             <EmptyState title="No stages yet" description="An admin can add the deal stages in Settings." />
-          )}
-          {!isLoading && !error && hasFilters && contacts.length === 0 && stages.length > 0 && (
-            <p className="pt-2 text-center text-sm text-navy-500">No contacts match these filters.</p>
           )}
         </div>
       </div>

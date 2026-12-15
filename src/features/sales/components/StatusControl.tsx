@@ -20,10 +20,13 @@ export default function StatusControl({
   token,
   sale,
   onUpdated,
+  quiet = false,
 }: {
   token: string;
   sale: SaleDetail;
   onUpdated: (updated: SaleDetail) => void;
+  /** All buttons secondary, for a card that already has the page's primary action. */
+  quiet?: boolean;
 }) {
   const [pending, setPending] = useState<"confirmed" | "delivered" | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -52,7 +55,7 @@ export default function StatusControl({
   return (
     <div className="flex flex-col gap-2">
       {next.map((status) => (
-        <Button key={status} variant={status === "delivered" ? "primary" : "secondary"} className="w-full" onClick={() => setPending(status)}>
+        <Button key={status} variant={status === "delivered" && !quiet ? "primary" : "secondary"} className="w-full" onClick={() => setPending(status)}>
           Mark as {ORDER_STATUS_LABEL[status].toLowerCase()}
         </Button>
       ))}

@@ -1,9 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { buttonClass } from "@/components/ui";
 
-export const GHOST = "inline-flex h-11 items-center justify-center rounded-xl border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F6F4] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10";
-const PRIMARY = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0E7A4F] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0B6742] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-10";
+/** Report buttons use the shared Button styles, so they match every other screen. */
+export const GHOST = buttonClass("secondary", "md");
+const PRIMARY = buttonClass("primary", "md");
 
 type Props = {
   children: ReactNode;
@@ -17,7 +19,7 @@ type Props = {
 /** The filter strip that floats over the bottom edge of the hero. Date, employee, status, reset and PDF. */
 export default function ReportFilterBar({ children, filtered, onReset, pdfBusy, pdfDisabled, onPdf }: Props) {
   return (
-    <section aria-label="Filters" className="relative z-10 -mt-9 rounded-2xl bg-white p-3 ring-1 ring-[#DCE6E0] sm:p-3.5">
+    <section aria-label="Filters" className="relative z-10 rounded-card border border-navy-200 bg-white p-3 shadow-card sm:p-3.5">
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
         {children}
         <div className="flex gap-2 sm:col-span-2 lg:ml-auto lg:col-span-1">

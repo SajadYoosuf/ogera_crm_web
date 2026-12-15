@@ -41,14 +41,20 @@ const ACTION_WORDS: Record<string, string> = {
   items_changed: "Items changed",
 };
 
+/** "10000.00" → "₹10,000"; anything that is not a number is shown as it came. */
+function rupeeText(value: string): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : value;
+}
+
 /** One readable line per history row, e.g. "Status changed: placed → confirmed". */
 export function historyLine(row: SaleDetailHistory): string {
   if (row.entity_type === "sale_payment") {
-    return row.new_value ? `Payment of ₹${row.new_value} recorded` : "Payment recorded";
+    return row.new_value ? `Payment of ${rupeeText(row.new_value)} recorded` : "Payment recorded";
   }
   const word = ACTION_WORDS[row.action] ?? row.action;
   if (row.old_value && row.new_value) {
-    if (row.action === "items_changed") return `${word}: total ₹${row.old_value} → ₹${row.new_value}`;
+    if (row.action === "items_changed") return `${word}: total ${rupeeText(row.old_value)} → ${rupeeText(row.new_value)}`;
     return `${word}: ${row.old_value} → ${row.new_value}`;
   }
   if (row.new_value) return `${word}: ${row.new_value}`;

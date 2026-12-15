@@ -126,9 +126,9 @@ describe("ContactFieldsTab", () => {
     }));
   });
 
-  it("hides a field with one click", async () => {
+  it("hides a field with its switch", async () => {
     render(<ContactFieldsTab />);
-    fireEvent.click(await screen.findByRole("button", { name: "Hide Tank Type" }));
+    fireEvent.click(await screen.findByRole("switch", { name: "Show Tank Type on forms" }));
     await waitFor(() => expect(updateContactField).toHaveBeenCalledWith("tok", 1, { is_active: false }));
   });
 });

@@ -11,6 +11,7 @@
  * The name is a real button, so the lead can be opened from the keyboard too.
  */
 
+import { StatusPill } from "@/components/ui";
 import type { ReactNode } from "react";
 import FilterSelect from "@/components/FilterSelect";
 import LeadStatusSelect from "@/features/leads/components/LeadStatusSelect";
@@ -48,10 +49,10 @@ export default function LeadCard({
         <button
           type="button"
           onClick={onOpen}
-          className="min-h-11 min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#7EE2A8]"
+          className="min-h-11 min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
         >
-          <span className="block truncate text-[15px] font-semibold text-[#1A1C21]">{name}</span>
-          <span className="mt-0.5 block truncate text-[13px] tabular-nums text-[#6B7080]">
+          <span className="block truncate text-[15px] font-medium text-navy-900">{name}</span>
+          <span className="mt-0.5 block truncate text-[13px] tabular-nums text-navy-500">
             {lead.phone || "No phone number"}
           </span>
         </button>
@@ -60,26 +61,26 @@ export default function LeadCard({
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
         {lead.source_name
-          ? <span className="inline-flex items-center rounded-[6px] bg-[#EEF4FF] px-2 py-[3px] font-semibold text-[#1D5BBF]">{lead.source_name}</span>
-          : <span className="text-[#8A8F9C]">No source</span>}
-        {lead.branch_name && <span className="capitalize text-[#3A3E4A]">· {lead.branch_name}</span>}
+          ? <span className="font-medium text-navy-700">{lead.source_name}</span>
+          : <span className="text-navy-400">No source</span>}
+        {lead.branch_name && <span className="capitalize text-navy-600">· {lead.branch_name}</span>}
         <span className={`tabular-nums ${createdAtClass(lead.created_at, lead.status)}`} title={formatCreatedAtFull(lead.created_at)}>
           · {formatCreatedAt(lead.created_at)}
         </span>
-        <span className="text-[#3A3E4A]">· {lead.whatsapp_sent ? "WhatsApp sent" : "WhatsApp not sent"}</span>
+        <span className="text-navy-600">· {lead.whatsapp_sent ? "WhatsApp sent" : "WhatsApp not sent"}</span>
       </div>
 
       {lead.tags && lead.tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {lead.tags.map((tag) => (
-            <span key={tag} className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-[#4B5060]">{tag}</span>
+            <StatusPill key={tag} dot={false} size="sm">{tag}</StatusPill>
           ))}
         </div>
       )}
 
       <div className="mt-3 grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-2" onClick={(e) => e.stopPropagation()}>
         <div className="min-w-0">
-          <span className="mb-1 block text-xs font-semibold text-[#6B7080]">Status</span>
+          <span className="mb-1 block text-xs font-medium text-navy-600">Status</span>
           <LeadStatusSelect
             status={lead.status}
             statuses={statuses}
@@ -92,7 +93,7 @@ export default function LeadCard({
         </div>
         {canManage && (
           <div className="min-w-0">
-            <span className="mb-1 block text-xs font-semibold text-[#6B7080]">Assigned to</span>
+            <span className="mb-1 block text-xs font-medium text-navy-600">Assigned to</span>
             <div className={isAssigneeUpdating ? "pointer-events-none opacity-50" : ""}>
               <FilterSelect
                 clearable label="Assign" className="w-full"
@@ -105,7 +106,7 @@ export default function LeadCard({
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#6B7080]">
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-navy-500">
         {lead.created_by_name ? <span className="truncate">Created by {lead.created_by_name}</span> : <span />}
       </div>
     </li>

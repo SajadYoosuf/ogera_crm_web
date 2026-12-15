@@ -20,9 +20,6 @@ import { QuotePDFDocument, type CompanyInfo } from "@/features/quotations/pdf/Qu
 import type { QuotationResponse } from "@/features/quotations/types";
 import { API_ORIGIN } from "@/lib/api/auth";
 
-// react-pdf uses Node APIs, so this route must not run on the Edge runtime.
-export const runtime = "nodejs";
-
 
 /** Resolve a relative /uploads/… path or absolute http(s) URL to a full URL. */
 function resolveUrl(path: string): string {

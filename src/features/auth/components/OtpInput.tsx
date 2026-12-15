@@ -58,14 +58,14 @@ export default function OtpInput({ digits, onChange, disabled }: OtpInputProps) 
   }
 
   return (
-    <div className="login-otp-row" role="group" aria-label="Verification code">
+    <div className="grid grid-cols-6 gap-2" role="group" aria-label="Verification code">
       {digits.map((digit, index) => (
         <input
           key={index}
           ref={(element) => {
             inputs.current[index] = element;
           }}
-          className="login-otp-box"
+          className="h-13 w-full min-w-0 rounded-control border border-navy-200 bg-white text-center text-xl font-semibold tabular-nums text-navy-900 shadow-xs outline-none focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:bg-navy-50 disabled:text-navy-500"
           type="text"
           inputMode="numeric"
           autoComplete={index === 0 ? "one-time-code" : "off"}

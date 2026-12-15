@@ -8,6 +8,7 @@ import type { ContactKind, DashboardSummary, TeamRow } from "../api/dashboard";
 import { agoText, shortDay } from "../format";
 import { Card, Empty } from "./Card";
 import { ChevronPipeline, DonutChart, SegmentedBar, TrendChart } from "@/components/ui/charts";
+import { CHART } from "@/components/ui/charts/palette";
 import { BarList, ColumnChart, SERIES_GREEN, SERIES_NAVY } from "./Charts";
 import { RecentList } from "./Lists";
 
@@ -48,11 +49,13 @@ export function SourcesCard({ data }: { data: DashboardSummary }) {
   const slices = sorted.slice(0, 4).map((r) => ({ key: String(r.source_id ?? r.name), label: r.name, value: r.count }));
   const rest = sorted.slice(4).reduce((sum, r) => sum + r.count, 0);
   if (rest > 0) slices.push({ key: "other", label: "Other sources", value: rest });
+  // Same colours as the donut: the four biggest sources, then one for the rest.
+  const dot = (index: number) => CHART.series[Math.min(index, 4) % CHART.series.length];
   return (
     <Card title="Lead sources" hint={`Leads created ${rangeText(data)}, and how many of them converted`}>
       {rows.length === 0 ? <Empty>No leads were created in these dates.</Empty> : (
-        <div className="space-y-5">
-          <DonutChart title="Lead sources" centerLabel="leads" slices={slices} size={148} />
+        <div className="flex flex-col gap-5">
+          <DonutChart title="Lead sources" centerLabel="leads" slices={slices} size={148} className="justify-center" legendClassName="hidden sm:block" />
           <table className="w-full table-fixed text-sm">
             <thead>
               <tr className="border-b border-navy-100 text-left text-[13px] text-navy-500">
@@ -63,9 +66,12 @@ export function SourcesCard({ data }: { data: DashboardSummary }) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((s) => (
+              {sorted.map((s, index) => (
                 <tr key={s.source_id ?? s.name} className="border-b border-navy-100 tabular-nums last:border-0">
-                  <th scope="row" className="truncate py-2.5 text-left font-medium text-navy-900">{s.name}</th>
+                  <th scope="row" className="break-words py-2.5 pr-2 text-left font-medium text-navy-900">
+                    <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-[3px] sm:hidden" style={{ background: dot(index) }} />
+                    {s.name}
+                  </th>
                   <td className="py-2.5 text-right text-navy-700">{s.count}</td>
                   <td className="py-2.5 text-right text-navy-700">{s.converted}</td>
                   <td className="py-2.5 text-right font-medium text-navy-900">{Math.round((s.converted / s.count) * 100)}%</td>
@@ -130,9 +136,11 @@ export function PipelineCard({ data, title }: { data: DashboardSummary; title: s
             type="button"
             aria-pressed={p.type === current.type}
             onClick={() => setKind(p.type)}
-            className={`h-11 whitespace-nowrap rounded-control border px-0.5 !text-[12px] !font-medium transition-colors sm:h-9 sm:!text-[13px] ${p.type === current.type ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 bg-white text-navy-600 hover:bg-navy-50"}`}
+            aria-label={`${KIND_LABELS[p.type]} (${p.total})`}
+            className={`flex min-h-12 min-w-0 flex-col items-center justify-center rounded-control border px-1 !text-[12px] !font-medium leading-tight tabular-nums transition-colors sm:h-9 sm:min-h-0 sm:flex-row sm:gap-1 sm:!text-[13px] ${p.type === current.type ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 bg-white text-navy-600 hover:bg-navy-50"}`}
           >
-            {KIND_LABELS[p.type]} ({p.total})
+            <span>{KIND_LABELS[p.type]}</span>
+            <span>({p.total.toLocaleString()})</span>
           </button>
         ))}
       </div>

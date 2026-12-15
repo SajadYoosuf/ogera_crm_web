@@ -1,5 +1,6 @@
 "use client";
 
+import { Phone, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
@@ -13,6 +14,7 @@ import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMen
 import ContactsSortMenu from "@/features/contacts/components/ContactsSortMenu";
 import ContactsBulkAssignModal from "@/features/contacts/components/BulkAssignModal";
 import ContactDialogs from "@/features/contacts/components/ContactDialogs";
+import { ContactSummaryStrip } from "@/features/contacts/components/ContactSummaryStrip";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
@@ -24,36 +26,28 @@ import { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import { useAuth } from "@/context/AuthContext";
 import { type ApiContactType } from "@/features/contacts/api/contacts";
 import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, type Contact } from "@/features/contacts/utils";
-import { Button, Card, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone } from "@/components/ui";
+import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
 
 const KIND_TONE: Record<string, StatusTone> = { consumer: "info", partner: "brand", dealer: "warning" };
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 const initialOf = (contact: Contact) => (contact.name || contact.phone).charAt(0).toUpperCase();
 // Page buttons with ellipses (1 2 3 … 57), so long lists keep a short pager.
-function pageItems(page: number, totalPages: number): (number | "…")[] {
-  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index + 1);
-  const items: (number | "…")[] = [1];
-  if (page > 3) items.push("…");
-  for (let current = Math.max(2, page - 1); current <= Math.min(totalPages - 1, page + 1); current += 1) items.push(current);
-  if (page < totalPages - 2) items.push("…");
-  items.push(totalPages);
-  return items;
-}
-
 /** Contacts screen: layout and derived options. State and API calls live in the contacts hooks. */
 export default function ContactsView() {
   const lookups = useContactLookups();
   const { leadSources, partnerTypes, districtNames, employees, canAssign } = lookups;
   const {
-    contacts, total, totalPages, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
+    contacts, total, typeCounts, page, setPage, search, setSearch, submittedSearch, filters, hasFilters, sort,
     isLoading, error, loadContacts, changeFilter, changeType, setDateRange, changeSort, clearFilters, clearSearchAndFilters,
   } = useContactsList();
   const actions = useContactActions({
     leadSources, consumerFields: lookups.consumerFields, partnerFields: lookups.partnerFields,
-    onChanged: loadContacts,
+    onChanged: () => { void loadContacts(); setSummaryKey((k) => k + 1); },
   });
   const { openEditor, openDetail, removeContact } = actions;
+  // Bumped after a contact changes, so the summary strip refetches its counts.
+  const [summaryKey, setSummaryKey] = useState(0);
   const { user } = useAuth();
   // Same rule as the Leads page: only admin and manager get import, export and bulk assign.
   const canManage = isLeadHead(user);
@@ -93,9 +87,8 @@ export default function ContactsView() {
     .map((group) => ({ key: group.key, label: group.label, value: group.options.find((option) => option.value === group.value)?.label ?? group.value }));
 
   // Created by / Assigned to are admin and manager columns, so they only show once the employee list loads.
-  const tableColumns = ["Contact", "Contact Type", "Contact Number", "Branch", "Location", "Source", "Stage", ...(canAssign ? ["Created by", "Assigned to"] : [])];
-  const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const rangeEnd = Math.min(page * PAGE_SIZE, total);
+  // Five columns, each one idea: who, where they are in the pipeline, where they are and came from, who owns them, when added.
+  const tableColumns = ["Contact", "Stage", "Location", ...(canAssign ? ["Owner"] : []), "Added"];
   const hasNonTypeFilters = Object.entries(filters).some(([k, v]) => k !== "type" && Boolean(v));
   const genuinelyEmpty = (typeCounts[filters.type || ""] ?? -1) === 0 && !submittedSearch && !hasNonTypeFilters;
   const emptyTypeLabel = filters.type ? (KIND_LABELS[filters.type] ?? filters.type) : "";
@@ -111,17 +104,25 @@ export default function ContactsView() {
   );
 
   const kindPill = (contact: Contact) => <StatusPill tone={KIND_TONE[contact.kind] ?? "neutral"} dot={false}>{KIND_LABELS[contact.kind] ?? contact.kind}</StatusPill>;
-  const dash = <span className="text-navy-300">—</span>;
   const callLink = (contact: Contact) => contact.phone ? (
-    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="inline-flex size-8 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
-      <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" /></svg>
+    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
+      <Phone aria-hidden="true" className="size-4" />
     </a>
   ) : null;
+  // Stage as a pill whose colour says how far along: won green, lost red, negotiating and quoted amber, early stages blue, not started grey.
+  const stagePill = (contact: Contact) => {
+    if (!contact.stage) return <span className="text-[13px] text-navy-400">Not started</span>;
+    const tone: StatusTone = contact.stage === "won" || contact.stage === "repeat_customer" ? "success"
+      : contact.stage === "lost" ? "danger"
+      : contact.stage === "negotiating" || contact.stage === "quoted" ? "warning"
+      : contact.stage === "new_lead" ? "neutral" : "info";
+    return <StatusPill tone={tone} className="capitalize">{contact.stage.replaceAll("_", " ")}</StatusPill>;
+  };
   const avatar = (contact: Contact, size = "size-9") => <span aria-hidden="true" className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100`}>{initialOf(contact)}</span>;
   const nameText = (contact: Contact) => <span className={`font-medium ${contact.name ? "text-navy-900" : "italic text-navy-500"}`}>{contact.name || "Unnamed contact"}</span>;
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex min-h-full shrink-0 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
           <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Contacts</h1>
@@ -150,15 +151,17 @@ export default function ContactsView() {
             )}
           </div>
         </div>
+        <ContactSummaryStrip reloadKey={summaryKey} showUnassigned={canAssign} />
+
         <Card padded={false} accent className="flex flex-col overflow-visible">
           <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
-              <div className="max-w-full overflow-x-auto">
+              <div className="max-w-full">
                 <SegmentedControl
                   label="Contact type"
                   value={filters.type}
                   onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <>{tab.label}<span className={`ml-1.5 text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></> }))}
+                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
                 />
               </div>
               <Input
@@ -196,7 +199,7 @@ export default function ContactsView() {
           <div className="overflow-hidden rounded-b-card">
             {error ? (
               <div className="p-4"><ErrorState title="Unable to load contacts" description={error} onRetry={() => void loadContacts()} /></div>
-            ) : isLoading ? (
+            ) : isLoading && contacts.length === 0 ? (
               <div aria-busy="true" aria-label="Loading contacts" className="divide-y divide-navy-100">
                 {Array.from({ length: PAGE_SIZE }, (_, row) => (
                   <div key={row} className="flex items-center gap-4 px-5 py-3.5">
@@ -214,33 +217,46 @@ export default function ContactsView() {
                 title={genuinelyEmpty ? (emptyTypeLabel ? `No ${emptyTypeLabel.toLowerCase()} contacts yet` : "No contacts yet") : "No matches found"}
                 description={genuinelyEmpty ? (emptyTypeLabel ? `Add your first ${emptyTypeLabel.toLowerCase()} contact to get started.` : "Add your first contact to start building your deals.") : "Try a different search term or adjust your filters."}
                 action={genuinelyEmpty
-                  ? (canCreateContact ? <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)}>Add your first contact</Button> : undefined)
+                  ? (canCreateContact ? <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Add your first contact</Button> : undefined)
                   : <Button onClick={clearSearchAndFilters}>Clear filters</Button>}
               />
             ) : (
               <>
-                <TableWrap className="hidden xl:block">
-                  <Table className="min-w-[1180px]">
+                <TableWrap className="hidden lg:block">
+                  <Table className="min-w-[860px]">
                     <THead>
                       <tr>
                         {tableColumns.map((column) => <Th key={column}>{column}</Th>)}
-                        <Th align="center" className="sticky right-0 z-10 bg-navy-50 shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)]">Action</Th>
+                        <Th className="w-px"><span className="sr-only">Actions</span></Th>
                       </tr>
                     </THead>
                     <tbody>
                       {contacts.map((contact) => (
                         <Tr key={contact.id} interactive onClick={() => openDetail(contact)} className="group">
-                          <Td><div className="flex items-center gap-3">{avatar(contact)}<span className="whitespace-nowrap">{nameText(contact)}</span></div></Td>
-                          <Td>{kindPill(contact)}</Td>
-                          <Td className="whitespace-nowrap text-navy-900">{contact.phone}</Td>
-                          <Td className="whitespace-nowrap capitalize">{contact.branch || dash}</Td>
-                          <Td className="text-navy-500"><span className="block max-w-[10rem] truncate">{contact.district || dash}</span></Td>
-                          <Td className="whitespace-nowrap text-navy-500">{contact.source || dash}</Td>
-                          <Td className="whitespace-nowrap capitalize text-navy-900">{contact.stage ? contact.stage.replaceAll("_", " ") : dash}</Td>
-                          {canAssign && <Td className="whitespace-nowrap">{contact.createdBy || dash}</Td>}
-                          {canAssign && <Td className="whitespace-nowrap">{contact.assignedTo || <span className="text-navy-400">Unassigned</span>}</Td>}
-                          <Td align="center" className="sticky right-0 z-10 bg-white shadow-[-8px_0_8px_-8px_rgba(16,42,67,0.15)] transition-colors group-hover:bg-brand-50" onClick={(event) => event.stopPropagation()}>
-                            <div className="flex items-center justify-center gap-0.5">{callLink(contact)}{rowMenu(contact)}</div>
+                          <Td className="py-3">
+                            <div className="flex items-center gap-3">
+                              {avatar(contact)}
+                              <div className="min-w-0">
+                                <span className="block max-w-[16rem] truncate">{nameText(contact)}</span>
+                                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-navy-500">
+                                  <span className="tabular-nums">{contact.phone}</span>
+                                  {kindPill(contact)}
+                                </span>
+                              </div>
+                            </div>
+                          </Td>
+                          <Td>{stagePill(contact)}</Td>
+                          <Td className="py-3">
+                            <span className="block max-w-[13rem] truncate capitalize text-navy-800">{[contact.branch, contact.district].filter(Boolean).join(", ") || <span className="normal-case text-navy-400">No location</span>}</span>
+                            <span className="block max-w-[13rem] truncate text-xs text-navy-500">{contact.source || "No source"}</span>
+                          </Td>
+                          {canAssign && <Td><PersonChip name={contact.assignedTo} /></Td>}
+                          <Td className="py-3">
+                            <span className="block whitespace-nowrap text-[13px] tabular-nums text-navy-800">{DATE_FORMAT.format(new Date(contact.createdAt))}</span>
+                            {contact.createdBy && <span className="block max-w-[9rem] truncate text-xs text-navy-500">by {contact.createdBy}</span>}
+                          </Td>
+                          <Td align="right" className="w-px py-1.5" onClick={(event) => event.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-0.5">{callLink(contact)}{rowMenu(contact)}</div>
                           </Td>
                         </Tr>
                       ))}
@@ -248,7 +264,7 @@ export default function ContactsView() {
                   </Table>
                 </TableWrap>
 
-                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:hidden">
+                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
                   {contacts.map((contact) => (
                     <li key={contact.id} className="relative rounded-card border border-navy-200/70 bg-white shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass">
                       <button type="button" onClick={() => openDetail(contact)} className="block w-full rounded-card p-4 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
@@ -261,7 +277,7 @@ export default function ContactsView() {
                         </div>
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
                           {kindPill(contact)}
-                          {contact.stage && <StatusPill dot={false} className="capitalize">{contact.stage.replaceAll("_", " ")}</StatusPill>}
+                          {contact.stage && stagePill(contact)}
                         </div>
                         <div className="mt-3 space-y-1 text-xs text-navy-500">
                           {contact.branch && <p className="truncate font-medium capitalize text-navy-700">{contact.branch}</p>}
@@ -279,27 +295,7 @@ export default function ContactsView() {
             )}
 
             {!error && !isLoading && total > 0 && (
-              <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5" aria-label="Contacts pagination">
-                <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{rangeStart}–{rangeEnd}</span> of <span className="font-medium text-navy-800">{total.toLocaleString()}</span> contacts</p>
-                <div className="flex items-center gap-1 rounded-xl bg-navy-100/70 p-1 ring-1 ring-inset ring-navy-200/60">
-                  <button type="button" onClick={() => goToPage(page - 1)} disabled={page === 1} aria-label="Previous page"
-                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-                  </button>
-                  {pageItems(page, totalPages).map((item, index) => item === "…"
-                    ? <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-navy-400">…</span>
-                    : (
-                      <button key={item} type="button" onClick={() => goToPage(item)} aria-current={item === page ? "page" : undefined} aria-label={`Page ${item}`}
-                        className={`flex size-9 items-center justify-center rounded-[10px] text-[13px] tabular-nums transition-colors sm:size-8 ${item === page ? "bg-brand-gradient font-semibold text-white shadow-brand" : "text-navy-600 hover:bg-white hover:text-navy-900 hover:shadow-card"}`}>
-                        {item}
-                      </button>
-                    ))}
-                  <button type="button" onClick={() => goToPage(page + 1)} disabled={page === totalPages} aria-label="Next page"
-                    className="flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8">
-                    <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-                  </button>
-                </div>
-              </nav>
+              <Pager page={page} pageSize={PAGE_SIZE} total={total} noun="contacts" onPage={goToPage} label="Contacts pagination" />
             )}
           </div>
         </Card>
@@ -340,11 +336,11 @@ export default function ContactsView() {
           }}
           extraFilterCount={[filters.partnerType && filters.type === "partner", filters.district, filters.assignedTo, filters.createdBy, filters.createdFrom || filters.createdTo ? "date" : "", submittedSearch].filter(Boolean).length} />
       )}
-      {ioDialog === "import" && <ContactImportModal leadSources={leadSources} onClose={() => setIoDialog(null)} onImported={() => { setPage(1); void loadContacts(); }} />}
+      {ioDialog === "import" && <ContactImportModal leadSources={leadSources} onClose={() => setIoDialog(null)} onImported={() => { setPage(1); void loadContacts(); setSummaryKey((k) => k + 1); }} />}
       <ContactsBulkAssignModal
         isOpen={isBulkAssignOpen}
         onClose={() => setIsBulkAssignOpen(false)}
-        onDone={() => { setPage(1); void loadContacts(); }}
+        onDone={() => { setPage(1); void loadContacts(); setSummaryKey((k) => k + 1); }}
       />
     </div>
   );

@@ -22,12 +22,13 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { request } from "@/lib/api/auth";
+import { clearLookupCache, request } from "@/lib/api/auth";
 import { store } from "@/store";
 import { resetLookups } from "@/store/lookupsSlice";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
 import { getOrRequestPushToken } from "@/lib/firebase";
 import { getMe } from "@/lib/api/auth";
+import { clearPipelineBoardCache } from "@/features/contacts/pipelineBoardCache";
 import { registerFcmToken } from "@/features/notifications/api";
 
 // ---------------------------------------------------------------------------
@@ -254,6 +255,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // starts with a clean store rather than the previous user's data.
     store.dispatch(resetLookups());
     invalidateEnumOptions();
+    clearLookupCache();
+    clearPipelineBoardCache();
   }, []);
 
   const canDo = useCallback((resource: string, action: string): boolean => {

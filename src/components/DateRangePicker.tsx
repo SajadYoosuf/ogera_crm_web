@@ -143,17 +143,17 @@ export default function DateRangePicker({ label, from, to, onChange, className =
     <div ref={rootRef} className={`relative ${className}`}>
       <button type="button" onClick={toggle} aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}: ${summary}`}
         className={plain
-          ? `flex h-[38px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-[8px] border bg-white px-3 text-sm font-medium text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] ${open ? "border-[#0E4D3A]" : "border-[#E1E1E6]"}`
-          : `flex w-full min-h-11 sm:min-h-9 items-center justify-between gap-2 rounded-control border bg-white px-3 text-sm shadow-xs transition-colors hover:border-navy-300 ${open ? "border-brand-600 ring-[3px] ring-brand-600/20" : "border-navy-200"}`}>
+          ? `tap flex min-h-11 sm:min-h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-control border bg-white px-3 text-sm text-navy-700 shadow-xs transition-colors hover:border-navy-300 ${open ? "border-brand-600 ring-[3px] ring-brand-600/20" : "border-navy-200"}`
+          : `tap flex w-full min-h-11 sm:min-h-9 items-center justify-between gap-2 rounded-control border bg-white px-3 text-sm shadow-xs transition-colors hover:border-navy-300 ${open ? "border-brand-600 ring-[3px] ring-brand-600/20" : "border-navy-200"}`}>
         <span className="flex min-w-0 items-center gap-2">
           <svg className="h-4 w-4 shrink-0 text-navy-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /></svg>
-          {!bare && <span className={plain ? "whitespace-nowrap text-[#6B7080]" : "font-medium text-navy-400"}>{label}</span>}
-          <span className={`truncate ${plain ? (hasValue ? "text-[#1A1C21]" : "text-[#6B7080]") : bare ? "font-medium" : "font-bold"} ${plain ? "" : hasValue ? "text-navy-900" : "text-navy-700"}`}>{summary}</span>
+          {!bare && <span className="whitespace-nowrap text-navy-500">{label}</span>}
+          <span className={`truncate font-medium ${hasValue ? "text-navy-900" : "text-navy-700"}`}>{summary}</span>
         </span>
         {hasValue && clearable ? (
           <span role="button" tabIndex={0} aria-label="Clear dates" onClick={(event) => { event.stopPropagation(); onChange("", ""); }}
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onChange("", ""); } }}
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-navy-400 hover:bg-navy-100 hover:text-navy-700">
+            className="grid size-7 shrink-0 place-items-center rounded-full text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700">
             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </span>
         ) : (
@@ -170,7 +170,7 @@ export default function DateRangePicker({ label, from, to, onChange, className =
                 const active = preset.from === from && preset.to === to;
                 return (
                   <button key={preset.label} type="button" onClick={() => applyPreset(preset)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-brand-gradient text-white" : "bg-navy-100 text-navy-700 hover:bg-navy-200"}`}>{preset.label}</button>
+                    className={`tap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${active ? "border-brand-600 bg-brand-50 text-brand-800" : "border-navy-200 bg-white text-navy-700 hover:border-navy-300 hover:bg-navy-50"}`}>{preset.label}</button>
                 );
               })}
             </div>
@@ -180,21 +180,21 @@ export default function DateRangePicker({ label, from, to, onChange, className =
                 <div key={side} className={side === "right" ? "hidden sm:block sm:w-[16.5rem]" : "w-full sm:w-[16.5rem]"}>
                   <div className="mb-2 flex h-9 items-center justify-between">
                     {side === "left" ? (
-                      <button type="button" onClick={() => moveView(-1)} aria-label="Previous month" className="grid h-9 w-9 place-items-center rounded-lg text-navy-600 hover:bg-navy-100"><Chevron dir="left" /></button>
+                      <button type="button" onClick={() => moveView(-1)} aria-label="Previous month" className="tap-square grid size-9 place-items-center rounded-control text-navy-600 transition-colors hover:bg-navy-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"><Chevron dir="left" /></button>
                     ) : <span className="hidden h-9 w-9 sm:block" />}
-                    <p className="text-sm font-bold text-navy-900">{MONTHS[month.m]} {month.y}</p>
+                    <p className="text-[15px] font-semibold tracking-[-0.01em] text-navy-900">{MONTHS[month.m]} {month.y}</p>
                     {/* On phones only the left month shows, so its arrow steps one month; on wider screens the right one carries the arrow. */}
                     {side === "left" ? (
-                      <button type="button" onClick={() => moveView(1)} aria-label="Next month" disabled={!allowFuture && toKey(month.y, month.m + 1, 1) > today} className="grid h-9 w-9 place-items-center rounded-lg text-navy-600 hover:bg-navy-100 disabled:opacity-30 sm:hidden"><Chevron dir="right" /></button>
+                      <button type="button" onClick={() => moveView(1)} aria-label="Next month" disabled={!allowFuture && toKey(month.y, month.m + 1, 1) > today} className="tap-square grid size-9 place-items-center rounded-control text-navy-600 transition-colors hover:bg-navy-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-30 sm:hidden"><Chevron dir="right" /></button>
                     ) : (
-                      <button type="button" onClick={() => moveView(1)} aria-label="Next month" disabled={!allowFuture && toKey(month.y, month.m + 1, 1) > today} className="grid h-9 w-9 place-items-center rounded-lg text-navy-600 hover:bg-navy-100 disabled:opacity-30"><Chevron dir="right" /></button>
+                      <button type="button" onClick={() => moveView(1)} aria-label="Next month" disabled={!allowFuture && toKey(month.y, month.m + 1, 1) > today} className="tap-square grid size-9 place-items-center rounded-control text-navy-600 transition-colors hover:bg-navy-100 hover:text-navy-900 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-30"><Chevron dir="right" /></button>
                     )}
                     {side === "left" && <span className="hidden h-9 w-9 sm:block" />}
                   </div>
-                  <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-navy-500">
+                  <div className="grid grid-cols-7 pb-1 text-center text-[11px] font-medium uppercase tracking-wide text-navy-500">
                     {WEEKDAYS.map((day) => <span key={day} className="py-1">{day}</span>)}
                   </div>
-                  <div role="grid" aria-label={`${MONTHS[month.m]} ${month.y}`} className="grid grid-cols-7 gap-y-0.5" onMouseLeave={() => setHover(anchor)}>
+                  <div role="grid" aria-label={`${MONTHS[month.m]} ${month.y}`} className="grid grid-cols-7 gap-y-1" onMouseLeave={() => setHover(anchor)}>
                     {monthCells(month.y, month.m).map((key, index) => {
                       if (!key) return <span key={`blank-${index}`} />;
                       const off = !allowFuture && key > today;
@@ -202,11 +202,26 @@ export default function DateRangePicker({ label, from, to, onChange, className =
                       const isEnd = key === shownTo;
                       const inRange = Boolean(shownFrom && shownTo && key > shownFrom && key < shownTo);
                       const edge = isStart || isEnd;
+                      const col = index % 7;
+                      const ranged = Boolean(shownFrom && shownTo && shownFrom !== shownTo);
+                      // The band runs edge to edge between the ends; each end shades only its inner half.
+                      const band = !ranged ? ""
+                        : inRange ? `bg-brand-50 ${col === 0 ? "rounded-l-full" : ""} ${col === 6 ? "rounded-r-full" : ""}`
+                        : isStart && col !== 6 ? "bg-linear-to-r from-transparent from-50% to-brand-50 to-50%"
+                        : isEnd && col !== 0 ? "bg-linear-to-l from-transparent from-50% to-brand-50 to-50%" : "";
+                      const isToday = key === today;
                       return (
-                        <button key={key} type="button" role="gridcell" aria-selected={edge} disabled={off} onClick={() => pick(key)} onMouseEnter={() => { if (anchor) setHover(key); }}
-                          className={`h-9 w-full text-sm transition ${edge ? "bg-brand-gradient font-semibold text-white" : inRange ? "bg-brand-50 text-brand-800" : off ? "cursor-not-allowed text-navy-300" : "rounded-full text-navy-800 hover:bg-brand-50"} ${edge ? (isStart && isEnd ? "rounded-full" : isStart ? "rounded-l-full" : "rounded-r-full") : ""} ${key === today && !edge ? "font-semibold text-brand-700 ring-1 ring-inset ring-brand-300 rounded-full" : ""}`}>
-                          {parse(key).d}
-                        </button>
+                        <div key={key} className={`flex justify-center ${band}`}>
+                          <button type="button" role="gridcell" aria-selected={edge} aria-current={isToday ? "date" : undefined} disabled={off} onClick={() => pick(key)} onMouseEnter={() => { if (anchor) setHover(key); }}
+                            className={`relative grid aspect-square w-full max-w-11 place-items-center rounded-full text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/40 sm:max-w-9 ${
+                              edge ? "bg-brand-600 font-semibold text-white shadow-brand hover:bg-brand-700"
+                              : off ? "cursor-not-allowed text-navy-300"
+                              : inRange ? "text-brand-800 hover:bg-brand-100"
+                              : "text-navy-800 hover:bg-navy-100"} ${isToday && !edge ? "font-semibold text-brand-700" : ""}`}>
+                            {parse(key).d}
+                            {isToday && <span aria-hidden="true" className={`absolute bottom-1 size-1 rounded-full ${edge ? "bg-white" : "bg-brand-600"}`} />}
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -219,7 +234,7 @@ export default function DateRangePicker({ label, from, to, onChange, className =
                 {anchor ? `Start ${short(anchor, true)}. Now pick the end date.` : "Pick a start date, then an end date."}
               </p>
               <button type="button" onClick={() => { setAnchor(null); setHover(null); setOpen(false); }}
-                className="shrink-0 rounded-lg bg-brand-gradient px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0B3D2E]">
+                className="tap shrink-0 rounded-control border border-navy-200 bg-white px-4 py-2 text-sm font-medium text-navy-800 shadow-xs transition-colors hover:bg-navy-50">
                 Close
               </button>
             </div>

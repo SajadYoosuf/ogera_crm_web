@@ -20,7 +20,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </a>
         <DashboardSidebar />
         <CommandPalette />
-        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">{children}</main>
+        <main id="main-content" tabIndex={-1} className="relative flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">{children}</main>
       </AuthGate>
     </div>
   );

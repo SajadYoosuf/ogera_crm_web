@@ -9,7 +9,7 @@
  * as the final word.
  */
 
-import { Input, Textarea, UiIcon } from "@/components/ui";
+import { DateField, Input, Textarea, UiIcon } from "@/components/ui";
 import SelectField from "@/components/SelectField";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -312,12 +312,12 @@ export default function NewSaleView() {
     <div className="flex flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={`${PAGE_TOP_BAR_TITLE} min-w-0 gap-3`}>
-          <h1 className="truncate text-xl font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New sale</h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New sale</h1>
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <BackLink href="/dashboard/sales" label="Back to sales" />
+      <BackLink sticky href="/dashboard/sales" label="Back to sales" />
 
       <main className="grid min-w-0 flex-1 grid-cols-1 gap-4 px-4 py-4 sm:px-7 sm:py-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
@@ -480,7 +480,7 @@ export default function NewSaleView() {
                 <Input label="Branch" readOnly value={branchName ?? "No branch"} />
               )}
               <SelectField label="Source" value={source} onChange={(value) => setSource(value as SaleSource)} options={[{ value: "direct", label: "Direct" }, { value: "pipeline", label: "From a deal" }]} />
-              <Input label="Sold on" type="date" value={soldDate} max={todayIso()} disabled={!head} onChange={(e) => setSoldDate(e.target.value)} hint={!head ? "Managers can record an earlier date." : undefined} />
+              <DateField label="Sold on" required value={soldDate} max={todayIso()} disabled={!head} onChange={(next) => next && setSoldDate(next)} hint={!head ? "Managers can record an earlier date." : undefined} />
             </div>
           </section>
 

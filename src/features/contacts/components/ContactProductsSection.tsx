@@ -8,7 +8,9 @@
  * so the modal reloads this list and the timeline.
  */
 
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { formatRupees } from "@/lib/shared/format";
 import { SpinnerRow } from "@/components/Spinner";
@@ -58,21 +60,21 @@ export default function ContactProductsSection({ contactId, refreshKey, onChange
   }, [contactId, token, refreshKey]);
 
   return (
-    <section className="min-w-0">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-navy-500">Products · {lines.length}</h3>
+    <section aria-label="Products" className="min-w-0 rounded-card border border-navy-200/70 bg-white p-4 shadow-card sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+          Products of interest
+          {lines.length > 0 && <span className="rounded-full bg-navy-100 px-1.5 text-xs font-medium tabular-nums text-navy-600">{lines.length}</span>}
+        </h3>
         {canEdit && (
-          <button type="button" onClick={() => setShowPicker(true)}
-            className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
-            Attach product
-          </button>
+          <Button size="sm" onClick={() => setShowPicker(true)} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Attach product</Button>
         )}
       </div>
 
-      {error && <p className="mb-2 text-sm text-red-500">{error}</p>}
+      {error && <p className="mb-2 text-sm text-danger-600">{error}</p>}
       {loading && <SpinnerRow label="Loading products…" />}
       {!loading && lines.length === 0 && (
-        <p className="rounded-xl border border-dashed border-navy-200 px-4 py-6 text-center text-sm text-navy-500">No products attached yet.</p>
+        <p className="rounded-control border border-dashed border-navy-200 px-4 py-5 text-center text-sm text-navy-500">No products yet. Attach the ones this contact is interested in.</p>
       )}
 
       {lines.length > 0 && (
@@ -192,24 +194,24 @@ function ProductLine({
             <span className="mb-1 block text-xs font-semibold text-navy-700">Quantity</span>
             <input
               type="text" inputMode="decimal" value={quantity} onChange={(e) => setQuantity(e.target.value)}
-              className="h-9 w-full rounded-[8px] border border-navy-200 px-3 text-sm tabular-nums outline-none focus:border-brand-600"
+              className="h-9 w-full rounded-control border border-navy-200 px-3 text-sm tabular-nums outline-none focus:border-brand-600"
             />
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-navy-700">Notes</span>
             <input
               type="text" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500}
-              className="h-9 w-full rounded-[8px] border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
+              className="h-9 w-full rounded-control border border-navy-200 px-3 text-sm outline-none focus:border-brand-600"
             />
           </label>
-          {formError && <p className="text-xs text-red-500 sm:col-span-2">{formError}</p>}
+          {formError && <p className="text-xs text-danger-600 sm:col-span-2">{formError}</p>}
           <div className="flex justify-end gap-2 sm:col-span-2">
             <button type="button" onClick={() => setEditing(false)} disabled={busy}
-              className="h-8 rounded-[8px] border border-navy-200 bg-white px-3 text-xs font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
+              className="h-8 rounded-control border border-navy-200 bg-white px-3 text-xs font-semibold text-navy-700 hover:bg-navy-100 disabled:opacity-50">
               Cancel
             </button>
             <button type="button" onClick={() => void save()} disabled={busy}
-              className="h-8 rounded-[8px] bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+              className="h-8 rounded-control bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
               {busy ? "Saving…" : "Save"}
             </button>
           </div>
@@ -221,7 +223,7 @@ function ProductLine({
           {confirming ? (
             <span className="flex items-center gap-1.5 text-xs">
               <span className="text-danger-600">Remove from contact?</span>
-              <button type="button" onClick={() => void detach()} disabled={busy} className="rounded-md bg-red-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">Yes</button>
+              <button type="button" onClick={() => void detach()} disabled={busy} className="rounded-md bg-danger-600 px-2 py-0.5 font-semibold text-white disabled:opacity-50">Yes</button>
               <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="rounded-md border border-navy-200 px-2 py-0.5">No</button>
             </span>
           ) : (

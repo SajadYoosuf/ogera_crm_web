@@ -19,8 +19,6 @@ import { API_BASE_URL } from "@/lib/api/auth";
 import { REPORT_MAX_PAGE } from "@/features/reports/api/reports";
 import type { LeadReportResponse } from "@/features/reports/types";
 
-export const runtime = "nodejs";
-
 const MAX_ROWS = 5000;
 
 const FORWARDED = ["date_from", "date_to", "assigned_to", "status"] as const;

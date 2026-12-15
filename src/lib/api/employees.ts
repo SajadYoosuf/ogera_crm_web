@@ -82,9 +82,12 @@ function call<T>(accessToken: string, method: string, path: string, body?: unkno
 }
 
 /** GET /employees — one page. */
-/** Adds `role` from the backend's `role_slug`, so every screen gets a string. */
+/**
+ * Adds `role` from the backend's `role_slug`, so every screen gets a string, and turns `is_active`
+ * into a boolean: the server sends 1 or 0, which `=== false` and `!==` comparisons get wrong.
+ */
 function withRole(employee: Employee & { role_slug?: string | null }): Employee {
-  return { ...employee, role: employee.role ?? employee.role_slug ?? "" };
+  return { ...employee, role: employee.role ?? employee.role_slug ?? "", is_active: Boolean(employee.is_active) };
 }
 
 export async function listEmployees(accessToken: string, params: { skip?: number; limit?: number; role?: string; is_active?: boolean; search?: string } = {}) {
@@ -124,11 +127,18 @@ export const deleteEmployee = (accessToken: string, id: number) => call<void>(ac
 export type DirectoryEmployee = {
   id: number;
   name: string;
+  /** Role slug, e.g. "sales_executive". */
   role: string;
-  role_name: string;
+  /** Not sent by GET /employees/directory today; use roleLabel(). */
+  role_name?: string;
   phone: string | null;
-  open_lead_count: number;
+  /** Not sent by GET /employees/directory today. */
+  open_lead_count?: number;
 };
+
+/** "sales_executive" → "Sales Executive". */
+export const roleLabel = (employee: Pick<DirectoryEmployee, "role" | "role_name">): string =>
+  employee.role_name || (employee.role ?? "").split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 /** GET /employees/directory — staff whose role has leads read access, with open lead counts. */
 export const getEmployeeDirectory = (accessToken: string) =>

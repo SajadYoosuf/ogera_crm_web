@@ -13,8 +13,6 @@ import { ProductReportPDF } from "@/features/reports/product/pdf/ProductReportPD
 import { API_BASE_URL } from "@/lib/api/auth";
 import type { ProductReportResponse } from "@/features/reports/product/types";
 
-export const runtime = "nodejs";
-
 const FORWARDED = ["date_from", "date_to", "assigned_to"] as const;
 
 export async function GET(request: NextRequest) {

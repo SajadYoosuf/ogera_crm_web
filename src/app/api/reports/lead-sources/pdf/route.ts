@@ -13,8 +13,6 @@ import { LeadSourcePDF } from "@/features/reports/leadsource/pdf/LeadSourcePDF";
 import { API_BASE_URL } from "@/lib/api/auth";
 import type { SourceReportResponse } from "@/features/reports/leadsource/types";
 
-export const runtime = "nodejs";
-
 const FORWARDED = ["date_from", "date_to", "assigned_to"] as const;
 
 export async function GET(request: NextRequest) {

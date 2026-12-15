@@ -7,6 +7,7 @@ import BackLink from "@/components/BackLink";
 import { buttonClass } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { ContactSummaryCard } from "@/features/quotations/components/ContactSummaryCard";
 import { QuotationForm } from "@/features/quotations/components/QuotationForm";
 import { useQuotation } from "@/features/quotations/hooks/useQuotation";
 import Spinner from "@/components/Spinner";
@@ -72,17 +73,16 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
         </div>
       </header>
 
-      <BackLink href={detailPath} label="Back to quote" />
+      <BackLink sticky href={detailPath} label="Back to quote" />
 
       <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
-        <div className="w-full">
-          <QuotationForm
-            contactId={contactId}
-            existing={quote}
-            onSaved={handleSaved}
-            onCancel={() => router.push(detailPath)}
-          />
-        </div>
+        <QuotationForm
+          contactId={contactId}
+          existing={quote}
+          customer={<ContactSummaryCard name={quote.contact_name || "Unnamed contact"} typeLabel={quote.quote_no} />}
+          onSaved={handleSaved}
+          onCancel={() => router.push(detailPath)}
+        />
       </main>
     </div>
   );

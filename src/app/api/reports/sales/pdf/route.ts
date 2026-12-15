@@ -13,8 +13,6 @@ import { SalesReportPDF } from "@/features/reports/sales/pdf/SalesReportPDF";
 import { API_BASE_URL } from "@/lib/api/auth";
 import type { SalesReportResponse } from "@/features/reports/sales/types";
 
-export const runtime = "nodejs";
-
 const PAGE = 500; // the server's page cap
 const MAX_ROWS = 5000;
 const FORWARDED = ["date_from", "date_to", "assigned_to", "status"] as const;

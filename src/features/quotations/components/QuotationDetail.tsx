@@ -1,25 +1,33 @@
 "use client";
 
 /**
- * QuotationDetail — read-only detail view of one quote with action buttons.
+ * QuotationDetail — one quote, laid out around what the person came to do.
  *
- * Actions available per status:
- *   draft:    Edit, Mark Sent, Delete
- *   sent:     Mark Accepted, Mark Rejected (opens reason dialog), Download PDF
- *   accepted: Convert to Sale, Download PDF
- *   rejected: (read-only)
- *   expired:  (read-only)
+ *   Header   dark Ogera band: who the quote is for, its total, and where it is in the
+ *            Draft → Sent → Accepted → Sale track. File actions (PDF, Edit) sit here.
+ *   Next     the one step that moves this quote on, with its consequence spelled out
+ *            (send it, record the answer, convert it, open the sale).
+ *   Items    the products laid out like the printed quote; totals line up under Amount.
+ *   Side     customer and a dated history of the quote.
+ *
+ * Phones read top to bottom: header, next step, items, notes, customer, history.
+ *
+ * Actions per status (unchanged rules):
+ *   draft:    Edit, Mark as sent, Delete draft
+ *   sent:     PDF, Mark accepted, Mark rejected (asks for a reason)
+ *   accepted: PDF, Convert to sale (or Open sale once converted)
+ *   rejected, expired: read-only
  */
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { formatDate, formatRupees } from "@/lib/shared/format";
-import { Button, Modal, Textarea } from "@/components/ui";
-import { QuoteStatusBadge } from "./QuoteStatusBadge";
-import { QuoteLineItems } from "./QuoteLineItems";
+import { useState, type ReactNode } from "react";
+import { formatDate } from "@/lib/shared/format";
+import { Button, Modal, Textarea, UiIcon, buttonClass, cn, toast, todayIst, type UiIconName } from "@/components/ui";
+import { QuoteItemsTable, quoteMoney } from "./QuoteItemsTable";
 import { QuotePDFDownload } from "./QuotePDFDownload";
 import { useQuoteActions } from "../hooks/useQuoteActions";
-import type { QuotationResponse } from "../types";
+import type { QuotationResponse, QuoteStatus } from "../types";
 
 type Props = {
   quote: QuotationResponse;
@@ -28,188 +36,356 @@ type Props = {
   basePath: string;
 };
 
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9";
-const PRIMARY = `${BUTTON} border-brand-800/70 bg-brand-gradient text-white shadow-brand hover:brightness-110 disabled:border-navy-100 disabled:bg-none disabled:bg-navy-100 disabled:text-navy-400 disabled:shadow-none`;
-const GHOST = `${BUTTON} border-navy-200 bg-white text-navy-800 shadow-card hover:border-navy-300 hover:bg-navy-50 disabled:text-navy-400 disabled:shadow-none`;
-const DANGER = `${BUTTON} border-danger-200 bg-white text-danger-600 hover:bg-danger-50 disabled:text-navy-400`;
+const CARD = "rounded-card border border-navy-200/70 bg-white shadow-card";
+const ON_DARK_BUTTON =
+  "border-white/20 bg-white/10 text-white hover:bg-white/20 focus-visible:ring-white/40 focus-visible:ring-offset-0 disabled:text-white/50";
+
+/** Whole days from today (IST) to a YYYY-MM-DD date; negative when it has passed. */
+function daysUntil(date: string): number {
+  const toUtc = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  return Math.round((toUtc(date.slice(0, 10)) - toUtc(todayIst())) / 86_400_000);
+}
+
+function validityText(quote: QuotationResponse): string | null {
+  if (!quote.valid_until) return null;
+  if (quote.status !== "draft" && quote.status !== "sent" && quote.status !== "expired") return `Valid until ${formatDate(quote.valid_until)}`;
+  const days = daysUntil(quote.valid_until);
+  if (days < 0) return `Expired ${formatDate(quote.valid_until)}`;
+  if (days === 0) return "Valid until today";
+  return `Valid for ${days} more ${days === 1 ? "day" : "days"}`;
+}
+
+// ── Stage track ──────────────────────────────────────────────────────────────
+
+type Stage = { label: string; state: "done" | "current" | "todo" | "lost" };
+
+function stagesFor(quote: QuotationResponse): Stage[] {
+  const s = quote.status;
+  const third: Stage =
+    s === "rejected" ? { label: "Rejected", state: "lost" }
+      : s === "expired" ? { label: "Expired", state: "lost" }
+        : { label: "Accepted", state: s === "accepted" ? (quote.sale_id ? "done" : "current") : "todo" };
+  return [
+    { label: "Draft", state: s === "draft" ? "current" : "done" },
+    { label: "Sent", state: s === "draft" ? "todo" : s === "sent" ? "current" : "done" },
+    third,
+    { label: "Sale", state: quote.sale_id ? "current" : "todo" },
+  ];
+}
+
+function StageTrack({ quote }: { quote: QuotationResponse }) {
+  const stages = stagesFor(quote);
+  return (
+    <ol aria-label="Quote progress" className="flex items-center gap-1.5 sm:gap-2">
+      {stages.map((stage, i) => (
+        <li key={stage.label} className="flex min-w-0 items-center gap-1.5 sm:gap-2" aria-current={stage.state === "current" ? "step" : undefined}>
+          {i > 0 && <span aria-hidden="true" className={cn("h-px w-3 shrink-0 sm:w-6", stage.state === "todo" ? "bg-white/20" : "bg-brand-300/70")} />}
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+              stage.state === "current" && "bg-brand-300 text-navy-900",
+              stage.state === "done" && "bg-white/10 text-brand-300",
+              stage.state === "todo" && "text-white/45",
+              stage.state === "lost" && "bg-danger-600/90 text-white",
+            )}
+          >
+            {stage.state === "done" && <UiIcon name="check" className="size-3.5" />}
+            {stage.state === "lost" && <UiIcon name="close" className="size-3.5" />}
+            {stage.label}
+            <span className="sr-only">{stage.state === "done" ? " (done)" : stage.state === "current" ? " (now)" : stage.state === "lost" ? " (closed)" : ""}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// ── Side panels ──────────────────────────────────────────────────────────────
+
+function Panel({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className={cn(CARD, "p-5", className)}>
+      <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+type Event = { icon: UiIconName; label: string; date: string; detail?: ReactNode; tone?: "danger" | "brand" };
+
+function History({ quote }: { quote: QuotationResponse }) {
+  const events: Event[] = [{ icon: "pencil", label: "Created", date: quote.created_at, detail: quote.created_by_name ? `by ${quote.created_by_name}` : undefined }];
+  if (quote.sent_at) events.push({ icon: "send", label: "Sent to customer", date: quote.sent_at });
+  if (quote.accepted_at) events.push({ icon: "check", label: "Accepted", date: quote.accepted_at, tone: "brand" });
+  if (quote.rejected_at) events.push({ icon: "close", label: "Rejected", date: quote.rejected_at, tone: "danger" });
+  return (
+    <ol className="relative space-y-4">
+      {events.map((event, i) => (
+        <li key={event.label} className="relative flex gap-3">
+          {i < events.length - 1 && <span aria-hidden="true" className="absolute left-[13px] top-7 h-[calc(100%-4px)] w-px bg-navy-100" />}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-full",
+              event.tone === "brand" ? "bg-brand-50 text-brand-700" : event.tone === "danger" ? "bg-danger-50 text-danger-600" : "bg-navy-50 text-navy-500",
+            )}
+          >
+            <UiIcon name={event.icon} className="size-3.5" />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p className="text-sm font-medium text-navy-900">{event.label}</p>
+            <p className="text-xs text-navy-500">{formatDate(event.date)}{event.detail ? <> · {event.detail}</> : null}</p>
+          </div>
+        </li>
+      ))}
+      {quote.valid_until && (
+        <li className="relative flex gap-3">
+          <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-navy-200 text-navy-400">
+            <UiIcon name="clock" className="size-3.5" />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p className="text-sm font-medium text-navy-900">{quote.status === "expired" ? "Expired" : "Valid until"}</p>
+            <p className="text-xs text-navy-500">{formatDate(quote.valid_until)}</p>
+          </div>
+        </li>
+      )}
+    </ol>
+  );
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
 
 export function QuotationDetail({ quote, onReload, basePath }: Props) {
   const router = useRouter();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
-  const [toast, setToast] = useState<string | null>(null);
-
-  const { send, accept, reject, convert, softDelete, loading, error, convertResult } =
-    useQuoteActions((updated) => {
-      onReload();
-    });
-
-  function showToast(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(null), 4000);
-  }
+  const { send, accept, reject, convert, softDelete, loading, error } = useQuoteActions(() => onReload());
 
   async function handleSend() {
-    const result = await send(quote.id);
-    if (result) showToast("Quote marked as Sent.");
+    if (await send(quote.id)) toast.success(`${quote.quote_no} marked as sent.`);
   }
 
   async function handleAccept() {
-    const result = await accept(quote.id);
-    if (result) showToast("Quote accepted. Contact moved to Won.");
+    if (await accept(quote.id)) toast.success("Quote accepted. The contact moved to Won.");
   }
 
   async function handleReject() {
     if (!rejectReason.trim()) return;
-    const result = await reject(quote.id, rejectReason.trim());
-    if (result) {
+    if (await reject(quote.id, rejectReason.trim())) {
       setRejectOpen(false);
       setRejectReason("");
-      showToast("Quote rejected. Contact returned to Negotiation.");
+      toast.success("Quote rejected. The contact went back to Negotiation.");
     }
   }
 
   async function handleConvert() {
     const result = await convert(quote.id);
-    if (result) {
-      showToast(`Sale ${result.sale_no} created.`);
-      setTimeout(() => router.push(`/dashboard/sales/${result.sale_id}`), 1200);
-    }
+    if (!result) return;
+    toast.success(result.sale_no ? `Sale ${result.sale_no} created from ${quote.quote_no}.` : `Sale created from ${quote.quote_no}.`);
+    // Open the new sale; without its id, reload so the quote shows its "Open sale" link.
+    if (result.sale_id) router.push(`/dashboard/sales/${result.sale_id}`);
+    else onReload();
   }
-
-  function handleDelete() { setDeleteOpen(true); }
 
   async function confirmDelete() {
     const ok = await softDelete(quote.id);
     setDeleteOpen(false);
-    if (ok) router.push(basePath);
+    if (ok) {
+      toast.success(`Draft ${quote.quote_no} deleted.`);
+      router.push(basePath);
+    }
   }
 
-  const DL = "flex flex-col gap-0.5";
-  const DT = "text-xs font-medium text-navy-500";
-  const DD = "text-sm font-medium text-navy-900";
+  const status: QuoteStatus = quote.status;
+  const itemCount = quote.items.length;
+  const discount = Number(quote.discount_total) || 0;
+  const validity = validityText(quote);
+  const canDownload = status === "sent" || status === "accepted";
 
   return (
-    <div className="space-y-6">
-      {toast && (
-        <p role="status" className="rounded-control border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">{toast}</p>
-      )}
-      {error && (
-        <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{error}</p>
-      )}
+    <div className="space-y-4 sm:space-y-5">
+      {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{error}</p>}
 
-      {/* Header meta row */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-navy-200/70 bg-white shadow-card p-5">
-        <div className="grid flex-1 grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
-          <div className={DL}>
-            <dt className={DT}>Quote #</dt>
-            <dd className={`${DD} whitespace-nowrap tabular-nums`}>{quote.quote_no}</dd>
+      {/* Header band */}
+      <section aria-label="Quote summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-5 text-white shadow-lg sm:p-6">
+        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 space-y-3">
+            <p className="text-sm text-white/65">
+              Quote <span className="font-medium tabular-nums text-white/90">{quote.quote_no}</span> for
+            </p>
+            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">
+              <Link href={`/dashboard/contacts/${quote.contact_id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                {quote.contact_name || "Unnamed contact"}
+              </Link>
+            </h2>
+            <StageTrack quote={quote} />
           </div>
-          <div className={DL}>
-            <dt className={DT}>Status</dt>
-            <dd><QuoteStatusBadge status={quote.status} /></dd>
-          </div>
-          <div className={DL}>
-            <dt className={DT}>Contact</dt>
-            <dd className={DD}>{quote.contact_name}</dd>
-          </div>
-          <div className={DL}>
-            <dt className={DT}>Created</dt>
-            <dd className={DD}>{formatDate(quote.created_at)}</dd>
-          </div>
-          <div className={DL}>
-            <dt className={DT}>Valid until</dt>
-            <dd className={DD}>{quote.valid_until ? formatDate(quote.valid_until) : "—"}</dd>
-          </div>
-          {quote.sent_at && (
-            <div className={DL}>
-              <dt className={DT}>Sent</dt>
-              <dd className={DD}>{formatDate(quote.sent_at)}</dd>
-            </div>
-          )}
-          {quote.accepted_at && (
-            <div className={DL}>
-              <dt className={DT}>Accepted</dt>
-              <dd className={DD}>{formatDate(quote.accepted_at)}</dd>
-            </div>
-          )}
-          {quote.rejected_at && (
-            <div className={DL}>
-              <dt className={DT}>Rejected</dt>
-              <dd className={DD}>{formatDate(quote.rejected_at)}</dd>
-            </div>
-          )}
-          {quote.sale_id && (
-            <div className={DL}>
-              <dt className={DT}>Sale</dt>
-              <dd className={DD}>
-                <a href={`/dashboard/sales/${quote.sale_id}`} className="text-brand-700 hover:underline">View sale →</a>
-              </dd>
-            </div>
-          )}
-        </div>
 
-        {/* Action buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          {quote.status === "draft" && (
-            <>
-              <a href={`${basePath}/${quote.id}/edit`} className={GHOST}>Edit</a>
-              <button type="button" onClick={handleSend} disabled={loading} className={PRIMARY}>Mark Sent</button>
-              <button type="button" onClick={handleDelete} disabled={loading} className={DANGER}>Delete draft</button>
-            </>
-          )}
-          {quote.status === "sent" && (
-            <>
-              <QuotePDFDownload quoteId={quote.id} quoteNo={quote.quote_no} />
-              <button type="button" onClick={handleAccept} disabled={loading} className={PRIMARY}>Mark Accepted</button>
-              <button type="button" onClick={() => setRejectOpen(true)} disabled={loading} className={DANGER}>Mark Rejected</button>
-            </>
-          )}
-          {quote.status === "accepted" && !quote.sale_id && (
-            <>
-              <QuotePDFDownload quoteId={quote.id} quoteNo={quote.quote_no} />
-              <button type="button" onClick={handleConvert} disabled={loading} className={PRIMARY}>Convert to Sale</button>
-            </>
-          )}
-          {quote.status === "accepted" && quote.sale_id && (
-            <QuotePDFDownload quoteId={quote.id} quoteNo={quote.quote_no} />
-          )}
+          <div className="flex flex-col gap-4 lg:items-end">
+            <div className="lg:text-right">
+              <p className="text-sm text-white/65">Total</p>
+              <p className="text-3xl font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{quoteMoney(quote.total_amount)}</p>
+              <p className="mt-1 text-xs text-white/60">
+                {itemCount} {itemCount === 1 ? "product" : "products"}
+                {discount > 0 && <>, {quoteMoney(discount)} off</>}
+                {validity && <>. {validity}</>}
+              </p>
+            </div>
+            {(canDownload || status === "draft") && (
+              <div className="flex flex-wrap gap-2 lg:justify-end">
+                {status === "draft" && (
+                  <Link href={`${basePath}/${quote.id}/edit`} className={buttonClass("secondary", "md", ON_DARK_BUTTON)}>
+                    <UiIcon name="pencil" /> Edit
+                  </Link>
+                )}
+                {canDownload && <QuotePDFDownload quoteId={quote.id} quoteNo={quote.quote_no} className={cn("shadow-none", ON_DARK_BUTTON)} />}
+              </div>
+            )}
+          </div>
         </div>
+      </section>
+
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_auto_1fr]">
+        {/* Next step: first on phones, top of the side column on desktop */}
+        <NextStep
+          quote={quote}
+          loading={loading}
+          onSend={handleSend}
+          onAccept={handleAccept}
+          onReject={() => setRejectOpen(true)}
+          onConvert={handleConvert}
+          onDelete={() => setDeleteOpen(true)}
+          className="lg:col-start-2 lg:row-start-1"
+        />
+
+        {/* The document */}
+        <section aria-labelledby="quote-items-title" className={cn(CARD, "min-w-0 overflow-hidden lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:self-start")}>
+          <div className="flex items-baseline justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+            <h2 id="quote-items-title" className="text-sm font-semibold text-navy-900">Products</h2>
+            <p className="text-xs text-navy-500">Prices in Indian rupees</p>
+          </div>
+          <QuoteItemsTable quote={quote} />
+          {quote.notes && (
+            <div className="border-t border-navy-100 px-4 py-4 sm:px-5">
+              <h3 className="text-xs font-medium text-navy-500">Notes for the customer</h3>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-navy-800">{quote.notes}</p>
+            </div>
+          )}
+        </section>
+
+        <Panel title="Customer" className="lg:col-start-2">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <UiIcon name="user" className="size-[18px]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-navy-900">{quote.contact_name || "Unnamed contact"}</p>
+              <Link href={`/dashboard/contacts/${quote.contact_id}`} className="text-xs font-medium text-brand-700 hover:underline">Open contact</Link>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel title="History" className="lg:col-start-2 lg:self-start">
+          <History quote={quote} />
+        </Panel>
       </div>
 
       <Modal open={rejectOpen} onClose={() => { setRejectOpen(false); setRejectReason(""); }} busy={loading} size="sm" title="Reject quote" description="Say why the customer is rejecting it, so the reason is on record."
-        footer={<><Button disabled={loading} onClick={() => { setRejectOpen(false); setRejectReason(""); }}>Cancel</Button><Button variant="danger" loading={loading} disabled={!rejectReason.trim()} onClick={handleReject}>Confirm rejection</Button></>}>
+        footer={<><Button disabled={loading} onClick={() => { setRejectOpen(false); setRejectReason(""); }}>Cancel</Button><Button variant="destructive" loading={loading} disabled={!rejectReason.trim()} onClick={handleReject}>Reject quote</Button></>}>
         <Textarea aria-label="Reject reason" data-autofocus rows={4} placeholder="Why is the customer rejecting this quote?" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
       </Modal>
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} busy={loading} size="sm" title="Delete this draft quote?" description="This cannot be undone."
-        footer={<><Button disabled={loading} onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="danger" loading={loading} onClick={() => void confirmDelete()}>Delete draft</Button></>}>
+        footer={<><Button disabled={loading} onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="destructive" loading={loading} onClick={() => void confirmDelete()}>Delete draft</Button></>}>
         <span className="sr-only">Choose Delete draft to remove the quote.</span>
       </Modal>
-
-      {/* Reject reason display */}
-      {quote.reject_reason && (
-        <div className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3">
-          <p className="text-xs font-medium text-danger-600">Rejection reason</p>
-          <p className="mt-1 text-sm text-navy-900">{quote.reject_reason}</p>
-        </div>
-      )}
-
-      {/* Notes */}
-      {quote.notes && (
-        <div className="rounded-card border border-navy-200/70 bg-white shadow-card px-5 py-4">
-          <p className="mb-1 text-xs font-medium text-navy-500">Notes</p>
-          <p className="text-sm text-navy-900 whitespace-pre-wrap">{quote.notes}</p>
-        </div>
-      )}
-
-      {/* Line items */}
-      <div>
-        <h3 className="mb-3 text-sm font-medium text-navy-900">Line items</h3>
-        <QuoteLineItems readOnly items={quote.items} />
-      </div>
     </div>
+  );
+}
+
+// ── Next step ────────────────────────────────────────────────────────────────
+
+function NextStep({ quote, loading, onSend, onAccept, onReject, onConvert, onDelete, className }: {
+  quote: QuotationResponse;
+  loading: boolean;
+  onSend: () => void;
+  onAccept: () => void;
+  onReject: () => void;
+  onConvert: () => void;
+  onDelete: () => void;
+  className?: string;
+}) {
+  const total = quoteMoney(quote.total_amount);
+  let title: string;
+  let body: ReactNode;
+  let actions: ReactNode = null;
+  let tone: "brand" | "danger" | "muted" = "brand";
+
+  switch (quote.status) {
+    case "draft":
+      title = "Send it to the customer";
+      body = "Mark the quote as sent once the customer has it. You can still edit it until then.";
+      actions = (
+        <>
+          <Button variant="primary" className="w-full" loading={loading} leadingIcon={<UiIcon name="send" />} onClick={onSend}>Mark as sent</Button>
+          <Button variant="ghost" className="w-full text-danger-600 hover:bg-danger-50 hover:text-danger-700" disabled={loading} leadingIcon={<UiIcon name="trash" />} onClick={onDelete}>Delete draft</Button>
+        </>
+      );
+      break;
+    case "sent":
+      title = "Record the customer's answer";
+      body = <>Accepting moves the contact to Won and lets you turn this into a sale for {total}.</>;
+      actions = (
+        <>
+          <Button variant="primary" className="w-full" loading={loading} leadingIcon={<UiIcon name="check" />} onClick={onAccept}>Mark accepted</Button>
+          <Button variant="danger" className="w-full" disabled={loading} onClick={onReject}>Mark rejected</Button>
+        </>
+      );
+      break;
+    case "accepted":
+      if (quote.sale_id) {
+        title = "Sale created";
+        body = "This quote is now a sale. Record payments and delivery there.";
+        actions = (
+          <Link href={`/dashboard/sales/${quote.sale_id}`} className={buttonClass("primary", "md", "w-full")}>
+            <UiIcon name="bag" /> Open sale <UiIcon name="arrow" />
+          </Link>
+        );
+      } else {
+        title = "Turn it into a sale";
+        body = <>Creates a sale with {quote.items.length === 1 ? "this product" : `these ${quote.items.length} products`} for {total}. The quote stays as it is.</>;
+        actions = <Button variant="primary" className="w-full" loading={loading} leadingIcon={<UiIcon name="bag" />} onClick={onConvert}>Convert to sale</Button>;
+      }
+      break;
+    case "rejected":
+      tone = "danger";
+      title = "The customer said no";
+      body = quote.reject_reason ? <>Reason: <span className="text-navy-900">{quote.reject_reason}</span></> : "No reason was recorded.";
+      break;
+    default:
+      tone = "muted";
+      title = "This quote has expired";
+      body = quote.valid_until ? `It was valid until ${formatDate(quote.valid_until)}. Make a new quote to offer it again.` : "Make a new quote to offer it again.";
+  }
+
+  return (
+    <section
+      aria-label={tone === "brand" ? "Next step" : "Outcome"}
+      className={cn(
+        CARD,
+        "relative overflow-hidden p-5",
+        tone === "brand" && "border-brand-600/30",
+        tone === "danger" && "border-danger-200",
+        className,
+      )}
+    >
+      <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-1", tone === "brand" ? "bg-brand-gradient" : tone === "danger" ? "bg-danger-600" : "bg-navy-200")} />
+      <p className={cn("text-xs font-medium", tone === "brand" ? "text-brand-700" : tone === "danger" ? "text-danger-600" : "text-navy-500")}>{tone === "brand" ? "Next step" : "Outcome"}</p>
+      <h2 className="mt-1 text-base font-semibold text-navy-900">{title}</h2>
+      <p className="mt-1.5 text-sm leading-relaxed text-navy-600">{body}</p>
+      {actions && <div className="mt-4 flex flex-col gap-2">{actions}</div>}
+    </section>
   );
 }

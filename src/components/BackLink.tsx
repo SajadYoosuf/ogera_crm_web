@@ -4,9 +4,9 @@ import Link from "next/link";
  * Back link for second-level pages (a record's detail, a "new" form, an edit form).
  * Sits in its own row directly under the top bar, aligned with the page content, so the top bar keeps only the title.
  */
-export default function BackLink({ href, label }: { href: string; label: string }) {
+export default function BackLink({ href, label, sticky = false }: { href: string; label: string; sticky?: boolean }) {
   return (
-    <div className="px-4 pt-4 sm:px-7 sm:pt-5">
+    <div className={sticky ? "sticky top-[70px] z-10 border-b border-navy-100 bg-white/90 px-4 py-2 backdrop-blur-xl sm:top-[72px] sm:px-7" : "px-4 pt-4 sm:px-7 sm:pt-5"}>
       <Link
         href={href}
         className="group -ml-1 inline-flex min-h-9 items-center gap-2 rounded-control pr-2 text-sm font-medium text-navy-600 transition-colors hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"

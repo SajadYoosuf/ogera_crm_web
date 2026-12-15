@@ -156,7 +156,8 @@ describe("role helpers and hidden controls", () => {
 
   it("the import/export menu has no Export item without onExport", () => {
     render(<LeadsMoreMenu onImport={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Import or export leads" }));
+    // Radix menus open from the keyboard in jsdom (pointer events are not simulated).
+    fireEvent.keyDown(screen.getByRole("button", { name: "More lead actions" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "Import leads" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Export leads" })).toBeNull();
   });

@@ -30,8 +30,8 @@ describe("leadDisplay helpers", () => {
 
   it("colours a new lead that has waited past the warning threshold", () => {
     const old = new Date(Date.now() - (NEW_LEAD_WARN_HOURS + 2) * 3_600_000).toISOString();
-    expect(createdAtClass(old, "new")).toContain("text-amber-600");
-    expect(createdAtClass(old, "contacted")).toBe("text-[#6B7080]");
+    expect(createdAtClass(old, "new")).toContain("text-warning-600");
+    expect(createdAtClass(old, "contacted")).toBe("text-navy-500");
   });
 });
 

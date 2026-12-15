@@ -39,7 +39,7 @@ export default function ContactSalesTab({ contactId, active, onCountLoaded }: Pr
   }, [active, contactId, token, onCountLoaded]);
 
   if (loading) return <SpinnerRow label="Loading purchases…" />;
-  if (error) return <p className="text-sm text-red-500">{error}</p>;
+  if (error) return <p className="text-sm text-danger-600">{error}</p>;
   if (!data) return null;
 
   const { summary, items } = data;
@@ -82,7 +82,7 @@ export default function ContactSalesTab({ contactId, active, onCountLoaded }: Pr
                       <OrderStatusBadge status={sale.order_status} />
                       <PaymentStatusBadge status={sale.payment_status} />
                       {balanceDue && (
-                        <span className="text-xs font-semibold text-amber-600">
+                        <span className="text-xs font-semibold text-warning-600">
                           {formatRupees(sale.balance_due)} due
                         </span>
                       )}
@@ -110,9 +110,9 @@ export default function ContactSalesTab({ contactId, active, onCountLoaded }: Pr
 function SummaryChip({ label, highlight }: { label: string; highlight?: "amber" | "green" }) {
   const cls =
     highlight === "amber"
-      ? "bg-amber-50 text-amber-700 border-amber-200"
+      ? "bg-warning-50 text-warning-600 border-warning-200"
       : highlight === "green"
-        ? "bg-[#E6F4EC] text-brand-700 border-[#B8DFC9]"
+        ? "bg-brand-50 text-brand-700 border-brand-100"
         : "bg-navy-100 text-navy-700 border-navy-200";
   return (
     <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${cls}`}>

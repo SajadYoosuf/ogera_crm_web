@@ -4,7 +4,8 @@ import { DropdownMenu as D, Popover as P, Tooltip as T } from "radix-ui";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
 
-const SURFACE = "z-[60] rounded-card border border-navy-200 bg-white shadow-lg outline-none motion-safe:animate-fade-in";
+// Popovers sit above every overlay (kit modals are z-50, a few older dialogs z-[1100]) so a list opened inside any dialog shows on top.
+const SURFACE = "z-[1150] rounded-card border border-navy-200 bg-white shadow-lg outline-none motion-safe:animate-fade-in";
 
 /* ---------- Dropdown menu: row actions ("Edit", "Assign", "Delete") ---------- */
 
@@ -25,7 +26,7 @@ export function DropdownMenu({ trigger, items, align = "end", label }: { trigger
                 key={item.key}
                 disabled={item.disabled}
                 onSelect={item.onSelect}
-                className={cn("flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400", item.danger ? "text-danger-600 data-[highlighted]:bg-danger-50" : "text-navy-800 data-[highlighted]:bg-brand-50")}
+                className={cn("tap flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-sm outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-navy-400", item.danger ? "text-danger-600 data-[highlighted]:bg-danger-50" : "text-navy-800 data-[highlighted]:bg-brand-50")}
               >
                 {item.icon}
                 {item.label}
@@ -68,7 +69,7 @@ export function Tooltip({ label, children, side = "top" }: { label: ReactNode; c
     <T.Root>
       <T.Trigger asChild>{children}</T.Trigger>
       <T.Portal>
-        <T.Content side={side} sideOffset={6} className="z-[70] max-w-64 rounded-md bg-navy-900 px-2.5 py-1.5 text-[13px] leading-4 text-white shadow-md motion-safe:animate-fade-in">
+        <T.Content side={side} sideOffset={6} className="z-[1160] max-w-64 rounded-md bg-navy-900 px-2.5 py-1.5 text-[13px] leading-4 text-white shadow-md motion-safe:animate-fade-in">
           {label}
         </T.Content>
       </T.Portal>

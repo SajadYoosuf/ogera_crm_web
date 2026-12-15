@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickDate } from "../helpers/pickDate";
+import { pickOption } from "../helpers/pickOption";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TasksView from "@/features/tasks/components/TasksView";
 import { listLeadTasks, reassignLeadTask, updateInteraction, type LeadTask, type LeadTaskList } from "@/lib/api/interactions";
@@ -45,10 +47,9 @@ function page(items: LeadTask[], summary = { today: 1, overdue: 3, upcoming: 2, 
   return { items, total: items.length, skip: 0, limit: 30, bucket: "today", summary };
 }
 
-async function openRowMenu() {
-  // Radix opens its menu on keyboard or pointer-down, not on click.
-  fireEvent.keyDown(screen.getByRole("button", { name: "Task actions" }), { key: "Enter" });
-  return await screen.findByRole("menu");
+// Each row's actions are buttons in the row itself.
+async function rowActions() {
+  return (await screen.findAllByRole("group", { name: "Task actions" }))[0];
 }
 
 beforeEach(() => {
@@ -63,16 +64,16 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 describe("TasksView", () => {
   it("shows bucket counts and the Today list by default", async () => {
     render(<TasksView />);
-    expect(await screen.findByText("Ravi Kumar")).toBeTruthy();
+    expect((await screen.findAllByText("Ravi Kumar")).length).toBeGreaterThan(0);
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ bucket: "today", assignedTo: null });
-    expect(screen.getByRole("button", { name: "Overdue (3)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Today (1)" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Overdue: 3 tasks/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Today: 1 task/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("passes the date, type, priority, status and contact filters from the URL to the API", async () => {
     nav.params = new URLSearchParams("tab=upcoming&date=2026-12-05&type=whatsapp&priority=high&status=todo&contact=lead");
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
+    await screen.findAllByText("Ravi Kumar");
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({
       bucket: "upcoming",
       dueDate: "2026-12-05",
@@ -81,20 +82,20 @@ describe("TasksView", () => {
       status: "todo",
       contactType: "lead",
     });
-    expect(screen.getByRole("button", { name: "Clear Filters" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear all" })).toBeTruthy();
   });
 
   it("picking a due date writes it to the URL and ignores a malformed one", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2026-12-05" } });
+    await screen.findAllByText("Ravi Kumar");
+    await pickDate("Due date", "2026-12-05");
     expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?date=2026-12-05", { scroll: false });
   });
 
   it("a malformed date in the URL is not sent to the API", async () => {
     nav.params = new URLSearchParams("date=5-12-2026");
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
+    await screen.findAllByText("Ravi Kumar");
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ dueDate: "" });
   });
 
@@ -102,22 +103,28 @@ describe("TasksView", () => {
     nav.params = new URLSearchParams("tab=overdue");
     vi.mocked(listLeadTasks).mockResolvedValue(page([task({ is_overdue: true, overdue_minutes: 125, due_at: "2026-11-25T03:30:00Z" })]));
     render(<TasksView />);
-    expect(await screen.findByText("2h overdue")).toBeTruthy();
+    expect((await screen.findAllByText("2h overdue")).length).toBeGreaterThan(0);
     expect(vi.mocked(listLeadTasks).mock.calls[0][1]).toMatchObject({ bucket: "overdue" });
   });
 
   it("clicking a group chip updates the URL", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    fireEvent.click(screen.getByRole("button", { name: "Upcoming (2)" }));
+    await screen.findAllByText("Ravi Kumar");
+    fireEvent.click(screen.getByRole("button", { name: /^Upcoming: 2 tasks/ }));
     expect(nav.replace).toHaveBeenCalledWith("/dashboard/tasks?tab=upcoming", { scroll: false });
   });
 
-  it("clicking a row opens the task card without action buttons", async () => {
+  it("clicking a task opens the lead's Follow-ups tab", async () => {
     render(<TasksView />);
-    fireEvent.click(await screen.findByText("Ravi Kumar"));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Mark complete" })).toBeNull();
+    fireEvent.click((await screen.findAllByText("Ravi Kumar"))[0]);
+    expect(nav.push).toHaveBeenCalledWith("/dashboard/leads/5?tab=followups");
+  });
+
+  it("clicking a contact task opens the contact's Follow-ups tab", async () => {
+    vi.mocked(listLeadTasks).mockResolvedValue(page([task({ entity_type: "contact", entity_id: 77 })]));
+    render(<TasksView />);
+    fireEvent.click((await screen.findAllByText("Ravi Kumar"))[0]);
+    expect(nav.push).toHaveBeenCalledWith("/dashboard/contacts/77?tab=followups");
   });
 
   it("after an admin reassigns, the table shows the new assignee without a reload", async () => {
@@ -127,29 +134,29 @@ describe("TasksView", () => {
       .mockResolvedValue(page([task({ assigned_to: 4, assigned_to_name: "Raj" })]));
     vi.mocked(reassignLeadTask).mockResolvedValue({} as never);
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
+    await screen.findAllByText("Ravi Kumar");
     await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Anu"));
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Reassign" }));
-    fireEvent.change(await screen.findByLabelText("New assignee"), { target: { value: "4" } });
-    fireEvent.click(screen.getByRole("button", { name: "Reassign" }));
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "Reassign" }));
+    await pickOption("New assignee", "Raj");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reassign" }));
     await waitFor(() => expect(reassignLeadTask).toHaveBeenCalledWith("tok", 5, 11, 4));
     await waitFor(() => expect(document.querySelector("tbody")?.textContent).toContain("Raj"));
   });
 
   it("the assignee changes status from the status dropdown", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    const status = screen.getByRole("combobox", { name: "Task status" }) as HTMLSelectElement;
+    await screen.findAllByText("Ravi Kumar");
+    const status = screen.getAllByRole("combobox", { name: "Task status" })[0] as HTMLSelectElement;
     expect(status.disabled).toBe(false);
-    fireEvent.change(status, { target: { value: "inprogress" } });
+    await pickOption("Task status", "In progress");
     await waitFor(() => expect(updateInteraction).toHaveBeenCalledWith("tok", 11, { status: "inprogress" }));
   });
 
   it("choosing Completed in the status dropdown opens the completion form", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    fireEvent.change(screen.getByRole("combobox", { name: "Task status" }), { target: { value: "completed" } });
+    await screen.findAllByText("Ravi Kumar");
+    await pickOption("Task status", "Completed");
     expect(await screen.findByRole("button", { name: "Mark complete" })).toBeTruthy();
     expect(updateInteraction).not.toHaveBeenCalled();
   });
@@ -157,72 +164,74 @@ describe("TasksView", () => {
   it("only the assignee can change status; heads see it disabled", async () => {
     auth.user = { id: 1, name: "Ada", role: "manager" };
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    expect((screen.getByRole("combobox", { name: "Task status" }) as HTMLSelectElement).disabled).toBe(true);
+    await screen.findAllByText("Ravi Kumar");
+    expect((screen.getAllByRole("combobox", { name: "Task status" })[0] as HTMLSelectElement).disabled).toBe(true);
   });
 
-  it("assigned staff menu has View Lead and Reschedule, but no Reassign or Delete", async () => {
+  it("assigned staff row has View Lead and Reschedule, but no Reassign or Delete", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    expect(within(menu).getByRole("menuitem", { name: "View Lead" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Reschedule" })).toBeTruthy();
-    expect(within(menu).queryByRole("menuitem", { name: "Reassign" })).toBeNull();
-    expect(within(menu).queryByRole("menuitem", { name: "Delete" })).toBeNull();
+    await screen.findAllByText("Ravi Kumar");
+    const menu = await rowActions();
+    expect(within(menu).getByRole("button", { name: "View Lead" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Reschedule" })).toBeTruthy();
+    expect(within(menu).queryByRole("button", { name: "Reassign" })).toBeNull();
+    expect(within(menu).queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
-  it("heads get Reschedule, Reassign and Delete in the menu", async () => {
+  it("heads get Reschedule, Reassign and Delete in the row", async () => {
     auth.user = { id: 1, name: "Ada", role: "manager" };
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    await waitFor(() => expect(within(menu).getByRole("menuitem", { name: "Reassign" })).toBeTruthy());
-    expect(within(menu).getByRole("menuitem", { name: "Reschedule" })).toBeTruthy();
-    expect(within(menu).getByRole("menuitem", { name: "Delete" })).toBeTruthy();
+    await screen.findAllByText("Ravi Kumar");
+    const menu = await rowActions();
+    await waitFor(() => expect(within(menu).getByRole("button", { name: "Reassign" })).toBeTruthy());
+    expect(within(menu).getByRole("button", { name: "Reschedule" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 
-  it("other staff see only View Lead in the menu and no status control", async () => {
+  it("other staff see only View Lead in the row and no status control", async () => {
     auth.user = { id: 9, name: "Other", role: "sales_executive" };
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    expect((screen.getByRole("combobox", { name: "Task status" }) as HTMLSelectElement).disabled).toBe(true);
-    const menu = await openRowMenu();
-    expect(within(menu).getByRole("menuitem", { name: "View Lead" })).toBeTruthy();
-    expect(within(menu).queryByRole("menuitem", { name: "Reschedule" })).toBeNull();
+    await screen.findAllByText("Ravi Kumar");
+    expect((screen.getAllByRole("combobox", { name: "Task status" })[0] as HTMLSelectElement).disabled).toBe(true);
+    const menu = await rowActions();
+    expect(within(menu).getByRole("button", { name: "View Lead" })).toBeTruthy();
+    expect(within(menu).queryByRole("button", { name: "Reschedule" })).toBeNull();
   });
 
   it("menu Reschedule opens the reschedule form", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "Reschedule" }));
+    await screen.findAllByText("Ravi Kumar");
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "Reschedule" }));
     expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
   });
 
   it("menu View Lead navigates to the lead", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    const menu = await openRowMenu();
-    fireEvent.click(within(menu).getByRole("menuitem", { name: "View Lead" }));
-    expect(nav.push).toHaveBeenCalledWith("/dashboard/leads?lead=5");
+    await screen.findAllByText("Ravi Kumar");
+    const menu = await rowActions();
+    fireEvent.click(within(menu).getByRole("button", { name: "View Lead" }));
+    expect(nav.push).toHaveBeenCalledWith("/dashboard/leads/5?tab=followups");
   });
 
   it("staff get no assignee filter; heads do", async () => {
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    expect(screen.queryByLabelText("Assigned to")).toBeNull();
+    await screen.findAllByText("Ravi Kumar");
+    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    expect(screen.queryByText("Employee")).toBeNull();
     cleanup();
 
     auth.user = { id: 1, name: "Ada", role: "manager" };
     render(<TasksView />);
-    await screen.findByText("Ravi Kumar");
-    expect(screen.getByLabelText("Assigned to")).toBeTruthy();
+    await screen.findAllByText("Ravi Kumar");
+    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    expect(screen.getByText("Employee")).toBeTruthy();
   });
 
   it("shows the empty state", async () => {
     vi.mocked(listLeadTasks).mockResolvedValue(page([], { today: 0, overdue: 0, upcoming: 0, completed: 0 }));
     render(<TasksView />);
-    expect(await screen.findByText("Nothing due today.")).toBeTruthy();
+    expect((await screen.findAllByText("Nothing due today.")).length).toBeGreaterThan(0);
   });
 
   it("shows an offline message with a retry", async () => {
@@ -230,6 +239,6 @@ describe("TasksView", () => {
     render(<TasksView />);
     expect(await screen.findByText(/offline or the server can't be reached/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Ravi Kumar")).toBeTruthy();
+    expect((await screen.findAllByText("Ravi Kumar")).length).toBeGreaterThan(0);
   });
 });

@@ -12,8 +12,7 @@ const inter = localFont({
   variable: "--font-inter",
   display: "swap",
 });
-// Same files as the sign-in fonts in src/lib/auth-fonts.ts. Declared here so the app does not pull in
-// (and preload) the sign-in-only Sora and DM Sans faces on every page.
+// Malayalam only loads when a page uses it.
 const malayalam = localFont({
   src: [
     { path: "../fonts/noto-sans-malayalam-500-malayalam.woff2", weight: "500", style: "normal" },

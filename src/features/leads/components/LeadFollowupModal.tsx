@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Modal } from "@/components/ui";
+import { Button, DateField, Modal, Select } from "@/components/ui";
 
 /**
  * LeadFollowupModal — schedule a future task on a lead or a contact.
@@ -189,7 +189,7 @@ export default function LeadFollowupModal(props: Props) {
           {activityType === "other" && (
             <div>
               <label className="mb-1 block text-[13px] font-medium text-navy-700">
-                What type? <span className="text-red-500">*</span>
+                What type? <span className="text-danger-600">*</span>
               </label>
               <input type="text" placeholder="e.g. Site visit, Demo"
                 value={customLabel} onChange={(e) => setCustomLabel(e.target.value)}
@@ -212,9 +212,9 @@ export default function LeadFollowupModal(props: Props) {
             <div className="flex gap-2">
               {(["high", "medium", "low"] as const).map((p) => {
                 const styles = {
-                  high: "border-red-400 bg-red-50 text-red-700",
-                  medium: "border-amber-400 bg-amber-50 text-amber-700",
-                  low: "border-green-500 bg-green-50 text-green-700",
+                  high: "border-danger-200 bg-danger-50 text-danger-700",
+                  medium: "border-warning-200 bg-warning-50 text-warning-600",
+                  low: "border-success-600 bg-success-50 text-success-600",
                 };
                 const on = priority === p;
                 return (
@@ -250,16 +250,10 @@ export default function LeadFollowupModal(props: Props) {
 
           {/* Date & Time */}
           <div className="grid grid-cols-2 gap-3">
+            <DateField label="Due date" required value={date} min={today} onChange={(next) => next && setDate(next)} />
             <div>
-              <label className="mb-1 block text-[13px] font-medium text-navy-700">
-                Due Date <span className="text-red-500">*</span>
-              </label>
-              <input type="date" min={today} value={date}
-                onChange={(e) => setDate(e.target.value)} className={inputCls} />
-            </div>
-            <div>
-              <label className="mb-1 block text-[13px] font-medium text-navy-700">Due Time</label>
-              <input type="time" value={time} placeholder={settings.default_due_time}
+              <label htmlFor="followup-due-time" className="mb-1.5 block text-[13px] font-medium leading-5 text-navy-700">Due time</label>
+              <input id="followup-due-time" type="time" value={time} placeholder={settings.default_due_time}
                 title={`Leave empty for ${settings.default_due_time}`}
                 onChange={(e) => setTime(e.target.value)} className={inputCls} />
             </div>
@@ -272,11 +266,11 @@ export default function LeadFollowupModal(props: Props) {
               {!staffLoaded ? (
                 <div className="flex items-center gap-1.5 py-1"><Spinner size="xs" /><span className="text-xs text-navy-400">Loading staff…</span></div>
               ) : (
-                <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
+                <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} className={inputCls}>
                   {staff.map((s) => (
                     <option key={s.id} value={String(s.id)}>{s.name}</option>
                   ))}
-                </select>
+                </Select>
               )}
             </div>
           )}

@@ -152,7 +152,7 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
 
     if (url.pathname === "/auth/login" && method === "POST") {
       if (body?.password !== "correct-password") return json(route, 401, { detail: "Incorrect email or password" });
-      return json(route, 200, { access_token: "test-token", token_type: "bearer", employee: ADMIN });
+      return json(route, 200, { access_token: "test-token", token_type: "bearer", employee: ADMIN, company: { id: 1, name: "Ogera", logo_url: null, status: "active" } });
     }
 
     const idMatch = url.pathname.match(/^\/employees\/(\d+)$/);

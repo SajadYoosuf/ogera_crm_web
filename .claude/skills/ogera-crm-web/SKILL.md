@@ -148,6 +148,30 @@ The bar is `e2e/responsive.spec.ts`: no horizontal overflow, no clipped content,
 
 ---
 
+## 5a. Redesign rule: design the screen fresh, never reskin the old one
+
+The owner has asked this many times. A redesign that keeps the old layout and only swaps colours, borders and
+fonts is rejected. For every screen you redesign:
+
+1. **Start from the job, not the old markup.** Write down who opens the screen, what they must see in the first
+   second, and the one or two actions they came for. The old screen is a list of data and actions to keep, nothing more.
+2. **Research first.** Look at how strong products solve the same screen (Stripe, Linear, Zoho, Freshsales,
+   HubSpot, Pipedrive, Notion). Pick the pattern that fits the job and say why. Use the ui-ux-pro-max and
+   frontend-design skills.
+3. **Make a layout plan before code**: hierarchy, grid, what is in the first screen on a phone and on a desktop.
+4. **Ogera's own look, the same on every screen** (shared kit `@/components/ui`): navy + Ogera green, Sora for
+   headings and big numbers, the dark navy-to-green hero tile used for the one key figure, compact summary strips
+   (`SummaryTile`), icon actions with tooltips for row actions (an eye for "open"), status pills from the kit.
+   Every summary tile has an icon chip top-right (`SummaryTile icon={...}`, lucide-react), as on the Dashboard.
+   Main page actions carry a leading icon (Plus for New/Add, Wallet for Record payment). Detail pages follow the
+   quote and sale pages: dark header band with the key figure and a stage track, a "Next step" card with the one
+   primary action, `LineItemsTable` for products, then details and history.
+5. **Align everything to one grid.** Money columns right-aligned with tabular figures, totals lined up under the
+   column they add up, labels and values with clear contrast. No content stuck at the far right of a wide empty row.
+6. **Check it in the browser** at desktop and phone width and compare with the plan before you call it done.
+
+---
+
 ## 6. Workflow by task type
 
 ### A. Analyse or explore

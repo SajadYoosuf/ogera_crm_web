@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NotificationBell, { timeAgo } from "@/features/notifications/NotificationBell";
+import { resetNotifications } from "@/features/notifications/notificationStore";
 import {
   dismissNotification,
   listNotifications,
@@ -31,6 +32,8 @@ const items: AppNotification[] = [
 ];
 
 beforeEach(() => {
+  // The bell shares one list per browser tab; each test starts from a fresh one.
+  resetNotifications();
   vi.mocked(listNotifications).mockResolvedValue({ items: items.map((x) => ({ ...x })), unread_count: 2 });
   vi.mocked(markNotificationRead).mockResolvedValue({ ok: true });
   vi.mocked(markAllNotificationsRead).mockResolvedValue({ ok: true });
