@@ -105,7 +105,7 @@ export default function ContactsView() {
 
   const kindPill = (contact: Contact) => <StatusPill tone={KIND_TONE[contact.kind] ?? "neutral"} dot={false}>{KIND_LABELS[contact.kind] ?? contact.kind}</StatusPill>;
   const callLink = (contact: Contact) => contact.phone ? (
-    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
+    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="tap-square inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
       <Phone aria-hidden="true" className="size-4" />
     </a>
   ) : null;

@@ -494,7 +494,7 @@ export default function LeadsView() {
                               <span className="flex items-center justify-end gap-0.5">
                                 {lead.phone && (
                                   <a href={`tel:${lead.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${leadDisplayName(lead, lead.id)}`} title="Call"
-                                    className="inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
+                                    className="tap-square inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
                                     <Phone aria-hidden="true" className="size-4" />
                                   </a>
                                 )}

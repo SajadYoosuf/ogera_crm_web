@@ -24,7 +24,7 @@ import { useSalesSummary } from "./hooks/useSalesSummary";
 import SalesDashboard from "./components/SalesDashboard";
 
 const ALL = "__all__";
-const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
+const PAGER_BUTTON = "tap-square flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
 /** A dropdown filter where "All" clears it and the label is the placeholder. */
 const withAll = (label: string, options: { value: string; label: string }[]) => [{ value: ALL, label: `All ${label}` }, ...options];
 

@@ -300,7 +300,7 @@ function TasksPage() {
         const Icon = ACTION_ICONS[item.key];
         return (
           <button key={item.key} type="button" aria-label={String(item.label)} title={String(item.label)} onClick={item.onSelect}
-            className={`inline-flex size-9 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
+            className={`tap-square inline-flex size-9 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
             <Icon className="size-4" aria-hidden="true" />
           </button>
         );

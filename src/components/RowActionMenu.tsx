@@ -100,7 +100,7 @@ export default function RowActionMenu({ label, deleteQuestion, onEdit, onActivit
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+        className="tap-square flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
       >
         <KebabIcon />
       </button>

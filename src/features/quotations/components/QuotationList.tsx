@@ -46,7 +46,7 @@ type Props = {
   onChanged?: () => void;
 };
 
-const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
+const PAGER_BUTTON = "tap-square flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
 
 export function QuotationList({ contactId, newHref, status: controlledStatus, onStatusChange, summary, readyToConvert = false, onReadyToConvertChange, onChanged }: Props) {
   const { token } = useAuth();

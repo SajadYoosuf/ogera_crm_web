@@ -129,7 +129,7 @@ export default function SalesDashboard({
                     onClick={() => onPickStatus(pressed ? undefined : s.status)}
                     title={`Show ${ORDER_STATUS_LABEL[s.status].toLowerCase()} orders`}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40",
+                      "relative inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] before:absolute before:-inset-x-0.5 before:-inset-y-1.5 before:content-['']  leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40",
                       pressed ? "bg-brand-50 font-medium text-navy-900 ring-1 ring-inset ring-brand-600/40" : "text-navy-600 hover:bg-navy-50",
                     )}
                   >
