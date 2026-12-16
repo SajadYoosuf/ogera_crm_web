@@ -9,6 +9,7 @@
  * as the final word.
  */
 
+import { useMarkFormSaved } from "@/components/FreshForm";
 import { DateField, Input, Textarea, UiIcon } from "@/components/ui";
 import SelectField from "@/components/SelectField";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -79,6 +80,7 @@ function errorMessage(err: unknown, fallback: string): string {
 
 export default function NewSaleView() {
   const router = useRouter();
+  const markSaved = useMarkFormSaved();
   const searchParams = useSearchParams();
   const { token, user } = useAuth();
   const head = isHeadRole(user?.role);
@@ -293,6 +295,7 @@ export default function NewSaleView() {
     setSaving(true);
     try {
       const created = await createSale(token, payload);
+      markSaved();
       router.push(`/dashboard/sales?created=${encodeURIComponent(created.sale_no)}`);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {

@@ -1,5 +1,6 @@
 "use client";
 
+import FreshForm from "@/components/FreshForm";
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/BackLink";
@@ -13,7 +14,7 @@ import type { QuotationResponse } from "@/features/quotations/types";
 import { SpinnerRow } from "@/components/Spinner";
 
 /** Create a quote for this contact. The contact is already known, so its details are shown, not picked. */
-export default function NewQuotationPage({ params }: { params: Promise<{ id: string }> }) {
+function NewQuotationPageForm({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const contactId = Number(id);
   const router = useRouter();
@@ -70,4 +71,8 @@ export default function NewQuotationPage({ params }: { params: Promise<{ id: str
       </main>
     </div>
   );
+}
+
+export default function NewQuotationPage({ params }: { params: Promise<{ id: string }> }) {
+  return <FreshForm><NewQuotationPageForm params={params} /></FreshForm>;
 }

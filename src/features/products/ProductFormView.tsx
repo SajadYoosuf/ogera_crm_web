@@ -8,6 +8,7 @@
  * are carried over from the product unchanged.
  */
 
+import { useMarkFormSaved } from "@/components/FreshForm";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -92,6 +93,7 @@ export default function ProductFormView({ id }: { id: number | null }) {
 
 function Fields({ token, product, fields, back }: { token: string; product: Product | null; fields: ProductFieldDefinition[]; back: string }) {
   const router = useRouter();
+  const markSaved = useMarkFormSaved();
   const [name, setName] = useState(product?.name ?? "");
   const [price, setPrice] = useState(product ? String(Number(product.price)) : "");
   const [offerPrice, setOfferPrice] = useState(product?.offer_price ? String(Number(product.offer_price)) : "");
@@ -142,6 +144,7 @@ function Fields({ token, product, fields, back }: { token: string; product: Prod
     try {
       const saved = product ? await updateProduct(token, product.id, body) : await createProduct(token, body);
       toast.success(product ? `"${saved.name}" saved.` : `"${saved.name}" added.`);
+      markSaved();
       router.push(`/dashboard/products/${saved.id}`);
     } catch (caught) {
       setServerError(errorText(caught, "Could not save the product. Please try again."));
