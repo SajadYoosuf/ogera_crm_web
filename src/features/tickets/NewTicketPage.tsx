@@ -2,6 +2,7 @@
 
 /** /dashboard/tickets/new — log a problem: what is wrong on the left, who and how urgent on the right. */
 
+import { useMarkFormSaved } from "@/components/FreshForm";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
@@ -18,6 +19,7 @@ import { CATEGORIES, PRIORITIES, useAgents } from "./shared";
 
 export default function NewTicketPage() {
   const router = useRouter();
+  const markSaved = useMarkFormSaved();
   const { token } = useAuth();
   const { agents, canAssign, me } = useAgents();
   const [subject, setSubject] = useState("");
@@ -50,6 +52,7 @@ export default function NewTicketPage() {
         assignee_id: assignee ? Number(assignee) : null,
       });
       toast.success(`${created.ticket_number} created.`);
+      markSaved();
       router.replace(`/dashboard/tickets/${created.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create the ticket.");

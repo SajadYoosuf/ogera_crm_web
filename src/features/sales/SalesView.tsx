@@ -24,7 +24,7 @@ import { useSalesSummary } from "./hooks/useSalesSummary";
 import SalesDashboard from "./components/SalesDashboard";
 
 const ALL = "__all__";
-const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
+const PAGER_BUTTON = "tap-square flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
 /** A dropdown filter where "All" clears it and the label is the placeholder. */
 const withAll = (label: string, options: { value: string; label: string }[]) => [{ value: ALL, label: `All ${label}` }, ...options];
 
@@ -61,9 +61,9 @@ export default function SalesView() {
       </header>
 
       <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {filtered ? "matching sales" : "sales"}</> : "Loading sales…"}</p>
-          <Link href="/dashboard/sales/new" className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New sale</Link>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {filtered ? "matching sales" : "sales"}</> : "Loading sales…"}</p>
+          <Link href="/dashboard/sales/new" aria-label="New sale" className={buttonClass("primary", "md", "max-sm:size-11 max-sm:px-0!")}><Plus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">New sale</span></Link>
         </div>
 
         {savedSaleNo && (
@@ -121,19 +121,19 @@ export default function SalesView() {
               <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 md:hidden">
                 {rows.map((row) => (
                   <li key={row.id}>
-                    <button type="button" onClick={() => router.push(`/dashboard/sales/${row.id}`)} className="block w-full rounded-card border border-navy-200/70 bg-white p-4 text-left shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+                    <button type="button" onClick={() => router.push(`/dashboard/sales/${row.id}`)} className="block w-full rounded-card border border-navy-200/70 bg-white p-3 text-left sm:p-4 shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-medium text-navy-900">{row.sale_no}</span>
                         <OrderStatusBadge status={row.order_status} />
                       </div>
                       <p className="mt-1 text-sm text-navy-700">{row.customer.name ?? "No name"} · {row.customer.phone}</p>
                       <p className="mt-1 truncate text-xs text-navy-500">{row.items_summary}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         <PaymentStatusBadge status={row.payment_status} />
                         <SaleSourceBadge source={row.source} />
                         <span className="ml-auto text-sm font-semibold tabular-nums text-navy-900">{formatRupees(row.total_amount)}</span>
                       </div>
-                      <p className="mt-2 text-xs text-navy-500">{formatDate(row.sold_at.slice(0, 10))} · Balance {formatRupees(row.balance_due)} · {row.branch.name}</p>
+                      <p className="mt-1.5 truncate text-xs text-navy-500">{formatDate(row.sold_at.slice(0, 10))} · Balance {formatRupees(row.balance_due)}<span className="max-sm:hidden"> · {row.branch.name}</span></p>
                     </button>
                   </li>
                 ))}

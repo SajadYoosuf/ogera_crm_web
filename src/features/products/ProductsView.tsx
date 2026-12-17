@@ -103,9 +103,9 @@ export default function ProductsView() {
     ),
   });
 
-  const addLink = (label: string) => (
-    <Link href="/dashboard/products/new" className={buttonClass("primary")}>
-      <Plus className="size-4" aria-hidden="true" /> {label}
+  const addLink = (label: string, compact = false) => (
+    <Link href="/dashboard/products/new" aria-label={label} className={buttonClass("primary", "md", compact ? "max-sm:size-11 max-sm:px-0!" : undefined)}>
+      <Plus className="size-4" aria-hidden="true" /> <span className={compact ? "max-sm:sr-only" : undefined}>{label}</span>
     </Link>
   );
 
@@ -121,10 +121,10 @@ export default function ProductsView() {
       <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <Input aria-label="Search products" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or SKU" leading={<UiIcon name="search" className="size-4" />} wrapperClassName="w-full lg:max-w-md lg:flex-1" />
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:ml-auto">
-            <SegmentedControl label="Status" value={status} onValueChange={(value) => setParams({ status: value === "active" ? null : value, page: null })} options={[tab("active", "Active", counts?.active), tab("inactive", "Inactive", counts?.inactive), tab("all", "All", counts ? counts.active + counts.inactive : undefined)]} />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center sm:gap-3 lg:ml-auto">
+            <div className="col-span-2 sm:col-auto"><SegmentedControl label="Status" value={status} onValueChange={(value) => setParams({ status: value === "active" ? null : value, page: null })} options={[tab("active", "Active", counts?.active), tab("inactive", "Inactive", counts?.inactive), tab("all", "All", counts ? counts.active + counts.inactive : undefined)]} /></div>
             <SelectMenu aria-label="Sort products" value={sort} onValueChange={(value) => setParams({ sort: value === "name" ? null : value, page: null })} options={SORT_OPTIONS} wrapperClassName="w-full sm:w-48" />
-            {canManage && addLink("Add product")}
+            {canManage && addLink("Add product", true)}
           </div>
         </div>
 

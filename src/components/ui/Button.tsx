@@ -62,11 +62,13 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "classNa
   loading?: boolean;
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;
+  /** Phones only: show just the leading icon in a square button (the label stays for screen readers). Needs `leadingIcon`. */
+  compactOnPhone?: boolean;
   className?: string;
   ref?: Ref<HTMLButtonElement>;
 };
 
-export function Button({ variant = "secondary", size = "md", loading = false, leadingIcon, trailingIcon, disabled, type = "button", className, children, ref, onClick, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", loading = false, leadingIcon, trailingIcon, compactOnPhone = false, disabled, type = "button", className, children, ref, onClick, ...rest }: ButtonProps) {
   return (
     <button
       ref={ref}
@@ -76,10 +78,10 @@ export function Button({ variant = "secondary", size = "md", loading = false, le
       aria-disabled={loading || undefined}
       {...rest}
       onClick={loading ? (event) => event.preventDefault() : onClick}
-      className={cn(BASE, VARIANTS[variant], SIZES[size], className)}
+      className={cn(BASE, VARIANTS[variant], SIZES[size], compactOnPhone && leadingIcon ? "max-sm:size-11 max-sm:px-0!" : undefined, className)}
     >
       {loading ? <Spinner /> : leadingIcon}
-      {children}
+      {compactOnPhone && leadingIcon ? <span className="max-sm:sr-only">{children}</span> : children}
       {!loading && trailingIcon}
     </button>
   );

@@ -63,7 +63,7 @@ function TileButton({ pressed, onClick, label, children }: { pressed: boolean; o
   );
 }
 
-export function QuotationSummary({ status, onStatusChange, reloadKey = 0 }: { status: QuoteStatus | ""; onStatusChange: (status: QuoteStatus | "") => void; reloadKey?: number }) {
+export function QuotationSummary({ status, onStatusChange, reloadKey = 0, readyToConvert = false, onReadyToConvertChange }: { status: QuoteStatus | ""; onStatusChange: (status: QuoteStatus | "") => void; reloadKey?: number; readyToConvert?: boolean; onReadyToConvertChange?: (on: boolean) => void }) {
   const { data, error } = useQuotationSummary(reloadKey);
 
   if (error && !data) {
@@ -73,7 +73,13 @@ export function QuotationSummary({ status, onStatusChange, reloadKey = 0 }: { st
 
   const decided = data.accepted + data.rejected;
   const winRate = decided > 0 ? (data.accepted / decided) * 100 : 0;
-  const toggle = (next: QuoteStatus) => onStatusChange(status === next ? "" : next);
+  const toggle = (next: QuoteStatus) => { onReadyToConvertChange?.(false); onStatusChange(status === next && !readyToConvert ? "" : next); };
+  // Without a ready-to-convert filter available (older callers), the tile keeps filtering by "accepted".
+  const toggleReady = () => {
+    if (!onReadyToConvertChange) return toggle("accepted");
+    onStatusChange("");
+    onReadyToConvertChange(!readyToConvert);
+  };
 
   return (
     <section aria-label="Quotations summary" className={SUMMARY_GRID}>
@@ -86,7 +92,7 @@ export function QuotationSummary({ status, onStatusChange, reloadKey = 0 }: { st
         />
       </TileButton>
 
-      <TileButton pressed={status === "accepted"} onClick={() => toggle("accepted")} label={`Ready to convert: ${data.to_convert} accepted quotes with no sale. Show accepted quotes.`}>
+      <TileButton pressed={onReadyToConvertChange ? readyToConvert : status === "accepted"} onClick={toggleReady} label={`Ready to convert: ${data.to_convert} accepted quotes with no sale. ${readyToConvert ? "Show all quotes." : "Show them so you can create sales."}`}>
         <SummaryTile
           icon={ShoppingBag} label="Ready to convert"
           tone={data.to_convert > 0 ? "warning" : "default"}

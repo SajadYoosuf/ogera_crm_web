@@ -74,7 +74,7 @@ export default function EmployeesView() {
     ),
   });
   const addLink = (
-    <Link href="/dashboard/employees/new" className={buttonClass("primary")}>
+    <Link href="/dashboard/employees/new" className={buttonClass("primary", "md", "max-sm:w-full")}>
       <Plus className="size-4" aria-hidden="true" /> Add employee
     </Link>
   );
@@ -91,13 +91,13 @@ export default function EmployeesView() {
       <main className="min-w-0 flex-1 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
           <Input aria-label="Search employees" type="search" value={search} onChange={(e) => reset(setSearch)(e.target.value)} placeholder="Name, email or phone" leading={<UiIcon name="search" className="size-4" />} wrapperClassName="w-full xl:max-w-sm xl:flex-1" />
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center xl:ml-auto">
-            <SegmentedControl label="Status" value={status} onValueChange={(v) => reset(setStatus)(v as Status)} options={[tab("all", "All", matching.length), tab("active", "Active", activeCount), tab("inactive", "Inactive", matching.length - activeCount)]} />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 xl:ml-auto">
+            <div className="col-span-2 sm:col-auto"><SegmentedControl label="Status" value={status} onValueChange={(v) => reset(setStatus)(v as Status)} options={[tab("all", "All", matching.length), tab("active", "Active", activeCount), tab("inactive", "Inactive", matching.length - activeCount)]} /></div>
             <SelectMenu aria-label="Role" value={role} onValueChange={reset(setRole)} wrapperClassName="w-full sm:w-44" options={[{ value: ANY, label: "All roles" }, ...team.roles.filter((r) => !isHiddenFromViewer(viewer?.role, r.slug)).map((r) => ({ value: r.slug, label: r.name }))]} />
             <SelectMenu aria-label="Branch" value={branch} onValueChange={reset(setBranch)} wrapperClassName="w-full sm:w-44" options={[{ value: ANY, label: "All branches" }, ...team.branches.map((b) => ({ value: b.code, label: b.name }))]} />
             <DropdownMenu
               label="Export"
-              trigger={<Button leadingIcon={<Download className="size-4" aria-hidden="true" />} disabled={!ready || rows.length === 0}>Export</Button>}
+              trigger={<Button className="max-sm:w-full" leadingIcon={<Download className="size-4" aria-hidden="true" />} disabled={!ready || rows.length === 0}>Export</Button>}
               items={[
                 { key: "csv", label: "CSV", onSelect: () => downloadCsv(rows, branchName) },
                 { key: "xls", label: "Excel (.xls)", onSelect: () => downloadXls(rows, branchName) },

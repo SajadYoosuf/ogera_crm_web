@@ -9,6 +9,7 @@
  * Notes are labelled "Terms & Conditions" since the backend stores them in `notes`.
  */
 
+import { useMarkFormSaved } from "@/components/FreshForm";
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Button, DateField, Skeleton, cn } from "@/components/ui";
 import { addDays, formatDateKey, todayIst } from "@/components/ui/Calendar";
@@ -58,6 +59,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
   const [validUntil, setValidUntil] = useState(existing?.valid_until ?? "");
   const [terms, setTerms] = useState(existing?.notes ?? "");
   const [saving, setSaving] = useState(false);
+  const markSaved = useMarkFormSaved();
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -121,6 +123,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
         ? await updateQuotation(token, existing.id, body)
         : await createQuotation(token, { contact_id: contactId, lead_id: leadId ?? null, ...body });
       setDirty(false);
+      markSaved();
       onSaved(result);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not save the quote. Try again.");

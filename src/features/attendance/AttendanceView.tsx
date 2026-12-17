@@ -21,8 +21,11 @@ import { axisFor, byStart, clock, duration, hourLabel, percent, toDay, type Axis
 const todayIst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-/** Name column, then the axis: the header, the grid lines and every row share these widths. */
-const COLUMNS = "md:grid md:grid-cols-[15rem_minmax(0,1fr)_7rem] md:items-center md:gap-4";
+/**
+ * Name, then the three figures a manager looks for first (in, out, hours worked), then the timeline.
+ * The header and every row share these widths. On a phone the row stacks instead.
+ */
+const COLUMNS = "md:grid md:grid-cols-[12rem_5rem_6rem_5.5rem_minmax(0,1fr)] md:items-center md:gap-3 lg:grid-cols-[15rem_5.5rem_7rem_6rem_minmax(0,1fr)] lg:gap-4";
 
 /** One line saying what happened, used beside the bar and read out for the row. */
 function summaryOf(day: Day) {
@@ -46,29 +49,56 @@ function Bar({ day, axis }: { day: Day; axis: Axis }) {
   );
 }
 
+/** One figure of the row. On a phone it carries its own small label; on a desktop the column header does. */
+function Cell({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <span className={cn("block min-w-0", className)}>
+      <span className="block text-[11px] font-medium text-navy-500 md:hidden">{label}</span>
+      {children}
+    </span>
+  );
+}
+
 function Row({ day, axis, date, now }: { day: Day; axis: Axis; date: string; now: number | null }) {
   const { row } = day;
-  const worked = day.start !== null && day.end !== null ? day.end - day.start : null;
-  const note = day.start === null ? "Absent" : worked !== null ? duration(worked) : "Unknown";
+  const absent = day.start === null;
+  const worked = !absent && day.end !== null ? day.end - day.start! : null;
+  const figure = "block text-sm font-semibold tabular-nums text-navy-900";
+  const none = <span className="block text-sm text-navy-300">—</span>;
   return (
     <li>
       <Link href={`/dashboard/field-map?userId=${row.employee_id}&date=${date}`} aria-label={`${row.name}. ${summaryOf(day)}. Open route`}
         className={cn("block px-4 py-3 transition-colors hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand-600/35 sm:px-5", COLUMNS)}>
         <span className="flex min-w-0 items-center gap-3">
-          <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", day.start === null ? "bg-navy-100 text-navy-500" : "bg-brand-50 text-brand-700 ring-1 ring-brand-100")}>{initialsOf(row.name)}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold text-navy-900">{row.name}</span>
-            <span className={cn("block truncate text-[13px] tabular-nums", day.unfinished ? "text-warning-600" : "text-navy-500")}>{summaryOf(day)}</span>
-          </span>
-          <span className={cn("shrink-0 text-[13px] font-medium md:hidden", day.start === null ? "text-danger-600" : "text-navy-700")}>{note}{day.running && " so far"}</span>
+          <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", absent ? "bg-navy-100 text-navy-500" : "bg-brand-50 text-brand-700 ring-1 ring-brand-100")}>{initialsOf(row.name)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{row.name}</span>
+          {absent && <span className="shrink-0 text-[13px] font-medium text-danger-600 md:hidden">Absent</span>}
         </span>
-        <span aria-hidden="true" className="relative mt-2 block h-5 md:mt-0 md:h-9">
+
+        {/* Phone: three labelled figures under the name. Desktop: the same three become grid columns. */}
+        {absent ? (
+          <span className="hidden text-sm font-medium text-danger-600 md:block">Absent</span>
+        ) : (
+          <span className="mt-2 grid grid-cols-3 gap-2 md:contents">
+            <Cell label="Check-in"><span className={figure}>{clock(row.checkin_at)}</span></Cell>
+            <Cell label="Check-out">
+              {day.running ? (
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-brand-700"><span aria-hidden="true" className="size-2 rounded-full bg-brand-600" />On field</span>
+              ) : day.unfinished ? (
+                <span className="block text-sm font-semibold text-warning-600">Not out</span>
+              ) : <span className={figure}>{clock(row.checkout_at)}</span>}
+            </Cell>
+            <Cell label={day.running ? "Worked so far" : "Worked"}>
+              {worked !== null ? <span className={figure}>{duration(worked)}</span> : none}
+            </Cell>
+          </span>
+        )}
+        {absent && <span className="hidden md:contents"><span>{none}</span><span>{none}</span></span>}
+
+        <span aria-hidden="true" className="relative mt-2 block h-4 md:mt-0 md:h-9">
           {axis.ticks.map((t) => <span key={t} className="absolute inset-y-0 w-px bg-navy-100" style={{ left: `${percent(t, axis)}%` }} />)}
           {now !== null && <span className="absolute inset-y-0 w-px bg-danger-600/50" style={{ left: `${percent(now, axis)}%` }} />}
           <Bar day={day} axis={axis} />
-        </span>
-        <span className={cn("hidden text-right text-[13px] font-medium tabular-nums md:block", day.start === null ? "text-danger-600" : "text-navy-800")}>
-          {note}{day.running && <span className="block text-xs font-normal text-navy-500">so far</span>}
         </span>
       </Link>
     </li>
@@ -140,7 +170,7 @@ export default function AttendanceView() {
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-navy-500">The field team&apos;s day, earliest start first.</p>
+          <p className="text-sm text-navy-500">Who checked in and out, and for how long. Earliest start first.</p>
           <div className="flex items-center gap-2">
             <Button aria-label="Previous day" className="!px-3" onClick={() => go(shift(date, -1))}><ChevronLeft className="size-4" aria-hidden="true" /></Button>
             <DateField aria-label="Attendance date" value={date} max={today} required withWeekday onChange={(next) => { if (next) go(next); }} wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none" />
@@ -164,12 +194,14 @@ export default function AttendanceView() {
               {only ? `${shown.length} shown` : "Everyone"}
               {only && <button type="button" onClick={() => setOnly(null)} className="tap ml-3 rounded text-[13px] font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">Show everyone</button>}
             </h2>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Check-in</span>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Check-out</span>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Worked</span>
             <div aria-hidden="true" className="relative hidden h-4 md:block">
               {axis.ticks.map((t, i) => (
-                <span key={t} className={cn("absolute top-0 whitespace-nowrap text-xs tabular-nums text-navy-500", i > 0 && (i === axis.ticks.length - 1 && t === axis.to ? "-translate-x-full" : "-translate-x-1/2"))} style={{ left: `${percent(t, axis)}%` }}>{hourLabel(t)}</span>
+                <span key={t} className={cn("absolute top-0 whitespace-nowrap text-xs tabular-nums text-navy-500", i % 2 === 1 && "max-lg:hidden", i > 0 && (i === axis.ticks.length - 1 && t === axis.to ? "-translate-x-full" : "-translate-x-1/2"))} style={{ left: `${percent(t, axis)}%` }}>{hourLabel(t)}</span>
               ))}
             </div>
-            <span className="hidden text-right text-xs font-medium text-navy-500 md:block">On field</span>
           </div>
 
           {error ? (

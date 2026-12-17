@@ -139,7 +139,7 @@ export default function TicketPage({ id }: { id: number }) {
           <div className="space-y-4" role="status" aria-label="Loading ticket"><Skeleton className="h-44 w-full" /><Skeleton className="h-64 w-full" /></div>
         ) : (
           <div className="space-y-4 sm:space-y-5">
-            <section aria-label="Ticket summary" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg sm:p-6", RECORD_BAND)}>
+            <section aria-label="Ticket summary" className={cn("relative isolate overflow-clip rounded-card p-4 text-white shadow-lg sm:p-6", RECORD_BAND)}>
               <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0">

@@ -1,5 +1,6 @@
 "use client";
 
+import FreshForm from "@/components/FreshForm";
 import { use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +16,7 @@ import type { QuotationResponse } from "@/features/quotations/types";
 
 type Params = { id: string; qid: string };
 
-export default function EditQuotationPage({ params }: { params: Promise<Params> }) {
+function EditQuotationPageForm({ params }: { params: Promise<Params> }) {
   const { id, qid } = use(params);
   const contactId = Number(id);
   const quoteId = Number(qid);
@@ -86,4 +87,8 @@ export default function EditQuotationPage({ params }: { params: Promise<Params> 
       </main>
     </div>
   );
+}
+
+export default function EditQuotationPage({ params }: { params: Promise<Params> }) {
+  return <FreshForm><EditQuotationPageForm params={params} /></FreshForm>;
 }

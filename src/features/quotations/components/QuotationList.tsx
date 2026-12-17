@@ -9,15 +9,17 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 import { formatDate, formatRupees } from "@/lib/shared/format";
-import { Card, EmptyState, ErrorState, IconButton, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tooltip, Tr, UiIcon, buttonClass } from "@/components/ui";
+import { Button, Card, Checkbox, EmptyState, ErrorState, IconButton, Modal, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tooltip, Tr, UiIcon, buttonClass, toast } from "@/components/ui";
 import { useQuotations } from "../hooks/useQuotations";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
-import type { QuotationListQuery } from "../api/quotations";
+import { convertQuotationsBulk, type QuotationListQuery } from "../api/quotations";
 import type { QuoteStatus } from "../types";
 
 const QUOTE_PAGE_SIZES = [10, 20, 50] as const;
 const ALL = "__all__";
+const READY = "__ready__";
 const STATUS_OPTIONS = [
   { value: ALL, label: "All statuses" },
   { value: "draft", label: "Draft" },
@@ -37,50 +39,103 @@ type Props = {
   onStatusChange?: (status: QuoteStatus | "") => void;
   /** Shown between the "New quote" row and the table, e.g. the summary strip. */
   summary?: React.ReactNode;
+  /** Show only accepted quotes with no sale yet, and let people turn the selected ones into sales. */
+  readyToConvert?: boolean;
+  onReadyToConvertChange?: (on: boolean) => void;
+  /** Called after quotes changed here (sales made), so a summary strip can refresh. */
+  onChanged?: () => void;
 };
 
-const PAGER_BUTTON = "flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
+const PAGER_BUTTON = "tap-square flex size-9 items-center justify-center rounded-[10px] text-navy-600 transition-colors hover:bg-white hover:text-navy-900 hover:shadow-card disabled:pointer-events-none disabled:opacity-40 sm:size-8";
 
-export function QuotationList({ contactId, newHref, status: controlledStatus, onStatusChange, summary }: Props) {
+export function QuotationList({ contactId, newHref, status: controlledStatus, onStatusChange, summary, readyToConvert = false, onReadyToConvertChange, onChanged }: Props) {
+  const { token } = useAuth();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState<10 | 20 | 50>(10);
   const [ownStatus, setOwnStatus] = useState<QuoteStatus | "">("");
   const status = controlledStatus ?? ownStatus;
-  const setStatus = (next: QuoteStatus | "") => (onStatusChange ? onStatusChange(next) : setOwnStatus(next));
+  const setStatus = (next: QuoteStatus | "") => {
+    onReadyToConvertChange?.(false); // choosing a status leaves the "ready to convert" list
+    if (onStatusChange) onStatusChange(next); else setOwnStatus(next);
+  };
 
-  // A status chosen from outside starts again at page 1 (adjusted during render, not in an effect).
-  const [seenStatus, setSeenStatus] = useState(status);
-  if (seenStatus !== status) {
-    setSeenStatus(status);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [converting, setConverting] = useState(false);
+
+  // A filter chosen from outside starts again at page 1 (adjusted during render, not in an effect).
+  const filterKey = `${status}|${readyToConvert}`;
+  const [seenFilter, setSeenFilter] = useState(filterKey);
+  if (seenFilter !== filterKey) {
+    setSeenFilter(filterKey);
     setPage(1);
+    setSelected(new Set());
   }
 
-  const query: QuotationListQuery = { page, limit, ...(contactId ? { contact_id: contactId } : {}), ...(status ? { status } : {}) };
+  const query: QuotationListQuery = { page, limit, ...(contactId ? { contact_id: contactId } : {}), ...(readyToConvert ? { ready_to_convert: true } : status ? { status } : {}) };
   const router = useRouter();
   const { data, loading, error, reload } = useQuotations(query);
 
   const rows = data?.items ?? [];
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / limit));
-  const columns = contactId ? 6 : 7;
+  const columns = (contactId ? 6 : 7) + (readyToConvert ? 1 : 0);
+  const pickable = readyToConvert ? rows.filter((q) => q.sale_id === null) : [];
+  const allPicked = pickable.length > 0 && pickable.every((q) => selected.has(q.id));
+  const toggleOne = (id: number, on: boolean) => setSelected((prev) => { const next = new Set(prev); if (on) next.add(id); else next.delete(id); return next; });
+  const togglePage = (on: boolean) => setSelected(on ? new Set(pickable.map((q) => q.id)) : new Set());
+
+  async function convertSelected() {
+    if (!token || selected.size === 0) return;
+    setConverting(true);
+    try {
+      const result = await convertQuotationsBulk(token, [...selected]);
+      if (result.converted > 0) toast.success(`${result.converted} ${result.converted === 1 ? "sale" : "sales"} created.`);
+      if (result.failed > 0) {
+        const first = result.results.find((item) => !item.ok);
+        toast.error(`${result.failed} could not be converted${first?.error ? `: ${first.error}` : "."}`);
+      }
+      setSelected(new Set());
+      setConfirmOpen(false);
+      reload();
+      onChanged?.();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "The quotes could not be converted. Try again.");
+      setConfirmOpen(false);
+    } finally {
+      setConverting(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
-      {newHref && <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link>}
+    <div className="flex items-center justify-between gap-3">
+      <p className="min-w-0 text-sm text-navy-500">{data ? <><span className="font-medium text-navy-800">{total.toLocaleString("en-IN")}</span> {status ? "matching quotations" : total === 1 ? "quotation" : "quotations"}</> : "Loading quotations…"}</p>
+      {newHref && <Link href={newHref} aria-label="New quote" className={buttonClass("primary", "md", "max-sm:size-11 max-sm:px-0!")}><Plus className="size-4" aria-hidden="true" /><span className="max-sm:sr-only">New quote</span></Link>}
     </div>
     {summary}
     <Card padded={false} accent className="overflow-visible">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 p-3 sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <SelectMenu aria-label="Status" value={status || ALL} onValueChange={(value) => { setStatus(value === ALL ? "" : (value as QuoteStatus)); setPage(1); }} options={STATUS_OPTIONS} wrapperClassName="w-40" />
-          <SelectMenu aria-label="Per page" value={String(limit)} onValueChange={(value) => { setLimit(Number(value) as 10 | 20 | 50); setPage(1); }} options={QUOTE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="w-36" />
+      <div className="flex items-center justify-between gap-2 border-b border-navy-100 p-3 sm:flex-wrap sm:gap-3 sm:p-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+          <SelectMenu aria-label="Status" value={readyToConvert ? READY : status || ALL} onValueChange={(value) => { if (value === READY) onReadyToConvertChange?.(true); else setStatus(value === ALL ? "" : (value as QuoteStatus)); setPage(1); }} options={onReadyToConvertChange ? [...STATUS_OPTIONS, { value: READY, label: "Ready to convert" }] : STATUS_OPTIONS} wrapperClassName="min-w-0 flex-1 sm:w-44 sm:flex-none" />
+          <SelectMenu aria-label="Per page" value={String(limit)} onValueChange={(value) => { setLimit(Number(value) as 10 | 20 | 50); setPage(1); }} options={QUOTE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="hidden w-36 sm:block" />
         </div>
         <div className="flex items-center gap-2">
           <IconButton label="Refresh" icon="refresh" variant="secondary" onClick={reload} />
         </div>
       </div>
+
+      {readyToConvert && !error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-100 bg-warning-50/60 px-3 py-3 sm:px-4">
+          <p className="min-w-0 text-sm text-navy-700">Accepted quotes with no sale yet. Select the ones to turn into sales.</p>
+          <div className="flex items-center gap-3">
+            {pickable.length > 0 && <Checkbox label="Select this page" checked={allPicked ? true : selected.size > 0 ? "indeterminate" : false} onCheckedChange={togglePage} />}
+            <Button variant="primary" disabled={selected.size === 0 || converting} onClick={() => setConfirmOpen(true)}>
+              {selected.size > 0 ? `Create ${selected.size} ${selected.size === 1 ? "sale" : "sales"}` : "Create sales"}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {error && <div className="p-4"><ErrorState title="Couldn't load quotations" description={error} onRetry={reload} /></div>}
 
@@ -90,8 +145,9 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
           <ul className="divide-y divide-navy-100 border-t border-navy-100 md:hidden">
             {loading && !data && Array.from({ length: 4 }, (_, row) => <li key={row} className="px-4 py-4"><Skeleton className="h-10 w-full" /></li>)}
             {(!loading || data) && rows.map((q) => (
-              <li key={q.id}>
-                <Link href={`/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`} className="flex items-center gap-3 px-4 py-3.5 active:bg-brand-50/60">
+              <li key={q.id} className={readyToConvert ? "flex items-center pl-4" : undefined}>
+                {readyToConvert && <Checkbox label={<span className="sr-only">Select {q.quote_no}</span>} checked={selected.has(q.id)} disabled={q.sale_id !== null} onCheckedChange={(on) => toggleOne(q.id, on)} />}
+                <Link href={`/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`} className={`flex items-center gap-3 py-3.5 active:bg-brand-50/60 ${readyToConvert ? "min-w-0 flex-1 pl-3 pr-4" : "px-4"}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium tabular-nums text-navy-900">{q.quote_no}</span>
@@ -111,6 +167,7 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
             <Table>
               <THead>
                 <tr>
+                  {readyToConvert && <Th className="w-px"><span className="sr-only">Select</span></Th>}
                   <Th>Quote #</Th>
                   {!contactId && <Th>Contact</Th>}
                   <Th>Status</Th>
@@ -130,6 +187,11 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
                   const detailHref = `/dashboard/contacts/${contactId ?? q.contact_id}/quotations/${q.id}`;
                   return (
                     <Tr key={q.id} interactive onClick={(event) => { if (!(event.target as HTMLElement).closest("a,button")) router.push(detailHref); }}>
+                      {readyToConvert && (
+                        <Td className="w-px">
+                          <Checkbox label={<span className="sr-only">Select {q.quote_no}</span>} checked={selected.has(q.id)} disabled={q.sale_id !== null} onCheckedChange={(on) => toggleOne(q.id, on)} />
+                        </Td>
+                      )}
                       <Td className="whitespace-nowrap font-medium tabular-nums text-navy-900">
                         <Link href={detailHref} className="rounded-sm hover:text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/35">{q.quote_no}</Link>
                       </Td>
@@ -153,7 +215,7 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
           </TableWrap>
 
           {!loading && data && rows.length === 0 && (
-            <EmptyState title={status ? "No quotations with this status" : "No quotations yet"} description={status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status ? <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link> : undefined} />
+            <EmptyState title={readyToConvert ? "Every accepted quote has a sale" : status ? "No quotations with this status" : "No quotations yet"} description={readyToConvert ? "Nothing is waiting to be converted." : status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status && !readyToConvert ? <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link> : undefined} />
           )}
 
           {total > 0 && (
@@ -175,6 +237,10 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
         </div>
       )}
     </Card>
+    <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} busy={converting} size="sm" title={`Create ${selected.size} ${selected.size === 1 ? "sale" : "sales"}?`} description="Each selected quote becomes a sale with the same items and prices. This cannot be undone in bulk."
+      footer={<><Button disabled={converting} onClick={() => setConfirmOpen(false)}>Cancel</Button><Button variant="primary" loading={converting} onClick={convertSelected}>{converting ? "Creating…" : "Create sales"}</Button></>}>
+      <p className="text-sm text-navy-600">A quote that cannot be converted (for example, no branch on the contact) is skipped and reported. The rest still go through.</p>
+    </Modal>
     </div>
   );
 }

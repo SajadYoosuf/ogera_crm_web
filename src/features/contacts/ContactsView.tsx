@@ -105,7 +105,7 @@ export default function ContactsView() {
 
   const kindPill = (contact: Contact) => <StatusPill tone={KIND_TONE[contact.kind] ?? "neutral"} dot={false}>{KIND_LABELS[contact.kind] ?? contact.kind}</StatusPill>;
   const callLink = (contact: Contact) => contact.phone ? (
-    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
+    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`} title="Call" className="tap-square inline-flex size-9 items-center justify-center rounded-control text-navy-500 transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8">
       <Phone aria-hidden="true" className="size-4" />
     </a>
   ) : null;
@@ -134,11 +134,11 @@ export default function ContactsView() {
 
       <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
         {/* Page actions live here, not in the top bar: the top bar is for search, alerts and the account on every page. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-navy-500">
-            {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts across consumers, partners and dealers</>}
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-navy-500">
+            {isLoading && !total ? "Loading contacts…" : hasFilters || submittedSearch ? <><span className="font-medium text-navy-800">{total.toLocaleString()}</span> matching contacts</> : <><span className="font-medium text-navy-800">{(typeCounts[""] ?? total).toLocaleString()}</span> contacts<span className="max-sm:hidden"> across consumers, partners and dealers</span></>}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {(canImportContacts || canExportContacts || canAssignContacts) && (
               <ContactsMoreMenu
                 onImport={canImportContacts ? () => setIoDialog("import") : undefined}
@@ -147,7 +147,7 @@ export default function ContactsView() {
               />
             )}
             {canCreateContact && (
-              <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}>Add contact</Button>
+              <Button variant="primary" onClick={() => openEditor(undefined, filters.type || undefined)} leadingIcon={<svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>} compactOnPhone>Add contact</Button>
             )}
           </div>
         </div>
@@ -158,10 +158,11 @@ export default function ContactsView() {
             <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
               <div className="max-w-full">
                 <SegmentedControl
+                  className="max-[340px]:[&>button]:px-1"
                   label="Contact type"
                   value={filters.type}
                   onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
+                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.value === "" ? <><span className="max-[360px]:hidden">All Contacts</span><span className="min-[361px]:hidden">All</span></> : tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
                 />
               </div>
               <Input
@@ -175,8 +176,8 @@ export default function ContactsView() {
               />
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
-              <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="w-full sm:w-auto" />
+            <div className="flex w-full gap-2 sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+              <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
               <ContactsSortMenu value={sort} onChange={changeSort} />
               <ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} />
             </div>

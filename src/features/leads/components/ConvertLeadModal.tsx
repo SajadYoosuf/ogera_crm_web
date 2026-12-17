@@ -43,7 +43,7 @@ export default function ConvertLeadModal({ converter }: Props) {
         footer={
           <>
             <Button onClick={closeModal}>Stay here</Button>
-            <Button variant="primary" onClick={() => router.push("/dashboard/contacts")}>Go to Contacts</Button>
+            <Button variant="primary" onClick={() => { closeModal(); router.push("/dashboard/contacts"); }}>Go to Contacts</Button>
           </>
         }
       >

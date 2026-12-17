@@ -142,11 +142,11 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
     >
       <section
         ref={dialogRef} tabIndex={-1}
-        className="w-full max-w-[560px] max-h-[90dvh] bg-white rounded-t-card sm:rounded-card shadow-lg flex flex-col overflow-hidden outline-none"
+        className="w-full max-w-[560px] max-h-[94dvh] bg-white rounded-t-card sm:rounded-card shadow-lg flex flex-col overflow-hidden outline-none"
         role="dialog" aria-modal="true" aria-labelledby="lead-form-title"
       >
         {/* Header */}
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-navy-100 px-6 py-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-navy-100 px-4 py-3.5 sm:px-6 sm:py-5">
           <div>
             <h2 id="lead-form-title" className="text-[17px] font-semibold tracking-[-0.01em] text-navy-900">
               {isEdit ? "Edit lead" : "New lead"}
@@ -166,7 +166,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-4">
+          <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 flex flex-col gap-3 sm:gap-4">
             {isLoading && <SkeletonLoading />}
             {fetchError && <p className="text-sm text-danger-600">{fetchError}</p>}
 

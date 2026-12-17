@@ -191,12 +191,12 @@ export default function LeadRecord({ lead, statuses, initialTab, onRefresh, onEd
       {listsError && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{listsError}</p>}
 
       {/* Header band */}
-      <section aria-label="Lead summary" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg sm:p-6", RECORD_BAND)}>
+      <section aria-label="Lead summary" className={cn("relative isolate overflow-clip rounded-card p-4 text-white shadow-lg sm:p-6", RECORD_BAND)}>
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-1.5">
             <p className="text-sm text-white/65">Lead{lead.source_name ? ` from ${lead.source_name}` : ""}, added {formatDateTime(lead.created_at)}</p>
-            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">{leadName}</h2>
+            <h2 className="break-words text-xl font-semibold tracking-[-0.015em] sm:text-[28px]">{leadName}</h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/75">
               <span className="tabular-nums">{lead.phone || "No phone"}</span>
               {lead.email && <span className="break-all">{lead.email}</span>}
@@ -204,7 +204,7 @@ export default function LeadRecord({ lead, statuses, initialTab, onRefresh, onEd
               <span className="inline-flex items-center gap-1.5">Owner <PersonChip name={lead.assigned_name} className="text-white [&>span:first-child]:bg-white/15 [&>span:first-child]:text-white" /></span>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="grid shrink-0 grid-cols-2 gap-2 max-sm:[&>*]:w-full sm:flex sm:flex-wrap sm:items-center">
             {telHref && <a href={telHref} className={buttonClass("primary", "md")}><Phone className="size-4" aria-hidden="true" />Call</a>}
             <WhatsAppButton leadId={lead.id} alreadySent={lead.whatsapp_sent} onDark onSent={() => { void onRefresh(); }} />
             {lead.phone && (
@@ -216,7 +216,7 @@ export default function LeadRecord({ lead, statuses, initialTab, onRefresh, onEd
             {!converted && <Button className={ON_DARK_BUTTON} onClick={onEdit} leadingIcon={<Pencil className="size-4" aria-hidden="true" />}>Edit</Button>}
           </div>
         </div>
-        <div className="mt-5 border-t border-white/10 pt-4">
+        <div className="mt-4 border-t border-white/10 pt-3 sm:mt-5 sm:pt-4">
           <p className="mb-2 text-xs font-medium text-white/60">Status</p>
           {statuses.length === 0 ? <p className="text-xs text-white/60">Loading statuses…</p> : <RecordTrack label="Lead status" steps={steps} closed={closed} disabled={!canMove} />}
           <p className="mt-2 text-xs text-white/55">

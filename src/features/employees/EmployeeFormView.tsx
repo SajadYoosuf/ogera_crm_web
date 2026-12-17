@@ -5,6 +5,7 @@
  * The dark panel shows the person as they will appear while the form is filled in.
  */
 
+import { useMarkFormSaved } from "@/components/FreshForm";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -52,6 +53,7 @@ export default function EmployeeFormView({ id }: { id: number | null }) {
 
 function Fields({ team, employee, back }: { team: ReturnType<typeof useTeam>; employee: Employee | undefined; back: string }) {
   const router = useRouter();
+  const markSaved = useMarkFormSaved();
   const { token, viewer, roles, branches, all, branchName } = team;
   const isSelf = !!employee && employee.id === viewer?.id;
 
@@ -96,6 +98,7 @@ function Fields({ team, employee, back }: { team: ReturnType<typeof useTeam>; em
         const patch = changes(employee, values);
         if (Object.keys(patch).length > 0) await updateEmployee(token, employee.id, patch);
         toast.success(Object.keys(patch).length > 0 ? `${values.name.trim()} was updated.` : "No changes to save.");
+        markSaved();
         router.push(back);
       } else {
         const created = await createEmployee(token, {
@@ -105,6 +108,7 @@ function Fields({ team, employee, back }: { team: ReturnType<typeof useTeam>; em
           ...(values.manager ? { manager_id: Number(values.manager) } : {}),
         });
         toast.success(`${values.name.trim()} was added to the team.`);
+        markSaved();
         router.push(`/dashboard/employees/${created.id}`);
       }
     } catch (error) {

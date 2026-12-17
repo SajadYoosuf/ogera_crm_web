@@ -24,6 +24,8 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { formatDate } from "@/lib/shared/format";
 import { Button, Modal, Textarea, UiIcon, buttonClass, cn, toast, todayIst, type UiIconName } from "@/components/ui";
+import SelectField from "@/components/SelectField";
+import { useEnumOptions } from "@/hooks/useEnumOptions";
 import { QuoteItemsTable, quoteMoney } from "./QuoteItemsTable";
 import { QuotePDFDownload } from "./QuotePDFDownload";
 import { useQuoteActions } from "../hooks/useQuoteActions";
@@ -160,6 +162,13 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [rejectCode, setRejectCode] = useState("");
+  // The same "loss reasons" list the deals board uses (Settings → Lists & Options). With none set up, a note alone is enough.
+  const { options: lossReasons } = useEnumOptions("loss_reason");
+  const reasonLabel = lossReasons.find((r) => r.value === rejectCode)?.label ?? "";
+  const rejectText = [reasonLabel, rejectReason.trim()].filter(Boolean).join(" — ");
+  const canReject = lossReasons.length > 0 ? Boolean(rejectCode) : Boolean(rejectReason.trim());
+  function closeReject() { setRejectOpen(false); setRejectReason(""); setRejectCode(""); }
   const { send, accept, reject, convert, softDelete, loading, error } = useQuoteActions(() => onReload());
 
   async function handleSend() {
@@ -167,14 +176,16 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
   }
 
   async function handleAccept() {
-    if (await accept(quote.id)) toast.success("Quote accepted. The contact moved to Won.");
+    const result = await accept(quote.id);
+    if (!result) return;
+    // With auto-convert on, accepting already made the sale; otherwise it waits under "Ready to convert".
+    toast.success(result.sale_id ? "Quote accepted. The contact moved to Won and the sale was created." : "Quote accepted. The contact moved to Won.");
   }
 
   async function handleReject() {
-    if (!rejectReason.trim()) return;
-    if (await reject(quote.id, rejectReason.trim())) {
-      setRejectOpen(false);
-      setRejectReason("");
+    if (!canReject) return;
+    if (await reject(quote.id, rejectText.slice(0, 500))) {
+      closeReject();
       toast.success("Quote rejected. The contact went back to Negotiation.");
     }
   }
@@ -208,9 +219,9 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
       {error && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{error}</p>}
 
       {/* Header band */}
-      <section aria-label="Quote summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-5 text-white shadow-lg sm:p-6">
+      <section aria-label="Quote summary" className="relative isolate overflow-clip rounded-card bg-[linear-gradient(140deg,#0a1b2e_0%,#112a46_60%,#0b4a37_140%)] p-4 text-white shadow-lg sm:p-6">
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 space-y-3">
             <p className="text-sm text-white/65">
               Quote <span className="font-medium tabular-nums text-white/90">{quote.quote_no}</span> for
@@ -226,7 +237,7 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
           <div className="flex flex-col gap-4 lg:items-end">
             <div className="lg:text-right">
               <p className="text-sm text-white/65">Total</p>
-              <p className="text-3xl font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{quoteMoney(quote.total_amount)}</p>
+              <p className="text-[28px] font-semibold tabular-nums tracking-[-0.02em] sm:text-4xl">{quoteMoney(quote.total_amount)}</p>
               <p className="mt-1 text-xs text-white/60">
                 {itemCount} {itemCount === 1 ? "product" : "products"}
                 {discount > 0 && <>, {quoteMoney(discount)} off</>}
@@ -267,6 +278,17 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
             <p className="text-xs text-navy-500">Prices in Indian rupees</p>
           </div>
           <QuoteItemsTable quote={quote} />
+          {quote.gst && (
+            <dl aria-label="GST included in this quote" className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-navy-100 bg-navy-50/60 px-4 py-3 text-xs text-navy-600 sm:justify-end sm:px-5">
+              <dt className="w-full font-medium text-navy-800 sm:mr-auto sm:w-auto">Prices include GST</dt>
+              {([["Taxable value", quote.gst.taxable_total], ["CGST", quote.gst.cgst_total], ["SGST", quote.gst.sgst_total]] as const).map(([label, value]) => (
+                <div key={label} className="flex gap-1.5">
+                  <dt>{label}</dt>
+                  <dd className="font-medium tabular-nums text-navy-900">₹{Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {quote.notes && (
             <div className="border-t border-navy-100 px-4 py-4 sm:px-5">
               <h3 className="text-xs font-medium text-navy-500">Notes for the customer</h3>
@@ -292,9 +314,12 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
         </Panel>
       </div>
 
-      <Modal open={rejectOpen} onClose={() => { setRejectOpen(false); setRejectReason(""); }} busy={loading} size="sm" title="Reject quote" description="Say why the customer is rejecting it, so the reason is on record."
-        footer={<><Button disabled={loading} onClick={() => { setRejectOpen(false); setRejectReason(""); }}>Cancel</Button><Button variant="destructive" loading={loading} disabled={!rejectReason.trim()} onClick={handleReject}>Reject quote</Button></>}>
-        <Textarea aria-label="Reject reason" data-autofocus rows={4} placeholder="Why is the customer rejecting this quote?" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+      <Modal open={rejectOpen} onClose={closeReject} busy={loading} size="sm" title="Reject quote" description="Say why the customer is rejecting it, so the reason is on record."
+        footer={<><Button disabled={loading} onClick={closeReject}>Cancel</Button><Button variant="destructive" loading={loading} disabled={!canReject} onClick={handleReject}>Reject quote</Button></>}>
+        <div className="space-y-4">
+          {lossReasons.length > 0 && <SelectField label="Reason" value={rejectCode} onChange={setRejectCode} placeholder="Select a reason" options={lossReasons.map((r) => ({ value: r.value, label: r.label }))} />}
+          <Textarea aria-label={lossReasons.length > 0 ? "Note (optional)" : "Reject reason"} data-autofocus={lossReasons.length === 0 || undefined} rows={lossReasons.length > 0 ? 3 : 4} maxLength={400} placeholder={lossReasons.length > 0 ? "Add a note (optional)" : "Why is the customer rejecting this quote?"} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+        </div>
       </Modal>
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} busy={loading} size="sm" title="Delete this draft quote?" description="This cannot be undone."

@@ -155,12 +155,12 @@ export default function ContactRecord({ contact, initialTab, onEdit, onDelete }:
       {listsError && <p role="alert" className="rounded-control border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-600">{listsError}</p>}
 
       {/* Header band */}
-      <section aria-label="Contact summary" className={cn("relative isolate overflow-clip rounded-card p-5 text-white shadow-lg sm:p-6", RECORD_BAND)}>
+      <section aria-label="Contact summary" className={cn("relative isolate overflow-clip rounded-card p-4 text-white shadow-lg sm:p-6", RECORD_BAND)}>
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-brand-600/25 blur-3xl" />
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-1.5">
             <p className="text-sm text-white/65">{kindLabel} contact{contact.source ? ` from ${contact.source}` : ""}</p>
-            <h2 className="break-words text-2xl font-semibold tracking-[-0.015em] sm:text-[28px]">{contact.name || <span className="italic text-white/70">Unnamed contact</span>}</h2>
+            <h2 className="break-words text-xl font-semibold tracking-[-0.015em] sm:text-[28px]">{contact.name || <span className="italic text-white/70">Unnamed contact</span>}</h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/75">
               <span className="tabular-nums">{contact.phone}</span>
               {(contact.branch || contact.district) && <span className="capitalize">{[contact.branch, contact.district].filter(Boolean).join(", ")}</span>}
@@ -168,11 +168,11 @@ export default function ContactRecord({ contact, initialTab, onEdit, onDelete }:
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {telHref && <a href={telHref} className={buttonClass("primary", "md")}><Phone className="size-4" aria-hidden="true" />Call</a>}
+            {telHref && <a href={telHref} className={buttonClass("primary", "md", "max-sm:flex-1")}><Phone className="size-4" aria-hidden="true" />Call</a>}
             {contact.phone
               ? <WhatsAppButton leadId={contact.leadId ?? undefined} contactId={contact.leadId ? undefined : contact.id} alreadySent={false} onDark />
               : <Tooltip label="Add a phone number to message this contact"><span tabIndex={0} className="inline-flex min-h-11 cursor-not-allowed items-center rounded-control border border-white/10 px-4 text-sm font-medium text-white/45 sm:min-h-9">Send WhatsApp</span></Tooltip>}
-            {canEdit && <Button className={ON_DARK_BUTTON} onClick={() => onEdit(contact)} leadingIcon={<Pencil className="size-4" aria-hidden="true" />}>Edit</Button>}
+            {canEdit && <Button className={cn(ON_DARK_BUTTON, "max-sm:flex-1")} onClick={() => onEdit(contact)} leadingIcon={<Pencil className="size-4" aria-hidden="true" />}>Edit</Button>}
             {canDelete && (
               <Tooltip label="Delete contact">
                 <button type="button" aria-label={`Delete ${contactName}`} onClick={() => onDelete(contact)}

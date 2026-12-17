@@ -35,6 +35,7 @@ export function Toaster() {
       richColors
       closeButton
       duration={4000}
+      mobileOffset={{ bottom: 16, left: 12, right: 12 }}
       style={THEME}
       toastOptions={{ className: "font-sans text-sm shadow-lg" }}
       containerAriaLabel="Notifications"

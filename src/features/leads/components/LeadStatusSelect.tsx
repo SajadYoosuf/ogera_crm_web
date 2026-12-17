@@ -89,7 +89,7 @@ export default function LeadStatusSelect({ status, statuses, onChange, isUpdatin
         aria-expanded={open}
         aria-label={`Change status for ${label}`}
         onClick={() => setOpen((previous) => !previous)}
-        className={`inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${statusBadgeClass(status)}`}
+        className={`relative inline-flex h-6 items-center gap-1 rounded-md px-2 before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']  text-xs font-medium transition-[filter] hover:brightness-95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 ${statusBadgeClass(status)}`}
       >
         {options.find((s) => s.value === status)?.label ?? status}
         <svg className={`h-3 w-3 shrink-0 opacity-70 transition-transform ${open ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>

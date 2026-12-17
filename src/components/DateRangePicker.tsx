@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { istToday, shiftDate } from "./DatePicker";
 
 /** Values are `YYYY-MM-DD` strings ("" = open ended). All arithmetic is on UTC dates so it never drifts with the browser timezone. */
@@ -61,6 +62,9 @@ export default function DateRangePicker({ label, from, to, onChange, className =
   const [top, setTop] = useState(0);
   const [left, setLeft] = useState(16); // where the popover starts below the button (tablet and desktop)
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  // The popover is drawn on <body>: a card with a transform, blur or overflow clip around the button would otherwise trap a fixed popover inside it.
+  const canPortal = useSyncExternalStore(() => () => {}, () => true, () => false);
 
   useEffect(() => {
     if (defaultOpen) placePopover(); // place the popover under the button, as toggle() does
@@ -69,7 +73,7 @@ export default function DateRangePicker({ label, from, to, onChange, className =
 
   useEffect(() => {
     if (!open) return;
-    const down = (event: MouseEvent | TouchEvent) => { if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false); };
+    const down = (event: MouseEvent | TouchEvent) => { const target = event.target as Node; if (rootRef.current && !rootRef.current.contains(target) && !popoverRef.current?.contains(target)) setOpen(false); };
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
     const close = () => setOpen(false);
     document.addEventListener("mousedown", down);
@@ -161,10 +165,10 @@ export default function DateRangePicker({ label, from, to, onChange, className =
         )}
       </button>
 
-      {open && (
+      {open && canPortal && createPortal(
         <>
           <div className="fixed inset-0 z-[1290] bg-slate-900/30 sm:hidden" aria-hidden="true" />
-          <div role="dialog" aria-label={`Choose ${label.toLowerCase()} range`} style={{ top, ["--dp-left" as string]: `${left}px` }} className="fixed inset-x-0 bottom-0 z-[1300] rounded-t-dialog border border-navy-200 bg-white p-4 shadow-lg max-sm:top-auto! sm:inset-x-auto sm:bottom-auto sm:left-(--dp-left) sm:w-[36.5rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-card">
+          <div ref={popoverRef} role="dialog" aria-label={`Choose ${label.toLowerCase()} range`} style={{ top, ["--dp-left" as string]: `${left}px` }} className="fixed inset-x-0 bottom-0 z-[1300] max-h-[90dvh] overflow-y-auto rounded-t-dialog border border-navy-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg max-sm:top-auto! sm:inset-x-auto sm:bottom-auto sm:left-(--dp-left) sm:w-[36.5rem] sm:max-w-[calc(100vw-2rem)] sm:rounded-card">
             <div className="flex flex-wrap gap-1.5 pb-3">
               {presets.map((preset) => {
                 const active = preset.from === from && preset.to === to;
@@ -239,7 +243,8 @@ export default function DateRangePicker({ label, from, to, onChange, className =
               </button>
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );

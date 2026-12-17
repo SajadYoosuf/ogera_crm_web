@@ -6,6 +6,7 @@
  * details are shown above the same form used on the contact page.
  */
 
+import FreshForm from "@/components/FreshForm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/BackLink";
@@ -18,7 +19,7 @@ import { ContactSummaryCard } from "@/features/quotations/components/ContactSumm
 import { QuotationForm } from "@/features/quotations/components/QuotationForm";
 import type { QuotationResponse } from "@/features/quotations/types";
 
-export default function NewQuotationFromListPage() {
+function NewQuotationFromListPageForm() {
   const router = useRouter();
   const [contact, setContact] = useState<ApiContact | null>(null);
 
@@ -69,4 +70,8 @@ export default function NewQuotationFromListPage() {
       </main>
     </div>
   );
+}
+
+export default function NewQuotationFromListPage() {
+  return <FreshForm><NewQuotationFromListPageForm /></FreshForm>;
 }
