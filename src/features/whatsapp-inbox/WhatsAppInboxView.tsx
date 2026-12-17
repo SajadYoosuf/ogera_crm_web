@@ -20,6 +20,10 @@ import {
   type ConversationSummary,
 } from "./api";
 import { subscribeInboxStream } from "./stream";
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { Button, Card, EmptyState } from "@/components/ui";
+import { playNewMessageSound } from "./notify";
 import ConversationList from "./ConversationList";
 import LeadInfoPanel from "./LeadInfoPanel";
 import MessageThread from "./MessageThread";
@@ -35,7 +39,7 @@ export default function WhatsAppInboxView() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   // ?lead=ID opens that lead's chat once the list is loaded
-  const [pendingLead, setPendingLead] = useState<number | null>(Number.isInteger(linkedLead) && linkedLead > 0 ? linkedLead : null);
+  const [, setPendingLead] = useState<number | null>(Number.isInteger(linkedLead) && linkedLead > 0 ? linkedLead : null);
   // Bumped when the server says the open chat changed, so the thread reloads its messages
   const [liveTick, setLiveTick] = useState(0);
   const [search, setSearch] = useState("");
@@ -55,12 +59,18 @@ export default function WhatsAppInboxView() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  const selectedRef = useRef<number | null>(null);
+  const lastUnread = useRef<number | null>(null);
   const load = useCallback(async () => {
     if (!token) return;
     try {
       const page = await listInboxConversations(token, query);
       setConversations(page.items);
       setError("");
+      // A soft sound when the unread total goes up (not on the first load, and not for the chat that is open).
+      const unread = page.items.reduce((n, c) => (c.id === selectedRef.current ? n : n + c.unread_count), 0);
+      if (lastUnread.current !== null && unread > lastUnread.current) playNewMessageSound();
+      lastUnread.current = unread;
       setPendingLead((lead) => {
         if (lead === null) return null;
         const match = page.items.find((c) => c.lead_id === lead);
@@ -83,7 +93,6 @@ export default function WhatsAppInboxView() {
   }, [load]);
 
   // Live updates: reload the list when any chat changes, and the open thread when it is the one that changed.
-  const selectedRef = useRef<number | null>(null);
   useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
   useEffect(() => {
     if (!token) return;
@@ -113,73 +122,67 @@ export default function WhatsAppInboxView() {
   const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col pt-16 lg:h-screen lg:pt-0">
-      <header className="flex shrink-0 items-center gap-3 border-b border-[#EFEFF2] bg-white px-4 py-3">
-        {selectedId !== null && (
-          <button type="button" onClick={() => setSelectedId(null)} aria-label="Back to conversations"
-            className="inline-flex h-11 items-center rounded-lg border border-[#DEE1E5] px-3 text-sm font-semibold text-[#4B5060] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] lg:hidden">
-            ← Back
-          </button>
-        )}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-base font-bold text-[#1A1C21]">WhatsApp Inbox</h1>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">WhatsApp</h1>
+        </div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
+          <NavbarUserSection />
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1">
-        <section className={`${selectedId !== null ? "hidden lg:flex" : "flex"} w-full min-h-0 flex-col border-r border-[#EFEFF2] lg:w-[320px] lg:shrink-0`}>
-          <ConversationList
-            conversations={conversations}
-            selectedId={selectedId}
-            onSelect={select}
-            search={search}
-            onSearchChange={setSearch}
-            loading={loading}
-            error={error}
-            onRetry={() => void load()}
-          />
-        </section>
-
-        <section className={`${selectedId === null ? "hidden lg:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
-          {selectedId === null ? (
-            <div className="flex flex-1 flex-col items-center justify-center bg-[#F7F8FA] bg-[url('/inbox-doodle.svg')] bg-repeat p-6">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EEF0F3]">
-                <svg className="h-8 w-8 text-[#6B7080]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-              </div>
-              <h3 className="mt-4 text-sm font-medium text-[#4B5060]">Select a conversation</h3>
-              <p className="mt-1 text-xs text-[#6B7080]">Choose a conversation from the left to start messaging</p>
-            </div>
-          ) : (
-            <MessageThread
-              key={selectedId}
-              conversation={selected}
-              conversationId={selectedId}
-              liveTick={liveTick}
-              onRead={refreshAll}
-              onSent={refreshAll}
-              onChanged={refreshAll}
-              onToggleInfo={toggleDetails}
-              detailsOpen={desktopInfoOpen}
+      <div className="flex min-h-0 flex-1 p-3 sm:px-7 sm:pb-6 sm:pt-5">
+        <Card padded={false} className="flex min-h-0 flex-1">
+          <section aria-label="Conversations" className={`${selectedId !== null ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col border-navy-100 lg:w-[340px] lg:shrink-0 lg:border-r`}>
+            <ConversationList
+              conversations={conversations}
+              selectedId={selectedId}
+              onSelect={select}
+              search={search}
+              onSearchChange={setSearch}
+              loading={loading}
+              error={error}
+              onRetry={() => void load()}
             />
-          )}
-        </section>
+          </section>
 
-        {selectedId !== null && (
-          // Below xl this panel is a full-screen sheet opened from "Lead details"; at xl it is a fixed side column.
-          <aside aria-label="Customer details"
-            className={`${showInfo ? "fixed inset-0 z-40 flex flex-col pt-16 xl:static xl:pt-0" : "hidden"} min-h-0 overflow-y-auto bg-white ${desktopInfoOpen ? "xl:flex" : "xl:hidden"} xl:w-[280px] xl:shrink-0 xl:border-l xl:border-[#EFEFF2]`}>
-            <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFF2] px-4 py-3 xl:hidden">
-              <h2 className="text-base font-bold text-[#1A1C21]">Customer details</h2>
-              <button type="button" onClick={() => setShowInfo(false)}
-                className="inline-flex h-11 items-center rounded-lg border border-[#DEE1E5] px-3 text-sm font-semibold text-[#4B5060] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">
-                Close
-              </button>
-            </div>
-            <LeadInfoPanel key={selectedId} conversation={selected} onAssigned={refreshAll} />
-          </aside>
-        )}
+          <section aria-label="Conversation" className={`${selectedId === null ? "hidden lg:flex" : "flex"} min-h-0 min-w-0 flex-1 flex-col`}>
+            {selectedId === null ? (
+              <EmptyState
+                icon="inbox"
+                title="Select a conversation"
+                description="Choose a chat on the left to read it and reply. New messages appear here by themselves."
+                className="my-auto"
+              />
+            ) : (
+              <MessageThread
+                key={selectedId}
+                conversation={selected}
+                conversationId={selectedId}
+                liveTick={liveTick}
+                onRead={refreshAll}
+                onSent={refreshAll}
+                onChanged={refreshAll}
+                onBack={() => setSelectedId(null)}
+                onToggleInfo={toggleDetails}
+                detailsOpen={desktopInfoOpen}
+              />
+            )}
+          </section>
+
+          {selectedId !== null && (
+            // Below xl this panel is a full-screen sheet opened from the details button; at xl it is a fixed side column.
+            <aside aria-label="Customer details"
+              className={`${showInfo ? "fixed inset-0 z-40 flex flex-col bg-white pt-16 xl:static xl:pt-0" : "hidden"} min-h-0 overflow-y-auto bg-white ${desktopInfoOpen ? "xl:flex xl:flex-col" : "xl:hidden"} xl:w-[300px] xl:shrink-0 xl:border-l xl:border-navy-100`}>
+              <div className="flex shrink-0 items-center justify-between border-b border-navy-100 px-4 py-3 xl:hidden">
+                <h2 className="text-base font-semibold text-navy-900">Customer details</h2>
+                <Button onClick={() => setShowInfo(false)}>Close</Button>
+              </div>
+              <LeadInfoPanel key={selectedId} conversation={selected} onAssigned={refreshAll} />
+            </aside>
+          )}
+        </Card>
       </div>
     </div>
   );

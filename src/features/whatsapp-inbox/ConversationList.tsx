@@ -1,24 +1,22 @@
 "use client";
 
-/** ConversationList — the left panel: search box plus one row per WhatsApp conversation. */
+/**
+ * ConversationList — the left column: search, a quick filter, then one row per WhatsApp chat.
+ *
+ * Built for one job: see who is waiting for an answer. Unread chats are bold with a green count, a chat
+ * whose 24-hour window has closed carries a clock, and a chat nobody owns says "Unassigned" in amber.
+ */
 
 import { useState } from "react";
 import { timeAgo } from "@/features/notifications/NotificationBell";
+import { EmptyState, ErrorState, PersonChip, SegmentedControl, Skeleton, UiIcon, cn } from "@/components/ui";
 import type { ConversationSummary } from "./api";
-import Spinner from "@/components/Spinner";
 
-function preview(c: ConversationSummary): string {
-  return c.last_message_text ?? "No messages yet";
+type Filter = "all" | "unread" | "unassigned";
+
+function initial(name: string): string {
+  return name.replace(/^\+/, "").trim().charAt(0).toUpperCase() || "?";
 }
-
-type Filter = "all" | "unread" | "assigned" | "unassigned";
-
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "unread", label: "Unread" },
-  { key: "assigned", label: "Assigned" },
-  { key: "unassigned", label: "Unassigned" },
-];
 
 export default function ConversationList({
   conversations,
@@ -41,93 +39,118 @@ export default function ConversationList({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
 
+  const unread = conversations.filter((c) => c.unread_count > 0).length;
   const filtered = conversations.filter((c) => {
     if (filter === "unread") return c.unread_count > 0;
-    if (filter === "assigned") return !!c.owner_name;
     if (filter === "unassigned") return !c.owner_name;
     return true;
   });
   const narrowed = filter !== "all";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-white">
-      <div className="space-y-2 border-b border-[#EFEFF2] p-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="space-y-3 border-b border-navy-100 p-3 sm:p-4">
         <div className="relative">
-          <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-          </svg>
+          <UiIcon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-navy-500" />
           <input
             type="search"
             aria-label="Search conversations"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search name or phone"
-            className="h-11 w-full rounded-lg border border-[#DEE1E5] pl-9 pr-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:h-9 md:text-sm"
+            className="crm-input pl-9"
           />
         </div>
-        <select
-          aria-label="Filter conversations"
+        <SegmentedControl
+          label="Filter conversations"
           value={filter}
-          onChange={(e) => setFilter(e.target.value as Filter)}
-          className="h-9 w-full rounded-lg border border-[#DEE1E5] bg-white px-2 text-sm font-medium text-[#4B5060] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]"
-        >
-          {FILTERS.map(({ key, label }) => (
-            <option key={key} value={key}>{label}</option>
-          ))}
-        </select>
+          onValueChange={(v) => setFilter(v as Filter)}
+          options={[
+            { value: "all", label: "All" },
+            { value: "unread", label: unread > 0 ? `Unread · ${unread}` : "Unread" },
+            { value: "unassigned", label: "Unassigned" },
+          ]}
+        />
       </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto">
         {loading && conversations.length === 0 && (
-          <div className="flex items-center justify-center gap-2 p-4">
-            <Spinner size="sm" /><span className="text-sm text-gray-500">Loading conversations…</span>
-          </div>
+          <ul aria-label="Loading conversations" className="divide-y divide-navy-100">
+            {[0, 1, 2, 3, 4].map((n) => (
+              <li key={n} className="flex items-center gap-3 px-4 py-3.5">
+                <Skeleton className="size-10 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-3.5 w-2/5" />
+                  <Skeleton className="h-3 w-4/5" />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
+
         {error && (
-          <div role="alert" className="p-4 text-center text-sm text-red-600">
-            {error}
-            <button type="button" onClick={onRetry} className="ml-2 font-semibold underline">Retry</button>
+          <div className="p-4">
+            <ErrorState title="Couldn't load conversations" description={error} onRetry={onRetry} className="py-8" />
           </div>
         )}
+
         {!loading && !error && filtered.length === 0 && (
-          <div className="p-6 text-center">
-            <p className="text-sm text-[#4B5060]">
-              {search.trim() ? "No conversations match your search." : narrowed ? "No conversations match these filters." : "No WhatsApp conversations yet."}
-            </p>
-            {search.trim()
-              ? <button type="button" onClick={() => onSearchChange("")} className="mt-2 min-h-11 px-3 text-sm font-semibold text-[#0E4D3A] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">Clear search</button>
-              : narrowed
-              ? <button type="button" onClick={() => setFilter("all")} className="mt-2 min-h-11 px-3 text-sm font-semibold text-[#0E4D3A] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">Show all</button>
-              : <p className="mt-1 text-xs text-[#6B7080]">Replies from your leads will appear here.</p>}
-          </div>
+          <EmptyState
+            icon="inbox"
+            title={search.trim() ? "No conversations match your search." : narrowed ? "No conversations match these filters." : "No WhatsApp conversations yet."}
+            description={search.trim() || narrowed ? undefined : "When a customer writes to your WhatsApp number, the chat appears here."}
+            action={
+              search.trim()
+                ? <button type="button" onClick={() => onSearchChange("")} className="min-h-11 px-3 text-sm font-semibold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Clear search</button>
+                : narrowed
+                  ? <button type="button" onClick={() => setFilter("all")} className="min-h-11 px-3 text-sm font-semibold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Show all</button>
+                  : undefined
+            }
+          />
         )}
-        <ul>
+
+        <ul className="divide-y divide-navy-100">
           {filtered.map((c) => {
             const active = c.id === selectedId;
+            const hasUnread = c.unread_count > 0;
             return (
               <li key={c.id}>
                 <button
                   type="button"
                   onClick={() => onSelect(c.id)}
                   aria-current={active ? "true" : undefined}
-                  className={`flex min-h-16 w-full items-center gap-3 border-b border-[#F3F3F5] px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0E4D3A] ${active ? "bg-[#EAF6F0]" : "hover:bg-[#F8F8FA]"}`}
+                  className={cn(
+                    "relative flex min-h-[72px] w-full items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600",
+                    active ? "bg-brand-50" : "hover:bg-navy-50",
+                  )}
                 >
-                  <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] text-sm font-bold text-white">
-                    {c.name.replace(/^\+/, "").charAt(0).toUpperCase()}
+                  {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-brand-600" />}
+                  <span aria-hidden="true" className={cn("mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold", hasUnread ? "bg-brand-600 text-white" : "bg-navy-100 text-navy-600")}>
+                    {initial(c.name)}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className={`truncate text-sm ${c.unread_count > 0 ? "font-bold" : "font-semibold"} text-[#1A1C21]`}>{c.name}</span>
-                      <span className="shrink-0 text-[11px] text-[#6B7080]">{c.last_message_at ? timeAgo(c.last_message_at) : ""}</span>
+                      <span className={cn("truncate text-sm text-navy-900", hasUnread ? "font-semibold" : "font-medium")}>{c.name}</span>
+                      <span className="flex shrink-0 items-center gap-1 text-[11px] text-navy-500">
+                        {!c.window_open && (
+                          <span title="24-hour window closed: a template is needed" role="img" aria-label="24-hour window closed">
+                            <UiIcon name="clock" className="size-3.5" />
+                          </span>
+                        )}
+                        {c.last_message_at ? timeAgo(c.last_message_at) : ""}
+                      </span>
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className={`truncate text-xs ${c.unread_count > 0 ? "text-[#1A1C21]" : "text-[#6B7080]"}`}>{preview(c)}</span>
-                      {c.unread_count > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] px-1.5 text-[11px] font-bold text-white">
+                      <span className={cn("truncate text-[13px]", hasUnread ? "font-medium text-navy-800" : "text-navy-500")}>{c.last_message_text ?? "No messages yet"}</span>
+                      {hasUnread && (
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">
                           {c.unread_count > 99 ? "99+" : c.unread_count}
                         </span>
                       )}
                     </span>
-                    {c.owner_name && <span className="mt-0.5 block truncate text-[11px] text-[#6B7080]">Assigned: {c.owner_name}</span>}
+                    <span className="mt-1.5 flex">
+                      <PersonChip name={c.owner_name} className="text-xs" />
+                    </span>
                   </span>
                 </button>
               </li>

@@ -51,7 +51,18 @@ describe("ConversationList", () => {
 
   it("shows the assignee when there is one", () => {
     render(<ConversationList {...base} conversations={[row({ owner_name: "Anu Sales" })]} />);
-    expect(screen.getByText("Assigned: Anu Sales")).toBeTruthy();
+    expect(screen.getByText("Anu Sales")).toBeTruthy();
+  });
+
+  it("says Unassigned when nobody owns the chat, and marks a closed 24-hour window", () => {
+    render(<ConversationList {...base} conversations={[row({ owner_name: null, window_open: false })]} />);
+    expect(screen.getAllByText("Unassigned").length).toBe(2); // the filter option and this chat's chip
+    expect(screen.getByLabelText("24-hour window closed")).toBeTruthy();
+  });
+
+  it("shows how many chats are unread on the Unread filter", () => {
+    render(<ConversationList {...base} conversations={[row({ id: 1, unread_count: 2 }), row({ id: 2, unread_count: 0 })]} />);
+    expect(screen.getByRole("radio", { name: "Unread · 1" })).toBeTruthy();
   });
 
   it("shows an empty state, and a different one while searching", () => {
@@ -65,7 +76,7 @@ describe("ConversationList", () => {
     const onRetry = vi.fn();
     render(<ConversationList {...base} conversations={[]} error="Could not load conversations." onRetry={onRetry} />);
     expect(screen.getByRole("alert").textContent).toContain("Could not load conversations.");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalled();
   });
 

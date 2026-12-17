@@ -98,3 +98,9 @@ export const assignConversation = (
 
 /** Fired after the user reads a conversation so the sidebar badge refreshes at once. */
 export const INBOX_UNREAD_EVENT = "ogera-wa-unread-change";
+
+export type QuickReply = { id: number; title: string; shortcut: string; body: string };
+
+/** Saved reply snippets. Staff type /shortcut (or press the bolt button) to put one in the reply box. */
+export const listQuickReplies = (token: string): Promise<{ items: QuickReply[] }> =>
+  apiCall<{ items: QuickReply[] }>(token, "GET", "/whatsapp/quick-replies");

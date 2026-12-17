@@ -59,7 +59,7 @@ const draftFrom = (c: WhatsAppConfig | null): Draft => ({
   wabaId: c?.waba_id ?? "",
   appId: c?.app_id ?? "",
   businessId: c?.business_id ?? "",
-  apiVersion: c?.api_version ?? "v21.0",
+  apiVersion: c?.api_version ?? "v25.0",
   accessToken: "",
   appSecret: "",
 });
@@ -113,7 +113,7 @@ export default function WhatsAppTab() {
   const wabaError = draft.wabaId && !DIGITS.test(draft.wabaId.trim()) ? "Digits only, at least 5." : "";
   const appIdError = !OPTIONAL_DIGITS.test(draft.appId.trim()) ? "Digits only." : "";
   const businessIdError = !OPTIONAL_DIGITS.test(draft.businessId.trim()) ? "Digits only." : "";
-  const versionError = !API_VERSION.test(draft.apiVersion.trim()) ? "Use the form v21.0." : "";
+  const versionError = !API_VERSION.test(draft.apiVersion.trim()) ? "Use the form v25.0." : "";
   const tokenMissing = !config.has_access_token && !draft.accessToken.trim();
   const canSave =
     canEdit && busy === "" &&

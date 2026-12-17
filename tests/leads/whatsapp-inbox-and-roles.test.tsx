@@ -98,12 +98,12 @@ describe("MessageThread", () => {
     await waitFor(() => expect(vi.mocked(listConversationMessages).mock.calls.length).toBeGreaterThan(calls));
   });
 
-  it("shows the 24-hour hint and blocks free text when the window has closed", async () => {
+  it("replaces the reply box with a template button when the window has closed", async () => {
     renderThread({ conversation: chat({ window_open: false, window_expires_at: new Date(Date.now() - 3_600_000).toISOString() }) });
     await screen.findByText("Hi, price?");
     expect(await screen.findByText(/More than 24 hours/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
-    expect((screen.getByRole("button", { name: "Send message" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByLabelText("WhatsApp message")).toBeNull();
+    expect(screen.getByRole("button", { name: "Use a template" })).toBeTruthy();
   });
 
   it("hides the 24-hour hint and shows the time left when the customer wrote recently", async () => {
@@ -134,22 +134,12 @@ describe("MessageThread", () => {
   it("sends an approved template picked from the modal, with its variable values", async () => {
     renderThread();
     await screen.findByText("Hi, price?");
-    fireEvent.click(screen.getByRole("button", { name: "Use a template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send a template" }));
     fireEvent.click(await screen.findByRole("button", { name: /welcome/ }));
     fireEvent.change(screen.getByLabelText("Value for {{1}}"), { target: { value: "Asha" } });
     fireEvent.change(screen.getByLabelText("Value for {{2}}"), { target: { value: "500L" } });
     fireEvent.click(screen.getByRole("button", { name: "Send template" }));
     await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
-  });
-
-  it("opens the attach and plus menus with their items disabled until supported", async () => {
-    renderThread();
-    await screen.findByText("Hi, price?");
-    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
-    const photo = screen.getByRole("menuitem", { name: /Photo/ }) as HTMLButtonElement;
-    expect(photo.disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    expect((screen.getByRole("menuitem", { name: /Quick replies/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows the server's error when sending fails", async () => {
