@@ -19,6 +19,7 @@ import { DropdownMenu, EmptyState, ErrorState, IconButton, PersonChip, SelectMen
 import {
   listConversationMessages,
   markConversationRead,
+  sendConversationFile,
   sendConversationMessage,
   setConversationStatus,
   type ChatMessage,
@@ -211,6 +212,20 @@ export default function MessageThread({
     }
   }
 
+  async function sendFile(file: File, caption: string): Promise<boolean> {
+    if (!token) return false;
+    setSendError("");
+    try {
+      const sent = await sendConversationFile(token, conversationId, file, caption);
+      setMessages((cur) => [...cur, sent]);
+      onSent();
+      return true;
+    } catch (caught) {
+      setSendError(caught instanceof ApiError ? caught.message : "File not sent. Please try again.");
+      return false;
+    }
+  }
+
   async function sendTemplate(template: WhatsAppTemplate, values: string[]) {
     if (!token) return;
     setSendError("");
@@ -294,7 +309,7 @@ export default function MessageThread({
 
       <div className="shrink-0 bg-[#F0F2F5] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
         {loading && messages.length === 0 ? null : (
-          <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onTemplate={() => setPickerOpen(true)} />
+          <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onSendFile={sendFile} onTemplate={() => setPickerOpen(true)} />
         )}
       </div>
       <TemplatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} onSend={sendTemplate} />

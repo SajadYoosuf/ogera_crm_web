@@ -3,7 +3,7 @@
  * A conversation may belong to a lead, to a contact, or to neither yet (a stranger who wrote to us).
  */
 
-import { API_BASE_URL, apiCall } from "@/lib/api/auth";
+import { API_BASE_URL, ApiError, apiCall, errorFromResponse } from "@/lib/api/auth";
 
 export type ConversationSummary = {
   id: number;
@@ -120,4 +120,41 @@ export async function fetchMessageMedia(token: string, conversationId: number, m
   });
   if (!response.ok) throw new Error("Media is not available yet.");
   return response.blob();
+}
+
+/** What WhatsApp accepts from us, so a wrong file is stopped before the upload. Same limits as the server. */
+export const FILE_RULES: { test: (mime: string) => boolean; maxMb: number; label: string }[] = [
+  { test: (m) => m === "image/jpeg" || m === "image/png", maxMb: 5, label: "photo" },
+  { test: (m) => m === "video/mp4" || m === "video/3gpp", maxMb: 16, label: "video" },
+  { test: (m) => /^audio\/(aac|mp4|mpeg|amr|ogg)$/.test(m), maxMb: 16, label: "audio file" },
+  { test: (m) => m === "application/pdf" || m === "text/plain" || /^application\/(msword|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.openxmlformats-officedocument\..+)$/.test(m), maxMb: 100, label: "document" },
+];
+
+/** Returns a message for a file WhatsApp would refuse, or null when it is fine. */
+export function checkFile(file: File): string | null {
+  const rule = FILE_RULES.find((r) => r.test(file.type));
+  if (!rule) return "This file type cannot be sent on WhatsApp. Use a JPG or PNG photo, an MP4 video, or a PDF, Word, Excel or PowerPoint file.";
+  if (file.size > rule.maxMb * 1024 * 1024) return `This ${rule.label} is too big. WhatsApp allows up to ${rule.maxMb} MB.`;
+  return null;
+}
+
+/** Sends a photo, video or document. It goes as a form upload, which apiCall (JSON only) cannot do. */
+export async function sendConversationFile(token: string, conversationId: number, file: File, caption: string): Promise<ChatMessage> {
+  const form = new FormData();
+  form.append("file", file);
+  if (caption.trim()) form.append("caption", caption.trim());
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/whatsapp/conversations/${conversationId}/media`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+      signal: AbortSignal.timeout(90_000),
+    });
+  } catch {
+    throw new ApiError("network", "Could not reach the server. Check your connection and try again.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw errorFromResponse(response.status, data);
+  return data as ChatMessage;
 }

@@ -10,8 +10,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Button, IconButton, Popover, UiIcon, cn } from "@/components/ui";
-import { listQuickReplies, type QuickReply } from "./api";
+import { Button, IconButton, Modal, Popover, Textarea, UiIcon, cn } from "@/components/ui";
+import { checkFile, listQuickReplies, type QuickReply } from "./api";
 import QuickRepliesModal from "./QuickRepliesModal";
 
 const EMOJI = ["😀", "😊", "😂", "🙂", "😉", "😍", "🙏", "👍", "👌", "👏", "🙌", "💪", "🎉", "✅", "❌", "⭐", "❤️", "🔥", "📞", "📍", "📅", "⏰", "💰", "🎁", "🛒", "📦", "🚚", "🏠", "😅", "🤝"];
@@ -21,6 +21,7 @@ export default function Composer({
   sending,
   error,
   onSend,
+  onSendFile,
   onTemplate,
 }: {
   windowOpen: boolean;
@@ -28,6 +29,8 @@ export default function Composer({
   error: string;
   /** Returns true when the message went, so the box can clear. */
   onSend: (text: string) => Promise<boolean>;
+  /** Sends a photo, video or document with an optional caption. Returns true when it went. */
+  onSendFile: (file: File, caption: string) => Promise<boolean>;
   onTemplate: () => void;
 }) {
   const { token } = useAuth();
@@ -36,6 +39,36 @@ export default function Composer({
   const [quickOpen, setQuickOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [caption, setCaption] = useState("");
+  const [fileError, setFileError] = useState("");
+  const [fileBusy, setFileBusy] = useState(false);
+
+  function choose(chosen: File | undefined) {
+    if (!chosen) return;
+    const problem = checkFile(chosen);
+    if (problem) { setFileError(problem); return; }
+    setFileError("");
+    setCaption("");
+    setFile(chosen);
+    setPreview(chosen.type.startsWith("image/") ? URL.createObjectURL(chosen) : null);
+  }
+
+  function closeFile() {
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(null); setPreview(null); setCaption(""); setFileError("");
+  }
+
+  async function sendFile() {
+    if (!file) return;
+    setFileBusy(true); setFileError("");
+    const ok = await onSendFile(file, caption);
+    setFileBusy(false);
+    if (ok) closeFile();
+    else setFileError(error || "The file was not sent. Please try again.");
+  }
 
   const [manageOpen, setManageOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -79,7 +112,27 @@ export default function Composer({
 
   return (
     <div className="space-y-2">
-      {error && <p role="alert" className="text-xs text-danger-600">{error}</p>}
+      {(error || (fileError && !file)) && <p role="alert" className="text-xs text-danger-600">{error || fileError}</p>}
+      <input ref={picker} type="file" hidden aria-label="Choose a file" accept="image/jpeg,image/png,video/mp4,video/3gpp,audio/aac,audio/mpeg,audio/ogg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+        onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
+      <Modal
+        open={file !== null}
+        onClose={closeFile}
+        busy={fileBusy}
+        title="Send file"
+        footer={<><Button onClick={closeFile} disabled={fileBusy}>Cancel</Button><Button variant="primary" leadingIcon={<UiIcon name="send" />} loading={fileBusy} onClick={() => void sendFile()}>Send</Button></>}
+      >
+        {file && (
+          <div className="space-y-4">
+            {preview
+              // eslint-disable-next-line @next/next/no-img-element -- a local preview of the chosen file
+              ? <img src={preview} alt="Preview of the chosen photo" className="mx-auto max-h-64 w-auto max-w-full rounded-lg" />
+              : <div className="flex items-center gap-3 rounded-xl border border-navy-200 bg-navy-50 p-4"><UiIcon name="download" className="size-6 shrink-0 text-navy-500" /><div className="min-w-0"><p className="truncate text-sm font-semibold text-navy-900">{file.name}</p><p className="text-xs text-navy-500">{(file.size / 1024 / 1024).toFixed(1)} MB</p></div></div>}
+            {!file.type.startsWith("audio/") && <Textarea label="Caption (optional)" value={caption} onChange={(e) => setCaption(e.target.value)} rows={2} maxLength={1024} />}
+            {fileError && <p role="alert" className="text-sm text-danger-600">{fileError}</p>}
+          </div>
+        )}
+      </Modal>
       {listOpen && (
         <ul aria-label="Saved replies" className="max-h-44 overflow-y-auto rounded-xl border border-navy-200 bg-white shadow-card">
           {shown.length === 0 && <li className="px-3 py-2.5 text-sm text-navy-500">{replies.length === 0 ? "No saved replies yet." : "No saved reply matches."}</li>}
@@ -117,6 +170,7 @@ export default function Composer({
             </div>
           </Popover>
           <IconButton label="Saved replies" icon="bolt" aria-pressed={quickOpen} className={cn(quickOpen && "bg-brand-50 text-brand-700")} onClick={() => setQuickOpen((v) => !v)} />
+          <IconButton label="Attach a photo or file" icon="attach" onClick={() => picker.current?.click()} />
           <IconButton label="Send a template" icon="bag" onClick={onTemplate} />
         </div>
         <textarea
