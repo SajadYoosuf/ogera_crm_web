@@ -11,12 +11,14 @@ import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listLeadStatuses, type LeadStatusOption } from "@/features/leads/api/leads";
 import { fillSamples, listTemplates, variableIndices, type WhatsAppTemplate } from "@/features/whatsapp/api/templates";
+import PeoplePicker, { type Person } from "./PeoplePicker";
 import { createBroadcast, previewAudience, type AudienceKind, type AudiencePreview, type Broadcast } from "./api";
 
 const AUDIENCES: { value: AudienceKind; label: string; description: string }[] = [
   { value: "all_leads", label: "All leads", description: "Every lead that has a phone number" },
   { value: "leads_by_status", label: "Leads with a status", description: "For example only New or Contacted" },
   { value: "all_contacts", label: "All contacts", description: "Every contact that has a phone number" },
+  { value: "selected", label: "Choose people", description: "Pick leads or contacts one by one (good for a test)" },
 ];
 
 export default function NewBroadcastModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (b: Broadcast) => void }) {
@@ -28,6 +30,7 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
   const [values, setValues] = useState<Record<string, string>>({});
   const [audience, setAudience] = useState<AudienceKind>("all_leads");
   const [status, setStatus] = useState("");
+  const [chosen, setChosen] = useState<Person[]>([]);
   const [preview, setPreview] = useState<AudiencePreview | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -45,27 +48,28 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
   const template = templates.find((t) => String(t.id) === templateId) ?? null;
   const vars = useMemo(() => (template ? variableIndices(template.body_text) : []), [template]);
   const needsStatus = audience === "leads_by_status";
+  const picking = audience === "selected";
 
   // How many people this reaches. Waits a moment so a fast change of choice asks the server once.
   useEffect(() => {
-    if (!open || !token || (needsStatus && !status)) return;
+    if (!open || !token || picking || (needsStatus && !status)) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      previewAudience(token, audience, status)
+      previewAudience(token, audience as Exclude<AudienceKind, "selected">, status)
         .then((p) => { if (!cancelled) { setPreview(p); setPreviewError(""); } })
         .catch((caught) => { if (!cancelled) { setPreview(null); setPreviewError(caught instanceof ApiError ? caught.message : "Could not count the people."); } });
     }, 250);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [open, token, audience, status, needsStatus]);
+  }, [open, token, audience, status, needsStatus, picking]);
 
   function reset() {
-    setName(""); setTemplateId(""); setValues({}); setAudience("all_leads"); setStatus("");
+    setName(""); setTemplateId(""); setValues({}); setAudience("all_leads"); setStatus(""); setChosen([]);
     setPreview(null); setConfirming(false); setError(""); setPreviewError("");
   }
   function close() { reset(); onClose(); }
 
   const filled = vars.every((n) => (values[String(n)] ?? "").trim());
-  const count = needsStatus && !status ? null : preview?.count ?? null;
+  const count = picking ? chosen.length : needsStatus && !status ? null : preview?.count ?? null;
   const ready = name.trim() && template && filled && (!needsStatus || status) && (count ?? 0) > 0;
 
   async function send() {
@@ -74,6 +78,8 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
     try {
       const made = await createBroadcast(token, {
         name: name.trim(), template_id: template.id, values, audience, status: needsStatus ? status : null,
+        lead_ids: chosen.filter((p) => p.kind === "lead").map((p) => p.id),
+        contact_ids: chosen.filter((p) => p.kind === "contact").map((p) => p.id),
       });
       reset();
       onCreated(made);
@@ -147,8 +153,10 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
               options={statuses.map((s) => ({ value: s.value, label: s.label }))} />
           )}
 
+          {picking && <PeoplePicker chosen={chosen} onChange={setChosen} />}
+
           <div aria-live="polite" className="rounded-xl border border-navy-200 bg-navy-50 p-3.5 text-sm">
-            {previewError ? <span className="text-danger-600">{previewError}</span>
+            {picking ? <span className="font-semibold text-navy-900">{chosen.length === 0 ? "Choose at least one person." : `This reaches ${chosen.length} ${chosen.length === 1 ? "person" : "people"}.`}</span> : previewError ? <span className="text-danger-600">{previewError}</span>
               : count === null ? <span className="text-navy-500">{needsStatus && !status ? "Choose a status to see how many people." : "Counting people…"}</span>
               : count === 0 ? <span className="font-medium text-danger-600">Nobody to send to. Check that they have phone numbers.</span>
               : <>

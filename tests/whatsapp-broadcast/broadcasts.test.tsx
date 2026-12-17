@@ -73,7 +73,7 @@ describe("Broadcasts", () => {
     expect(screen.getByText(/cannot be taken back/)).toBeTruthy();
     expect(create).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /Yes, send to 12 people now/ }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith("t", { name: "Diwali offer", template_id: 7, values: { "1": "Hi {first_name}" }, audience: "all_leads", status: null }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith("t", { name: "Diwali offer", template_id: 7, values: { "1": "Hi {first_name}" }, audience: "all_leads", status: null, lead_ids: [], contact_ids: [] }));
   });
 });
 

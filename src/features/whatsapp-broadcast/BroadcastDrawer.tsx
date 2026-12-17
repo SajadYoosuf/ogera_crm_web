@@ -87,6 +87,11 @@ export default function BroadcastDrawer({ broadcastId, onClose, onChanged }: { b
             <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
             {b.status === "paused" && <span className="text-xs text-navy-500">Sending stopped. {b.queued_count} people are still waiting.</span>}
           </div>
+          {people.some((p) => /allowed list/i.test(p.error_message ?? "")) && (
+            <p role="note" className="rounded-xl border border-warning-600/25 bg-warning-50 p-3 text-sm text-navy-800">
+              Your WhatsApp number is still in test mode. Meta only lets it message numbers added as recipients in the Meta app. Add those numbers there, or use a live number.
+            </p>
+          )}
           <ProgressBar b={b} />
           <div className={SUMMARY_GRID}>
             <SummaryTile label="Sent" value={b.sent_count} hint={`of ${b.total_count}`} icon={Send} />
