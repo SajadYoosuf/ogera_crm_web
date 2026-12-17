@@ -3,7 +3,8 @@
 /**
  * LeadInfoPanel — the right panel: who the customer is and who owns the conversation.
  * Admin/manager can reassign; everyone else sees the assignee read-only.
- * Mount it with key={leadId}.
+ * A chat with someone who is not a lead yet shows only the WhatsApp name and number.
+ * Mount it with key={conversation id}.
  */
 
 import Link from "next/link";
@@ -15,15 +16,17 @@ import { isHeadRole } from "@/lib/shared/roles";
 import { fetchEmployees, selectEmployees, selectEmployeesStatus } from "@/store/lookupsSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import Spinner from "@/components/Spinner";
-import { assignConversation } from "./api";
+import { assignConversation, type ConversationSummary } from "./api";
 
 export default function LeadInfoPanel({
-  leadId,
+  conversation,
   onAssigned,
 }: {
-  leadId: number;
+  conversation: ConversationSummary | null;
   onAssigned: () => void;
 }) {
+  const leadId = conversation?.lead_id ?? null;
+  const conversationId = conversation?.id ?? null;
   const { token, user } = useAuth();
   const dispatch = useAppDispatch();
   const employees = useAppSelector(selectEmployees);
@@ -36,7 +39,7 @@ export default function LeadInfoPanel({
   const [assignError, setAssignError] = useState("");
 
   const load = useCallback(async () => {
-    if (!token) return;
+    if (!token || leadId === null) return;
     try {
       const row = await getLead(token, leadId);
       setLead(row);
@@ -56,10 +59,10 @@ export default function LeadInfoPanel({
   }, [head, token, employeesStatus, dispatch]);
 
   async function assign(employeeId: number) {
-    if (!token) return;
+    if (!token || conversationId === null) return;
     setAssigning(true); setAssignError("");
     try {
-      await assignConversation(token, leadId, employeeId);
+      await assignConversation(token, conversationId, employeeId);
       await load();
       onAssigned();
     } catch (caught) {
@@ -69,6 +72,19 @@ export default function LeadInfoPanel({
     }
   }
 
+  if (leadId === null) {
+    const hidden = conversation?.wa_phone.includes(".");
+    return (
+      <div className="space-y-3 p-4">
+        <p className="text-base font-bold text-[#1A1C21]">{conversation?.name ?? "Unknown"}</p>
+        {conversation && !hidden && <p className="text-sm text-[#4B5060]">+{conversation.wa_phone}</p>}
+        {hidden && <p className="text-sm text-[#6B7080]">This person hides their phone number on WhatsApp.</p>}
+        <p className="rounded-lg bg-[#F7F8FA] p-3 text-xs text-[#6B7080]">
+          {conversation?.contact_id ? "This number is a saved contact, not a lead." : "This number is not a lead or contact yet."}
+        </p>
+      </div>
+    );
+  }
   if (error) {
     return (
       <div role="alert" className="p-4 text-sm text-red-600">

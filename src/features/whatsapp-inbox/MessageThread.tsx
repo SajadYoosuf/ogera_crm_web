@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * MessageThread — the centre panel: chat bubbles for one lead plus the reply composer.
+ * MessageThread — the centre panel: chat bubbles for one conversation plus the reply composer.
  *
- * Mount it with key={leadId} so switching conversation resets all state.
- * Polls every 10 s while the tab is visible. New inbound messages are marked read
+ * Mount it with key={conversationId} so switching conversation resets all state.
+ * Reloads when the parent's `liveTick` changes (the server said this chat changed) and, as a safety net,
+ * every 60 s while the tab is visible. New inbound messages are marked read
  * as soon as they are shown, then onRead() lets the parent refresh badges.
  * Meta only allows free text within 24 hours of the customer's last message;
  * outside that window a pre-approved template must be used.
@@ -13,50 +14,59 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { listWhatsAppMessages, sendWhatsAppReply, type WhatsAppMessage } from "@/features/leads/api/leadSettings";
 import { listLeadStatuses, updateLead, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
 import { isHeadRole } from "@/lib/shared/roles";
 import { fetchEmployees, selectEmployees, selectEmployeesStatus } from "@/store/lookupsSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { assignConversation, markConversationRead } from "./api";
+import {
+  assignConversation,
+  listConversationMessages,
+  markConversationRead,
+  sendConversationMessage,
+  type ChatMessage,
+  type ConversationSummary,
+} from "./api";
 import TemplatePicker from "./TemplatePicker";
 import type { WhatsAppTemplate } from "@/features/whatsapp/api/templates";
 import Spinner from "@/components/Spinner";
 
-const POLL_MS = 10_000;
-const WINDOW_MS = 24 * 60 * 60 * 1000;
+const POLL_MS = 60_000;
 
 function parseIso(iso: string): Date {
   return new Date(iso.endsWith("Z") || iso.includes("+") ? iso : `${iso}Z`);
 }
 
-/** Free text is only allowed within 24 hours of the customer's last message. */
-function isWindowOpen(rows: WhatsAppMessage[]): boolean {
-  const lastInbound = [...rows].reverse().find((m) => m.direction === "in");
-  return !!lastInbound && Date.now() - parseIso(lastInbound.created_at).getTime() < WINDOW_MS;
+/** Free text is only allowed until the 24-hour window the server reports has run out. */
+function windowLeft(expiresAt: string | null): number {
+  return expiresAt ? parseIso(expiresAt).getTime() - Date.now() : 0;
+}
+
+function formatLeft(ms: number): string {
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
+}
+
+/** The tick shown next to a message we sent. */
+function tick(status: string): string {
+  if (status === "read") return "✓✓ read";
+  if (status === "delivered") return "✓✓ delivered";
+  if (status === "failed") return "✗ failed";
+  return "✓ sent";
 }
 
 export default function MessageThread({
-  leadId,
-  leadName,
-  phone,
-  hasPhone,
-  status,
-  assignedTo,
-  assignedName,
+  conversation,
+  conversationId,
+  liveTick,
   onRead,
   onSent,
   onChanged,
   onToggleInfo,
   detailsOpen,
 }: {
-  leadId: number;
-  leadName: string;
-  phone: string | null;
-  hasPhone: boolean;
-  status: string;
-  assignedTo: number | null;
-  assignedName: string | null;
+  conversation: ConversationSummary | null;
+  conversationId: number;
+  liveTick: number;
   onRead: () => void;
   onSent: () => void;
   onChanged: () => void;
@@ -64,6 +74,12 @@ export default function MessageThread({
   detailsOpen: boolean;
 }) {
   const { token, user } = useAuth();
+  const leadId = conversation?.lead_id ?? null;
+  const leadName = conversation?.name ?? "Unknown";
+  const phone = conversation?.wa_phone && !conversation.wa_phone.includes(".") ? `+${conversation.wa_phone}` : null;
+  const status = conversation?.lead_status ?? "";
+  const assignedTo = conversation?.owner_id ?? null;
+  const assignedName = conversation?.owner_name ?? null;
   const dispatch = useAppDispatch();
   const employees = useAppSelector(selectEmployees);
   const employeesStatus = useAppSelector(selectEmployeesStatus);
@@ -71,10 +87,12 @@ export default function MessageThread({
   const [statusOptions, setStatusOptions] = useState<LeadStatusOption[]>([]);
   const [headerBusy, setHeaderBusy] = useState(false);
   const [headerError, setHeaderError] = useState("");
-  const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [windowOpen, setWindowOpen] = useState(true);
+  const [, setClock] = useState(0);
+  const left = windowLeft(conversation?.window_expires_at ?? null);
+  const windowOpen = left > 0;
   const [text, setText] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -84,12 +102,12 @@ export default function MessageThread({
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const rows = await listWhatsAppMessages(token, leadId);
+      const page = await listConversationMessages(token, conversationId);
+      const rows = page.items;
       setMessages(rows);
-      setWindowOpen(isWindowOpen(rows));
       setLoadError("");
       if (rows.some((m) => m.direction === "in" && !m.is_read)) {
-        await markConversationRead(token, leadId);
+        await markConversationRead(token, conversationId);
         onRead();
       }
     } catch (caught) {
@@ -97,15 +115,22 @@ export default function MessageThread({
     } finally {
       setLoading(false);
     }
-  }, [token, leadId, onRead]);
+  }, [token, conversationId, onRead]);
 
+  // Load now, again whenever the server says this chat changed, and slowly as a safety net.
   useEffect(() => {
     const first = window.setTimeout(() => { void load(); }, 0);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
     }, POLL_MS);
     return () => { window.clearTimeout(first); window.clearInterval(timer); };
-  }, [load]);
+  }, [load, liveTick]);
+
+  // Keep the "time left" text and the Open/Expired badge honest while the page stays open.
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock((n) => n + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "end" });
@@ -121,7 +146,7 @@ export default function MessageThread({
   }, [head, token, employeesStatus, dispatch]);
 
   async function changeStatus(next: LeadStatus) {
-    if (!token) return;
+    if (!token || leadId === null) return;
     setHeaderBusy(true); setHeaderError("");
     try {
       await updateLead(token, leadId, { status: next });
@@ -137,7 +162,7 @@ export default function MessageThread({
     if (!token) return;
     setHeaderBusy(true); setHeaderError("");
     try {
-      await assignConversation(token, leadId, employeeId);
+      await assignConversation(token, conversationId, employeeId);
       onChanged();
     } catch (caught) {
       setHeaderError(caught instanceof ApiError ? caught.message : "Could not assign. Please try again.");
@@ -148,13 +173,13 @@ export default function MessageThread({
 
   const assignable = employees.filter((e) => e.is_active && !e.deleted_at && !isHeadRole(e.role));
 
-  const canSend = hasPhone && !sending && text.trim().length > 0;
+  const canSend = windowOpen && !sending && text.trim().length > 0;
 
   async function send() {
     if (!token || !canSend) return;
     setSending(true); setSendError("");
     try {
-      const sent = await sendWhatsAppReply(token, leadId, { message: text.trim() });
+      const sent = await sendConversationMessage(token, conversationId, { message: text.trim() });
       setMessages((cur) => [...cur, sent]);
       setText("");
       onSent();
@@ -168,7 +193,7 @@ export default function MessageThread({
   async function sendTemplate(template: WhatsAppTemplate, values: string[]) {
     if (!token) return;
     setSendError("");
-    const sent = await sendWhatsAppReply(token, leadId, { template_name: template.name, template_params: values });
+    const sent = await sendConversationMessage(token, conversationId, { template_name: template.name, template_params: values });
     setMessages((cur) => [...cur, sent]);
     onSent();
   }
@@ -185,7 +210,7 @@ export default function MessageThread({
           {phone && <p className="truncate text-xs text-[#6B7080]">{phone}</p>}
         </div>
         {!loading && (windowOpen ? (
-          <span className="shrink-0 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-xs font-medium text-[#15803D]">Open</span>
+          <span className="shrink-0 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-xs font-medium text-[#15803D]">Open · {formatLeft(left)}</span>
         ) : (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FECACA] px-2.5 py-0.5 text-xs font-medium text-[#DC2626]">
             <Icon d={CLOCK_ICON} className="h-3.5 w-3.5" />
@@ -200,7 +225,7 @@ export default function MessageThread({
         <IconButton label="Refresh messages" onClick={() => void load()}>
           <Icon d={REFRESH_ICON} className="h-4 w-4" />
         </IconButton>
-        <div className="relative shrink-0">
+        {leadId !== null && <div className="relative shrink-0">
           <select
             aria-label="Lead status"
             value={status}
@@ -212,8 +237,8 @@ export default function MessageThread({
             {statusOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
           <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[#B7791F]"><Icon d={CHEVRON_ICON} className="h-3 w-3" /></span>
-        </div>
-        {head ? (
+        </div>}
+        {head && leadId !== null ? (
           <div className="relative shrink-0">
             <select
               aria-label="Assigned to"
@@ -254,7 +279,7 @@ export default function MessageThread({
         )}
         {!loading && !loadError && messages.length === 0 && (
           <p className="mx-auto mt-10 max-w-[260px] rounded-lg bg-white/80 px-4 py-3 text-center text-sm text-[#4B5060]">
-            No WhatsApp messages with this lead yet. Type a message below to start the conversation.
+            No messages in this chat yet.
           </p>
         )}
         {messages.map((m) => (
@@ -265,9 +290,14 @@ export default function MessageThread({
                 : m.body
                   ? <p className="whitespace-pre-wrap break-words text-[#111B21]">{m.body}</p>
                   : <p className="italic text-[#667781]">[{m.content_type}]</p>}
+              {m.status === "failed" && (
+                <p role="alert" className="mt-1 rounded bg-red-50 px-2 py-1 text-xs text-red-700">
+                  Not delivered{m.error_message ? `: ${m.error_message}` : m.error_code ? ` (error ${m.error_code})` : ""}
+                </p>
+              )}
               <p className="mt-1 text-right text-[11px] text-[#667781]">
                 {parseIso(m.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                {m.direction === "out" && ` · ${m.status}`}
+                {m.direction === "out" && ` · ${tick(m.status)}`}
               </p>
             </div>
           </div>
@@ -276,9 +306,8 @@ export default function MessageThread({
       </div>
 
       <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {!hasPhone && <p role="note" className="text-xs text-amber-800">This lead has no phone number, so WhatsApp messages cannot be sent.</p>}
-        {hasPhone && !loading && !windowOpen && (
-          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. Use the template button to message them.</p>
+        {!loading && !windowOpen && (
+          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. WhatsApp only allows an approved template now: use the template button.</p>
         )}
         {sendError && <p role="alert" className="text-xs text-red-700">{sendError}</p>}
         <div className="flex items-center gap-1">

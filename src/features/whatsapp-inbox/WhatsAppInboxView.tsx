@@ -5,11 +5,12 @@
  *
  * Three panels: conversation list | message thread | lead info. On phones only one
  * panel shows at a time (list, then thread, with a Back button).
- * Polls the list every 30 s while the tab is visible. ?lead={id} pre-selects a
- * conversation (used by the notification bell).
+ * Live: a server-sent-events stream tells us when a chat changes, so new messages and delivery ticks show
+ * within a second or two. A slow poll (60 s) stays as a safety net if the stream is blocked.
+ * ?lead={id} pre-selects that lead's conversation (used by the notification bell).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
@@ -18,20 +19,25 @@ import {
   listInboxConversations,
   type ConversationSummary,
 } from "./api";
+import { subscribeInboxStream } from "./stream";
 import ConversationList from "./ConversationList";
 import LeadInfoPanel from "./LeadInfoPanel";
 import MessageThread from "./MessageThread";
 
-const POLL_MS = 30_000;
+const POLL_MS = 60_000;
 const SEARCH_DEBOUNCE_MS = 300;
 
 export default function WhatsAppInboxView() {
   const { token } = useAuth();
   const searchParams = useSearchParams();
-  const linked = Number(searchParams.get("lead"));
+  const linkedLead = Number(searchParams.get("lead"));
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(Number.isInteger(linked) && linked > 0 ? linked : null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // ?lead=ID opens that lead's chat once the list is loaded
+  const [pendingLead, setPendingLead] = useState<number | null>(Number.isInteger(linkedLead) && linkedLead > 0 ? linkedLead : null);
+  // Bumped when the server says the open chat changed, so the thread reloads its messages
+  const [liveTick, setLiveTick] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -55,6 +61,12 @@ export default function WhatsAppInboxView() {
       const page = await listInboxConversations(token, query);
       setConversations(page.items);
       setError("");
+      setPendingLead((lead) => {
+        if (lead === null) return null;
+        const match = page.items.find((c) => c.lead_id === lead);
+        if (match) setSelectedId(match.id);
+        return null;
+      });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not load conversations.");
     } finally {
@@ -70,19 +82,35 @@ export default function WhatsAppInboxView() {
     return () => { window.clearTimeout(first); window.clearInterval(timer); };
   }, [load]);
 
+  // Live updates: reload the list when any chat changes, and the open thread when it is the one that changed.
+  const selectedRef = useRef<number | null>(null);
+  useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
+  useEffect(() => {
+    if (!token) return;
+    return subscribeInboxStream(
+      token,
+      (id) => {
+        void load();
+        window.dispatchEvent(new Event(INBOX_UNREAD_EVENT));
+        if (id === selectedRef.current) setLiveTick((n) => n + 1);
+      },
+      () => { void load(); setLiveTick((n) => n + 1); },
+    );
+  }, [token, load]);
+
   // A message was read or sent: refresh the list and tell the sidebar badge.
   const refreshAll = useCallback(() => {
     void load();
     window.dispatchEvent(new Event(INBOX_UNREAD_EVENT));
   }, [load]);
 
-  function select(leadId: number) {
-    setSelectedId(leadId);
+  function select(conversationId: number) {
+    setSelectedId(conversationId);
     setShowInfo(false);
-    setConversations((cur) => cur.map((c) => (c.lead_id === leadId ? { ...c, unread_count: 0 } : c)));
+    setConversations((cur) => cur.map((c) => (c.id === conversationId ? { ...c, unread_count: 0 } : c)));
   }
 
-  const selected = conversations.find((c) => c.lead_id === selectedId) ?? null;
+  const selected = conversations.find((c) => c.id === selectedId) ?? null;
 
   return (
     <div className="flex h-dvh min-h-0 flex-col pt-16 lg:h-screen lg:pt-0">
@@ -126,13 +154,9 @@ export default function WhatsAppInboxView() {
           ) : (
             <MessageThread
               key={selectedId}
-              leadId={selectedId}
-              leadName={selected?.lead_name ?? "Unknown"}
-              phone={selected?.phone ?? null}
-              hasPhone={selected ? !!selected.phone : true}
-              status={selected?.status ?? ""}
-              assignedTo={selected?.assigned_to ?? null}
-              assignedName={selected?.assigned_name ?? null}
+              conversation={selected}
+              conversationId={selectedId}
+              liveTick={liveTick}
               onRead={refreshAll}
               onSent={refreshAll}
               onChanged={refreshAll}
@@ -144,16 +168,16 @@ export default function WhatsAppInboxView() {
 
         {selectedId !== null && (
           // Below xl this panel is a full-screen sheet opened from "Lead details"; at xl it is a fixed side column.
-          <aside aria-label="Lead details"
+          <aside aria-label="Customer details"
             className={`${showInfo ? "fixed inset-0 z-40 flex flex-col pt-16 xl:static xl:pt-0" : "hidden"} min-h-0 overflow-y-auto bg-white ${desktopInfoOpen ? "xl:flex" : "xl:hidden"} xl:w-[280px] xl:shrink-0 xl:border-l xl:border-[#EFEFF2]`}>
             <div className="flex shrink-0 items-center justify-between border-b border-[#EFEFF2] px-4 py-3 xl:hidden">
-              <h2 className="text-base font-bold text-[#1A1C21]">Lead details</h2>
+              <h2 className="text-base font-bold text-[#1A1C21]">Customer details</h2>
               <button type="button" onClick={() => setShowInfo(false)}
                 className="inline-flex h-11 items-center rounded-lg border border-[#DEE1E5] px-3 text-sm font-semibold text-[#4B5060] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]">
                 Close
               </button>
             </div>
-            <LeadInfoPanel key={selectedId} leadId={selectedId} onAssigned={refreshAll} />
+            <LeadInfoPanel key={selectedId} conversation={selected} onAssigned={refreshAll} />
           </aside>
         )}
       </div>

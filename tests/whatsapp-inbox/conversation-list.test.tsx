@@ -5,14 +5,23 @@ import ConversationList from "@/features/whatsapp-inbox/ConversationList";
 import type { ConversationSummary } from "@/features/whatsapp-inbox/api";
 
 const row = (over: Partial<ConversationSummary> = {}): ConversationSummary => ({
+  id: 1,
+  wa_phone: "919000000001",
+  name: "Asha Nair",
+  profile_name: null,
   lead_id: 1,
-  lead_name: "Asha Nair",
-  phone: "919000000001",
-  status: "new",
-  last_message: { body: "What is the price?", direction: "in", content_type: "text", template_name: null, created_at: "2026-11-24T05:00:00Z" },
+  contact_id: null,
+  lead_status: "new",
+  status: "open",
   unread_count: 2,
-  assigned_to: null,
-  assigned_name: null,
+  last_message_text: "What is the price?",
+  last_message_at: "2026-11-24T05:00:00Z",
+  last_inbound_at: "2026-11-24T05:00:00Z",
+  window_open: true,
+  window_expires_at: null,
+  owner_id: null,
+  owner_name: null,
+  updated_at: "2026-11-24T05:00:00Z",
   ...over,
 });
 
@@ -31,17 +40,17 @@ describe("ConversationList", () => {
     expect(onSelect).toHaveBeenCalledWith(1);
   });
 
-  it("prefixes our own replies and labels templates", () => {
+  it("shows a chat with someone who is not a lead, by their WhatsApp name or number", () => {
     render(<ConversationList {...base} conversations={[
-      row({ lead_id: 1, unread_count: 0, last_message: { body: "On my way", direction: "out", content_type: "text", template_name: null, created_at: "2026-11-24T05:00:00Z" } }),
-      row({ lead_id: 2, lead_name: "Ravi", unread_count: 0, last_message: { body: null, direction: "out", content_type: "template", template_name: "welcome", created_at: "2026-11-24T05:00:00Z" } }),
+      row({ id: 2, lead_id: null, lead_status: null, name: "Meera", unread_count: 0 }),
+      row({ id: 3, lead_id: null, lead_status: null, name: "+919000000003", unread_count: 0 }),
     ]} />);
-    expect(screen.getByText("You: On my way")).toBeTruthy();
-    expect(screen.getByText("Template: welcome")).toBeTruthy();
+    expect(screen.getByText("Meera")).toBeTruthy();
+    expect(screen.getByText("+919000000003")).toBeTruthy();
   });
 
   it("shows the assignee when there is one", () => {
-    render(<ConversationList {...base} conversations={[row({ assigned_name: "Anu Sales" })]} />);
+    render(<ConversationList {...base} conversations={[row({ owner_name: "Anu Sales" })]} />);
     expect(screen.getByText("Assigned: Anu Sales")).toBeTruthy();
   });
 

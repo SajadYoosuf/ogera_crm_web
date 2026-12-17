@@ -2,21 +2,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MessageThread from "@/features/whatsapp-inbox/MessageThread";
-import { markConversationRead } from "@/features/whatsapp-inbox/api";
+import {
+  listConversationMessages,
+  markConversationRead,
+  sendConversationMessage,
+  type ChatMessage,
+  type ConversationSummary,
+} from "@/features/whatsapp-inbox/api";
 import LeadsMoreMenu from "@/features/leads/components/LeadsMoreMenu";
 import LeadActionMenu from "@/features/leads/components/LeadActionMenu";
-import { listWhatsAppMessages, sendWhatsAppReply, type WhatsAppMessage } from "@/features/leads/api/leadSettings";
 import { localDateTimeToIso } from "@/lib/api/interactions";
 import { isAdminRole, isHeadRole } from "@/lib/shared/roles";
 import { ApiError } from "@/lib/api/auth";
 
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ token: "tok", user: { id: 3, name: "Anu", role: "sales_executive" } }) }));
-vi.mock("@/features/leads/api/leadSettings", async (orig) => ({
-  ...(await orig<typeof import("@/features/leads/api/leadSettings")>()),
-  listWhatsAppMessages: vi.fn(),
-  sendWhatsAppReply: vi.fn(),
-}));
-
 vi.mock("@/store/hooks", () => ({ useAppDispatch: () => vi.fn(), useAppSelector: () => [] }));
 
 vi.mock("@/features/leads/api/leads", async (orig) => ({
@@ -36,24 +35,36 @@ vi.mock("@/features/whatsapp/api/templates", async (orig) => ({
 vi.mock("@/features/whatsapp-inbox/api", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp-inbox/api")>()),
   markConversationRead: vi.fn().mockResolvedValue({ ok: true }),
+  listConversationMessages: vi.fn(),
+  sendConversationMessage: vi.fn(),
 }));
 
-const msg = (id: number, direction: "in" | "out", body: string, isRead = true): WhatsAppMessage => ({
-  id, lead_id: 5, direction, wamid: null, content_type: "text", body, template_name: null, sent_by: null, status: "sent", is_read: isRead, created_at: "2026-11-24T05:00:00Z",
+const msg = (id: number, direction: "in" | "out", body: string, isRead = true): ChatMessage => ({
+  id, conversation_id: 5, lead_id: 5, direction, wamid: null, content_type: "text", body, template_name: null,
+  media_mime: null, media_filename: null, has_media: false, media_url: null, sent_by: null, status: "sent", is_read: isRead,
+  error_code: null, error_message: null, created_at: "2026-11-24T05:00:00Z", sent_at: null, delivered_at: null, read_at: null,
+  reply_to: null, reactions: [],
 });
 
-const renderThread = (props: Partial<{ hasPhone: boolean; onRead: () => void; onSent: () => void }> = {}) =>
+const chat = (over: Partial<ConversationSummary> = {}): ConversationSummary => ({
+  id: 5, wa_phone: "919900000000", name: "Asha", profile_name: null, lead_id: 5, contact_id: null, lead_status: "new",
+  status: "open", unread_count: 0, last_message_text: "hi", last_message_at: "2026-11-24T05:00:00Z", last_inbound_at: null,
+  window_open: true, window_expires_at: new Date(Date.now() + 3_600_000).toISOString(), owner_id: null, owner_name: null,
+  updated_at: "2026-11-24T05:00:00Z", ...over,
+});
+
+const renderThread = (props: Partial<{ conversation: ConversationSummary; onRead: () => void; onSent: () => void }> = {}) =>
   render(
     <MessageThread
-      leadId={5} leadName="Asha" phone="+919900000000" hasPhone
-      status="new" assignedTo={null} assignedName={null} onChanged={vi.fn()} detailsOpen
+      conversation={chat()} conversationId={5} liveTick={0}
+      onChanged={vi.fn()} detailsOpen
       onRead={vi.fn()} onSent={vi.fn()} {...props}
     />,
   );
 
 beforeEach(() => {
-  vi.mocked(listWhatsAppMessages).mockResolvedValue([msg(1, "in", "Hi, price?"), msg(2, "out", "Sending details")]);
-  vi.mocked(sendWhatsAppReply).mockResolvedValue(msg(3, "out", "Thanks!"));
+  vi.mocked(listConversationMessages).mockResolvedValue({ items: [msg(1, "in", "Hi, price?"), msg(2, "out", "Sending details")], has_more: false });
+  vi.mocked(sendConversationMessage).mockResolvedValue(msg(3, "out", "Thanks!"));
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -65,7 +76,7 @@ describe("MessageThread", () => {
   });
 
   it("marks unread inbound messages as read and tells the parent", async () => {
-    vi.mocked(listWhatsAppMessages).mockResolvedValue([msg(1, "in", "Hi, price?", false)]);
+    vi.mocked(listConversationMessages).mockResolvedValue({ items: [msg(1, "in", "Hi, price?", false)], has_more: false });
     const onRead = vi.fn();
     renderThread({ onRead });
     await screen.findByText("Hi, price?");
@@ -79,20 +90,34 @@ describe("MessageThread", () => {
     expect(markConversationRead).not.toHaveBeenCalled();
   });
 
-  it("shows the 24-hour hint when the customer wrote more than a day ago", async () => {
-    const old = { ...msg(1, "in", "Hi, price?"), created_at: new Date(Date.now() - 3 * 86_400_000).toISOString() };
-    vi.mocked(listWhatsAppMessages).mockResolvedValue([old]);
-    renderThread();
+  it("reloads the messages when the server says this chat changed", async () => {
+    const { rerender } = renderThread();
     await screen.findByText("Hi, price?");
-    expect(await screen.findByText(/More than 24 hours/)).toBeTruthy();
+    const calls = vi.mocked(listConversationMessages).mock.calls.length;
+    rerender(<MessageThread conversation={chat()} conversationId={5} liveTick={1} onChanged={vi.fn()} detailsOpen onRead={vi.fn()} onSent={vi.fn()} />);
+    await waitFor(() => expect(vi.mocked(listConversationMessages).mock.calls.length).toBeGreaterThan(calls));
   });
 
-  it("hides the 24-hour hint when the customer wrote recently", async () => {
-    const recent = { ...msg(1, "in", "Hi, price?"), created_at: new Date(Date.now() - 3_600_000).toISOString() };
-    vi.mocked(listWhatsAppMessages).mockResolvedValue([recent]);
+  it("shows the 24-hour hint and blocks free text when the window has closed", async () => {
+    renderThread({ conversation: chat({ window_open: false, window_expires_at: new Date(Date.now() - 3_600_000).toISOString() }) });
+    await screen.findByText("Hi, price?");
+    expect(await screen.findByText(/More than 24 hours/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
+    expect((screen.getByRole("button", { name: "Send message" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("hides the 24-hour hint and shows the time left when the customer wrote recently", async () => {
     renderThread();
     await screen.findByText("Hi, price?");
     expect(screen.queryByText(/More than 24 hours/)).toBeNull();
+    expect(screen.getByText(/Open · /)).toBeTruthy();
+  });
+
+  it("shows why a message failed", async () => {
+    const failed = { ...msg(2, "out", "Sending details"), status: "failed", error_message: "Business Account locked" };
+    vi.mocked(listConversationMessages).mockResolvedValue({ items: [failed], has_more: false });
+    renderThread();
+    expect((await screen.findByRole("alert")).textContent).toContain("Business Account locked");
   });
 
   it("sends a text reply and appends it", async () => {
@@ -101,7 +126,7 @@ describe("MessageThread", () => {
     await screen.findByText("Hi, price?");
     fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: " Thanks! " } });
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { message: "Thanks!" }));
+    await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith("tok", 5, { message: "Thanks!" }));
     expect(await screen.findByText("Thanks!")).toBeTruthy();
     expect(onSent).toHaveBeenCalled();
   });
@@ -114,7 +139,7 @@ describe("MessageThread", () => {
     fireEvent.change(screen.getByLabelText("Value for {{1}}"), { target: { value: "Asha" } });
     fireEvent.change(screen.getByLabelText("Value for {{2}}"), { target: { value: "500L" } });
     fireEvent.click(screen.getByRole("button", { name: "Send template" }));
-    await waitFor(() => expect(sendWhatsAppReply).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
+    await waitFor(() => expect(sendConversationMessage).toHaveBeenCalledWith("tok", 5, { template_name: "welcome", template_params: ["Asha", "500L"] }));
   });
 
   it("opens the attach and plus menus with their items disabled until supported", async () => {
@@ -128,7 +153,7 @@ describe("MessageThread", () => {
   });
 
   it("shows the server's error when sending fails", async () => {
-    vi.mocked(sendWhatsAppReply).mockRejectedValueOnce(new ApiError("server", "WhatsApp is not configured on this server", 503));
+    vi.mocked(sendConversationMessage).mockRejectedValueOnce(new ApiError("server", "WhatsApp is not configured on this server", 503));
     renderThread();
     await screen.findByText("Hi, price?");
     fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
@@ -136,12 +161,10 @@ describe("MessageThread", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("not configured");
   });
 
-  it("cannot send without a phone number", async () => {
-    vi.mocked(listWhatsAppMessages).mockResolvedValue([]);
-    renderThread({ hasPhone: false });
-    expect(await screen.findByText(/No WhatsApp messages/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "x" } });
-    expect((screen.getByRole("button", { name: "Send message" }) as HTMLButtonElement).disabled).toBe(true);
+  it("works for a chat that is not a lead yet: no lead status, no assignee control", async () => {
+    renderThread({ conversation: chat({ lead_id: null, lead_status: null }) });
+    await screen.findByText("Hi, price?");
+    expect(screen.queryByLabelText("Lead status")).toBeNull();
   });
 });
 

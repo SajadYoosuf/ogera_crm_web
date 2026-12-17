@@ -1,45 +1,100 @@
 /**
- * WhatsApp inbox API — the cross-lead conversation list behind the sidebar page.
- * Messages of one conversation use the per-lead calls in features/leads/api/leadSettings.
+ * WhatsApp inbox API — conversations (one chat per WhatsApp number), their messages, and sending.
+ * A conversation may belong to a lead, to a contact, or to neither yet (a stranger who wrote to us).
  */
 
 import { apiCall } from "@/lib/api/auth";
 
 export type ConversationSummary = {
-  lead_id: number;
-  lead_name: string;
-  phone: string | null;
-  status: string;
-  last_message: {
-    body: string | null;
-    direction: "in" | "out";
-    content_type: string;
-    template_name: string | null;
-    created_at: string;
-  };
+  id: number;
+  /** Digits of the WhatsApp number, or the WhatsApp user id when the person hides their number. */
+  wa_phone: string;
+  name: string;
+  profile_name: string | null;
+  lead_id: number | null;
+  contact_id: number | null;
+  lead_status: string | null;
+  /** The chat's own state: open, pending or closed (not the lead's status). */
+  status: "open" | "pending" | "closed";
   unread_count: number;
-  assigned_to: number | null;
-  assigned_name: string | null;
-  tags?: string[];
+  last_message_text: string | null;
+  last_message_at: string | null;
+  last_inbound_at: string | null;
+  /** True while a free-text reply is allowed (24 hours after the customer's last message). */
+  window_open: boolean;
+  window_expires_at: string | null;
+  owner_id: number | null;
+  owner_name: string | null;
+  updated_at: string;
 };
 
 export type ConversationPage = { items: ConversationSummary[]; total: number; page: number; page_size: number };
 
+export type ChatMessage = {
+  id: number;
+  conversation_id: number | null;
+  lead_id: number | null;
+  direction: "in" | "out";
+  wamid: string | null;
+  content_type: string;
+  body: string | null;
+  template_name: string | null;
+  media_mime: string | null;
+  media_filename: string | null;
+  has_media: boolean;
+  media_url: string | null;
+  sent_by: number | null;
+  status: string;
+  is_read: boolean;
+  /** Meta's reason when a message failed (for example "Business Account locked"). */
+  error_code: string | null;
+  error_message: string | null;
+  created_at: string;
+  sent_at: string | null;
+  delivered_at: string | null;
+  read_at: string | null;
+  reply_to: { id: number; direction: "in" | "out"; text: string } | null;
+  reactions: { emoji: string; direction: "in" | "out"; employee_id: number | null }[];
+};
+
 export const listInboxConversations = (token: string, search = "", page = 1): Promise<ConversationPage> => {
   const query = new URLSearchParams({ page: String(page) });
   if (search.trim()) query.set("search", search.trim());
-  return apiCall<ConversationPage>(token, "GET", `/whatsapp-inbox/conversations?${query.toString()}`);
+  return apiCall<ConversationPage>(token, "GET", `/whatsapp/conversations?${query.toString()}`);
 };
 
 export const getInboxUnreadCount = (token: string): Promise<{ count: number }> =>
-  apiCall<{ count: number }>(token, "GET", "/whatsapp-inbox/unread-count");
+  apiCall<{ count: number }>(token, "GET", "/whatsapp/conversations/unread-count");
 
-export const markConversationRead = (token: string, leadId: number): Promise<{ ok: boolean }> =>
-  apiCall<{ ok: boolean }>(token, "POST", `/whatsapp-inbox/conversations/${leadId}/mark-read`);
+export const listConversationMessages = (
+  token: string,
+  conversationId: number,
+): Promise<{ items: ChatMessage[]; has_more: boolean }> =>
+  apiCall(token, "GET", `/whatsapp/conversations/${conversationId}/messages`);
 
-/** Admin/manager only. */
-export const assignConversation = (token: string, leadId: number, employeeId: number): Promise<{ ok: boolean }> =>
-  apiCall<{ ok: boolean }>(token, "POST", `/whatsapp-inbox/conversations/${leadId}/assign`, { employee_id: employeeId });
+export const sendConversationMessage = (
+  token: string,
+  conversationId: number,
+  body: { message?: string; template_name?: string; template_params?: string[] },
+): Promise<ChatMessage> => apiCall<ChatMessage>(token, "POST", `/whatsapp/conversations/${conversationId}/messages`, body);
+
+export const markConversationRead = (token: string, conversationId: number): Promise<{ ok: boolean }> =>
+  apiCall<{ ok: boolean }>(token, "POST", `/whatsapp/conversations/${conversationId}/read`);
+
+export const setConversationStatus = (
+  token: string,
+  conversationId: number,
+  status: ConversationSummary["status"],
+): Promise<ConversationSummary> =>
+  apiCall<ConversationSummary>(token, "PATCH", `/whatsapp/conversations/${conversationId}`, { status });
+
+/** Admin/manager only. Gives the conversation's lead to an employee. */
+export const assignConversation = (
+  token: string,
+  conversationId: number,
+  employeeId: number,
+): Promise<ConversationSummary> =>
+  apiCall<ConversationSummary>(token, "POST", `/whatsapp/conversations/${conversationId}/assign`, { employee_id: employeeId });
 
 /** Fired after the user reads a conversation so the sidebar badge refreshes at once. */
 export const INBOX_UNREAD_EVENT = "ogera-wa-unread-change";
