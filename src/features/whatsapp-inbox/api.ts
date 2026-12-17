@@ -3,7 +3,7 @@
  * A conversation may belong to a lead, to a contact, or to neither yet (a stranger who wrote to us).
  */
 
-import { apiCall } from "@/lib/api/auth";
+import { API_BASE_URL, apiCall } from "@/lib/api/auth";
 
 export type ConversationSummary = {
   id: number;
@@ -112,3 +112,12 @@ export const updateQuickReply = (token: string, id: number, input: QuickReplyInp
   apiCall<QuickReply>(token, "PATCH", `/whatsapp/quick-replies/${id}`, input);
 export const deleteQuickReply = (token: string, id: number): Promise<void> =>
   apiCall<void>(token, "DELETE", `/whatsapp/quick-replies/${id}`);
+
+/** The file of a photo, video, voice note or document. apiCall only reads JSON, so this one call reads the bytes. */
+export async function fetchMessageMedia(token: string, conversationId: number, messageId: number): Promise<Blob> {
+  const response = await fetch(`${API_BASE_URL}/whatsapp/conversations/${conversationId}/messages/${messageId}/media`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error("Media is not available yet.");
+  return response.blob();
+}

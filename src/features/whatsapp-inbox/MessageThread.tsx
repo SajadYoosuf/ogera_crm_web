@@ -25,6 +25,7 @@ import {
   type ConversationSummary,
 } from "./api";
 import Composer from "./Composer";
+import MessageMedia from "./MessageMedia";
 import TemplatePicker from "./TemplatePicker";
 import type { WhatsAppTemplate } from "@/features/whatsapp/api/templates";
 
@@ -89,9 +90,10 @@ function Bubble({ m }: { m: ChatMessage }) {
             <span className="truncate">Template · {m.template_name}</span>
           </p>
         )}
-        {m.body ? (
+        {m.has_media && <MessageMedia message={m} />}
+        {m.body && !(m.has_media && /^\[.*\]$/.test(m.body)) ? (
           <p className="whitespace-pre-wrap break-words">{m.body}</p>
-        ) : (
+        ) : m.has_media ? null : (
           <p className="italic text-navy-500">[{m.content_type}]</p>
         )}
         {failed && (
