@@ -51,6 +51,9 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${backendOrigin()} ${mediaOrigins()} https://*.tile.openstreetmap.org`,
+  // Voice notes and videos in the WhatsApp inbox play from a temporary blob: URL. Without this line the
+  // browser blocks them (default-src does not allow blob:), while photos still show through img-src.
+  "media-src 'self' blob:",
   "font-src 'self' data:",
   // The tile host is listed here as well as in img-src: the service worker (public/sw.js) fetches every
   // image itself, and a worker's fetch() is checked against connect-src, not img-src. Without it the
