@@ -20,6 +20,7 @@ const PATHS = {
   pencil: <><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></>,
   arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
   user: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
   smile: <><circle cx="12" cy="12" r="8.5" /><path d="M8.5 14c.9 1.2 2 1.8 3.5 1.8s2.6-.6 3.5-1.8" /><path d="M9.2 9.8h.01M14.8 9.8h.01" /></>,
   bolt: <path d="M13 3.5 5.5 13.2h5.2L10 20.5l8-10h-5.3L13 3.5Z" />,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,

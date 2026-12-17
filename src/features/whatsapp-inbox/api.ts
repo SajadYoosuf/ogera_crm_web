@@ -104,3 +104,11 @@ export type QuickReply = { id: number; title: string; shortcut: string; body: st
 /** Saved reply snippets. Staff type /shortcut (or press the bolt button) to put one in the reply box. */
 export const listQuickReplies = (token: string): Promise<{ items: QuickReply[] }> =>
   apiCall<{ items: QuickReply[] }>(token, "GET", "/whatsapp/quick-replies");
+
+export type QuickReplyInput = { title: string; shortcut: string; body: string };
+export const createQuickReply = (token: string, input: QuickReplyInput): Promise<QuickReply> =>
+  apiCall<QuickReply>(token, "POST", "/whatsapp/quick-replies", input);
+export const updateQuickReply = (token: string, id: number, input: QuickReplyInput): Promise<QuickReply> =>
+  apiCall<QuickReply>(token, "PATCH", `/whatsapp/quick-replies/${id}`, input);
+export const deleteQuickReply = (token: string, id: number): Promise<void> =>
+  apiCall<void>(token, "DELETE", `/whatsapp/quick-replies/${id}`);

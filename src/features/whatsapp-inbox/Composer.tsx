@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { Button, IconButton, Popover, UiIcon, cn } from "@/components/ui";
 import { listQuickReplies, type QuickReply } from "./api";
+import QuickRepliesModal from "./QuickRepliesModal";
 
 const EMOJI = ["😀", "😊", "😂", "🙂", "😉", "😍", "🙏", "👍", "👌", "👏", "🙌", "💪", "🎉", "✅", "❌", "⭐", "❤️", "🔥", "📞", "📍", "📅", "⏰", "💰", "🎁", "🛒", "📦", "🚚", "🏠", "😅", "🤝"];
 
@@ -36,19 +37,22 @@ export default function Composer({
   const [emojiOpen, setEmojiOpen] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
+  const [manageOpen, setManageOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
     listQuickReplies(token).then((r) => { if (!cancelled) setReplies(r.items); }).catch(() => { if (!cancelled) setReplies([]); });
     return () => { cancelled = true; };
-  }, [token]);
+  }, [token, reloadKey]);
 
   const slash = text.startsWith("/") && !text.includes(" ") ? text.slice(1).toLowerCase() : null;
   const shown = useMemo(
     () => (slash !== null ? replies.filter((r) => r.shortcut.includes(slash) || r.title.toLowerCase().includes(slash)) : replies),
     [replies, slash],
   );
-  const listOpen = (slash !== null || quickOpen) && replies.length > 0;
+  const listOpen = slash !== null || quickOpen;
 
   function insert(value: string) {
     setText((cur) => (cur && !cur.startsWith("/") ? `${cur}${value}` : value));
@@ -78,7 +82,7 @@ export default function Composer({
       {error && <p role="alert" className="text-xs text-danger-600">{error}</p>}
       {listOpen && (
         <ul aria-label="Saved replies" className="max-h-44 overflow-y-auto rounded-xl border border-navy-200 bg-white shadow-card">
-          {shown.length === 0 && <li className="px-3 py-2.5 text-sm text-navy-500">No saved reply matches.</li>}
+          {shown.length === 0 && <li className="px-3 py-2.5 text-sm text-navy-500">{replies.length === 0 ? "No saved replies yet." : "No saved reply matches."}</li>}
           {shown.map((r) => (
             <li key={r.id}>
               <button type="button" onClick={() => { setText(r.body); setQuickOpen(false); box.current?.focus(); }}
@@ -88,8 +92,15 @@ export default function Composer({
               </button>
             </li>
           ))}
+          <li className="border-t border-navy-100">
+            <button type="button" onClick={() => { setManageOpen(true); setQuickOpen(false); }}
+              className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:bg-brand-50 focus-visible:outline-none">
+              <UiIcon name="pencil" className="size-4" /> Manage saved replies
+            </button>
+          </li>
         </ul>
       )}
+      <QuickRepliesModal open={manageOpen} onClose={() => setManageOpen(false)} replies={replies} onChanged={() => setReloadKey((n) => n + 1)} />
       <div className="flex items-end gap-1.5 sm:gap-2">
         <div className="flex shrink-0 items-center gap-0.5">
           <Popover
@@ -105,9 +116,7 @@ export default function Composer({
               ))}
             </div>
           </Popover>
-          {replies.length > 0 && (
-            <IconButton label="Saved replies" icon="bolt" aria-pressed={quickOpen} className={cn(quickOpen && "bg-brand-50 text-brand-700")} onClick={() => setQuickOpen((v) => !v)} />
-          )}
+          <IconButton label="Saved replies" icon="bolt" aria-pressed={quickOpen} className={cn(quickOpen && "bg-brand-50 text-brand-700")} onClick={() => setQuickOpen((v) => !v)} />
           <IconButton label="Send a template" icon="bag" onClick={onTemplate} />
         </div>
         <textarea
@@ -118,13 +127,14 @@ export default function Composer({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void submit(); } }}
           placeholder="Type a message"
-          className="crm-textarea max-h-32 min-h-11 flex-1 resize-none"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-2.5 text-[15px] text-navy-900 shadow-xs outline-none ring-1 ring-navy-200/70 placeholder:text-navy-500 focus:ring-2 focus:ring-brand-600/40"
         />
-        <Button variant="primary" aria-label="Send message" title="Send message" leadingIcon={<UiIcon name="send" />} loading={sending} disabled={!text.trim() && !sending} onClick={() => void submit()}>
-          <span className="max-sm:sr-only">Send</span>
+        <Button variant="primary" aria-label="Send message" title="Send message" className="size-11 rounded-full px-0! sm:size-11" loading={sending} disabled={!text.trim() && !sending} onClick={() => void submit()}>
+          {!sending && <UiIcon name="send" className="size-[18px]" />}
+          <span className="sr-only">Send</span>
         </Button>
       </div>
-      <p className="hidden text-[11px] text-navy-500 md:block">Enter to send · Shift+Enter for a new line{replies.length > 0 ? " · type / for saved replies" : ""}</p>
+      <p className="hidden text-[11px] text-navy-500 md:block">Enter to send · Shift+Enter for a new line · type / for saved replies</p>
     </div>
   );
 }

@@ -60,7 +60,7 @@ function Ticks({ status }: { status: string }) {
   const read = status === "read";
   const double = read || status === "delivered";
   return (
-    <span className={cn("inline-flex items-center gap-1", read ? "text-info-600" : "text-navy-500")}>
+    <span className={cn("inline-flex items-center gap-1", read ? "text-[#53BDEB]" : "text-[#667781]")}>
       <UiIcon name="check" className={cn("size-3.5", double && "-mr-2.5")} />
       {double && <UiIcon name="check" className="size-3.5" />}
       <span className="sr-only">{status}</span>
@@ -75,9 +75,9 @@ function Bubble({ m }: { m: ChatMessage }) {
     <div className={cn("flex", out ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl border px-3.5 py-2 text-sm shadow-xs sm:max-w-[70%]",
-          out ? "rounded-br-md border-brand-600/15 bg-brand-50 text-navy-900" : "rounded-bl-md border-navy-200/70 bg-white text-navy-900",
-          failed && "border-danger-200 bg-danger-50",
+          "max-w-[85%] rounded-xl px-2.5 py-1.5 text-[14.5px] leading-[1.35] shadow-[0_1px_0.5px_rgb(11_20_26/13%)] sm:max-w-[65%]",
+          out ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]" : "rounded-tl-none bg-white text-[#111B21]",
+          failed && "bg-danger-50 ring-1 ring-danger-200",
         )}
       >
         {m.reply_to && (
@@ -99,7 +99,7 @@ function Bubble({ m }: { m: ChatMessage }) {
             Not delivered{m.error_message ? `: ${m.error_message}` : m.error_code ? ` (error ${m.error_code})` : ""}
           </p>
         )}
-        <p className="mt-1 flex items-center justify-end gap-2 text-[11px] text-navy-500">
+        <p className="-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#667781]">
           {parseIso(m.created_at).toLocaleTimeString("en-IN", TIME)}
           {out && <Ticks status={m.status} />}
         </p>
@@ -229,11 +229,11 @@ export default function MessageThread({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-navy-100 bg-white px-3 py-3 sm:px-4">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-navy-100 bg-[#F0F2F5] px-3 py-2.5 sm:px-4">
         {onBack && (
           <IconButton label="Back to conversations" icon="arrow" size="sm" onClick={onBack} className="rotate-180 lg:hidden" />
         )}
-        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-navy-100 text-sm font-semibold text-navy-600">
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-sm font-semibold text-[#54656F]">
           {leadName.replace(/^\+/, "").charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1 basis-40">
@@ -270,7 +270,7 @@ export default function MessageThread({
         {headerError && <p role="alert" className="w-full text-xs text-danger-600">{headerError}</p>}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-navy-50/70 px-3 py-4 sm:px-6">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#EFEAE2] bg-[radial-gradient(rgb(11_20_26/4%)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-[7%]">
         {loading && messages.length === 0 && (
           <div aria-label="Loading messages" className="space-y-3">
             <Skeleton className="h-10 w-1/2 rounded-2xl" />
@@ -284,13 +284,13 @@ export default function MessageThread({
         )}
         {rows.map((row) => row.kind === "day" ? (
           <div key={row.key} className="flex justify-center py-1">
-            <span className="rounded-full bg-white px-3 py-0.5 text-[11px] font-medium text-navy-500 shadow-xs ring-1 ring-navy-200/70">{row.label}</span>
+            <span className="rounded-lg bg-white/95 px-3 py-1 text-[12px] font-medium uppercase text-[#54656F] shadow-[0_1px_0.5px_rgb(11_20_26/13%)]">{row.label}</span>
           </div>
         ) : <Bubble key={row.key} m={row.m} />)}
         <div ref={bottom} />
       </div>
 
-      <div className="shrink-0 border-t border-navy-100 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
+      <div className="shrink-0 bg-[#F0F2F5] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
         {loading && messages.length === 0 ? null : (
           <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onTemplate={() => setPickerOpen(true)} />
         )}
