@@ -23,6 +23,7 @@ import { subscribeInboxStream } from "./stream";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import { Button, Card, EmptyState } from "@/components/ui";
+import WhatsAppSwitch from "@/features/whatsapp-broadcast/WhatsAppSwitch";
 import { playNewMessageSound } from "./notify";
 import ConversationList from "./ConversationList";
 import LeadInfoPanel from "./LeadInfoPanel";
@@ -124,8 +125,9 @@ export default function WhatsAppInboxView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className={PAGE_TOP_BAR_SINGLE}>
-        <div className={PAGE_TOP_BAR_TITLE}>
+        <div className={`${PAGE_TOP_BAR_TITLE} gap-3`}>
           <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">WhatsApp</h1>
+          <WhatsAppSwitch current="inbox" />
         </div>
         <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
           <NavbarUserSection />
