@@ -252,6 +252,19 @@ function TasksPage() {
     }
   }
 
+  // The page opens on Today, but late work is what needs action first. When nothing was chosen in the URL
+  // and something is overdue, open on Overdue instead, so a manager never lands on an empty list while a
+  // task is slipping. Picking any tile writes ?tab=, so their own choice is never overridden.
+  const hasOverdue = summary.overdue > 0;
+  const tabChosen = params.get("tab") !== null;
+  useEffect(() => {
+    if (hasOverdue && !tabChosen) {
+      const next = new URLSearchParams(params.toString());
+      next.set("tab", "overdue");
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    }
+  }, [hasOverdue, tabChosen, params, pathname, router]);
+
   const offline =
     error instanceof ApiError &&
     (error.kind === "offline" || error.kind === "network" || error.kind === "timeout");

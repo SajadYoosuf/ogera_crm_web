@@ -5,6 +5,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import {
   Serwist,
   NetworkFirst,
+  NetworkOnly,
   StaleWhileRevalidate,
   CacheFirst,
   ExpirationPlugin,
@@ -31,6 +32,13 @@ const serwist = new Serwist({
         cacheName: "next-static",
         plugins: [new ExpirationPlugin({ maxAgeSeconds: 365 * 24 * 60 * 60 })],
       }),
+    },
+    // Map tiles: straight to the network. They are cross-origin (opaque) responses, which Chrome pads to
+    // about 7 MB each in cache storage, so caching them would fill the quota. Must come before the
+    // images rule below, which would otherwise take every .png.
+    {
+      matcher: ({ url }: { url: URL }) => url.hostname.endsWith(".tile.openstreetmap.org"),
+      handler: new NetworkOnly(),
     },
     // Images: cache-first, 30-day expiry
     {
