@@ -1,21 +1,23 @@
 "use client";
 
 /**
- * /dashboard/tasks — every lead follow-up in one place, table layout matching the Leads page.
+ * /dashboard/tasks: every follow-up in one place.
  *
- *   Toolbar   search + group chips (Today/Overdue/Upcoming/Completed) + due-date picker +
- *             task type, priority, status, contact type and assignee filters. All filters except
- *             search live in the URL (?tab, ?date, ?type, ?priority, ?status, ?contact, ?assignee).
- *   Table     Lead, Title, Type, Priority, Status, Due, Assigned To, Action
- *   Status    dropdown only the assignee can change; choosing Completed opens the completion form
- *   Action    three-dot menu: View Lead, Reschedule, Reassign, Delete (by role rules)
- *   Detail    clicking a row opens the task card; the menu opens each action directly
+ *   Summary   Overdue, Today, Upcoming and Completed. Each tile is also the group filter (?tab=).
+ *   Toolbar   Search, due date, and a Filter panel (type, priority, status, contact type, employee).
+ *             Every filter lives in the URL, so a filtered view survives refresh and can be shared.
+ *   List      Table on desktop, cards on phones. Overdue rows carry a red edge.
+ *   Opening   Clicking a task opens its lead or contact on the Follow-ups tab, like the other record pages.
+ *             The ⋯ menu keeps the quick actions: reschedule, reassign, delete.
  */
 
-import { useEffect, useState, type MouseEvent } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AlarmClock, CalendarClock, CalendarDays, CheckCheck, Eye, Trash2, UserRoundPlus, type LucideIcon } from "lucide-react";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import type { FilterGroup } from "@/components/FilterPanel";
+import { Button, Card, DateField, EmptyState, ErrorState, Input, Modal, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone, Select } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listAllEmployees } from "@/lib/api/employees";
@@ -30,29 +32,25 @@ import {
 import { isLeadHead } from "@/lib/shared/roles";
 import {
   FollowupCard,
-  PRIORITY_BADGE,
   TASK_STATUS_FALLBACK,
   formatDate,
   formatTime,
   overdueMinutes,
   overdueText,
-  useTaskStatusStyle,
 } from "@/features/leads/components/FollowupCard";
 import LeadTaskActions, { type TaskActionMode } from "@/features/leads/components/LeadTaskActions";
+import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMenu";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
-import ContactDetailModal from "@/features/contacts/components/ContactDetailModal";
-import { listContacts } from "@/features/contacts/api/contacts";
-import { fromApi, type Contact } from "@/features/contacts/utils";
 import { useLeadTasks, type TaskFilters } from "../hooks/useLeadTasks";
 import { staticOptions, useEnumOptions } from "@/hooks/useEnumOptions";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const BUCKETS: { key: LeadTaskBucket; label: string; emptyMsg: string }[] = [
-  { key: "today",    label: "Today",    emptyMsg: "Nothing due today." },
-  { key: "overdue",  label: "Overdue",  emptyMsg: "No overdue follow-ups. Nice work." },
-  { key: "upcoming", label: "Upcoming", emptyMsg: "No upcoming follow-ups scheduled." },
-  { key: "completed",label: "Completed",emptyMsg: "No completed follow-ups yet." },
+const BUCKETS: { key: LeadTaskBucket; label: string; emptyMsg: string; hint: string; icon: typeof AlarmClock }[] = [
+  { key: "overdue", label: "Overdue", emptyMsg: "No overdue follow-ups. Nice work.", hint: "Past due and not done", icon: AlarmClock },
+  { key: "today", label: "Today", emptyMsg: "Nothing due today.", hint: "Due before midnight", icon: CalendarDays },
+  { key: "upcoming", label: "Upcoming", emptyMsg: "No upcoming follow-ups scheduled.", hint: "Scheduled for later", icon: CalendarClock },
+  { key: "completed", label: "Completed", emptyMsg: "No completed follow-ups yet.", hint: "Done", icon: CheckCheck },
 ];
 
 const isBucket = (v: string | null): v is LeadTaskBucket => BUCKETS.some((b) => b.key === v);
@@ -66,38 +64,37 @@ const isContactType = (v: string | null): v is TaskContactType => CONTACT_TYPE_O
 const isIsoDate = (v: string | null): v is string => v !== null && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 const PRIORITY_FALLBACK = staticOptions([
-  { value: "high",   label: "High" },
+  { value: "high", label: "High" },
   { value: "medium", label: "Medium" },
-  { value: "low",    label: "Low" },
+  { value: "low", label: "Low" },
 ]);
 
 const FALLBACK_TYPES = staticOptions(ACTIVITY_TYPE_FALLBACK);
+const PRIORITY_TONE: Record<string, StatusTone> = { high: "danger", medium: "warning", low: "success" };
+/** The toolbar's panel filters; their URL names match their keys. */
+const PANEL_KEYS = ["type", "priority", "status", "contact", "assignee"] as const;
 
-// 44px tall and 16px text on phones (no iOS zoom); compact on larger screens.
-const selectClass = "h-11 w-full min-w-0 text-base sm:h-9 sm:w-auto sm:min-w-36 sm:text-sm";
-const filterInputClass = "h-11 w-full min-w-0 rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-base text-[#1A1C21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-9 sm:w-auto sm:text-sm";
+const n = (value: number) => value.toLocaleString("en-IN");
 
 type Employee = { id: number; name: string };
-type ActionMenu = { task: LeadTask; top: number; right: number };
 type Detail = { task: LeadTask; mode: TaskActionMode };
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function SkeletonRows({ columns }: { columns: number }) {
-  return (
-    <>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <tr key={i} className="border-t border-[#EFEFF2]">
-          {Array.from({ length: columns }).map((__, col) => (
-            <td key={col} className="px-3 py-3.5">
-              <div className="h-3.5 w-20 animate-pulse rounded-md bg-[#ECECF0]" />
-            </td>
-          ))}
-        </tr>
-      ))}
-    </>
-  );
-}
+/**
+ * The status pill. Its colour must beat the dropdown's base look, so the classes are written out in full with
+ * "!" (Tailwind only generates classes it can see as whole words in the source).
+ */
+const PILL_BASE = "!h-7 !min-h-0 !w-auto !rounded-full !border-0 !py-0 !pl-3 !pr-7 !text-xs !font-medium !shadow-none";
+const PILL_COLOR: Record<string, string> = {
+  gray: "!bg-navy-100 !text-navy-600",
+  blue: "!bg-info-50 !text-info-600",
+  teal: "!bg-brand-50 !text-brand-700",
+  green: "!bg-success-50 !text-success-600",
+  amber: "!bg-warning-50 !text-warning-600",
+  red: "!bg-danger-50 !text-danger-600",
+  purple: "!bg-purple-50 !text-purple-700",
+};
 
 function StatusSelect({ task, editable, onChange }: {
   task: LeadTask;
@@ -105,33 +102,22 @@ function StatusSelect({ task, editable, onChange }: {
   onChange: (status: InteractionStatus) => void;
 }) {
   const { options } = useEnumOptions("task_status", TASK_STATUS_FALLBACK);
-  const { className } = useTaskStatusStyle()(task.status);
+  const { settings } = useFollowupSettings();
+  const color = settings.status_colors[task.status as keyof typeof settings.status_colors] ?? "gray";
   const locked = !editable || task.status === "completed";
   return (
-    <select
+    <Select
       aria-label="Task status"
       value={task.status}
       disabled={locked}
       onChange={(e) => onChange(e.target.value as InteractionStatus)}
-      className={`h-7 min-h-0 w-auto rounded-full border-0 py-0 pl-3 pr-7 text-xs font-semibold ${className}`}
+      wrapperClassName="w-auto"
+      className={`${PILL_BASE} ${PILL_COLOR[color] ?? PILL_COLOR.gray}`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>{o.label}</option>
       ))}
-    </select>
-  );
-}
-
-function MenuItem({ label, danger, onClick }: { label: string; danger?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className={`block w-full px-3 py-2 text-left text-sm hover:bg-[#F3F3F5] ${danger ? "text-red-600" : "text-[#3A3E4A]"}`}
-    >
-      {label}
-    </button>
+    </Select>
   );
 }
 
@@ -148,57 +134,37 @@ function TaskDetailModal({
 }) {
   const { task, mode } = detail;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Task: ${task.title ?? task.activity_type}`}
-      className="fixed inset-0 z-[1100] flex items-center justify-center p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="absolute inset-0 bg-[rgba(17,18,20,0.45)] backdrop-blur-[3px]" />
-      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#EFEFF2] px-5 py-4">
-          <div>
-            <p className="mb-0.5 text-sm font-bold text-[#0E4D3A]">{task.lead_name}</p>
-            {task.lead_phone && <p className="text-xs text-[#6B7080]">{task.lead_phone}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 rounded-lg p-1.5 text-[#6B7080] hover:bg-[#F3F3F5] hover:text-[#1A1C21]"
-            aria-label="Close"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <Modal open onClose={onClose} size="md" title={task.lead_name} description={task.lead_phone ?? undefined}>
+      <ul className="m-0 list-none p-0">
+        <FollowupCard task={task}>
+          {mode !== "idle" && (
+            <LeadTaskActions
+              task={task}
+              leadId={task.entity_id}
+              leadName={task.lead_name}
+              employees={employees}
+              initialMode={mode}
+              onCancel={onClose}
+              onChanged={onChanged}
+            />
+          )}
+        </FollowupCard>
+      </ul>
+    </Modal>
+  );
+}
 
-        <div className="p-5">
-          <ul>
-            <FollowupCard task={task}>
-              {mode !== "idle" && (
-                <LeadTaskActions
-                  task={task}
-                  leadId={task.entity_id}
-                  leadName={task.lead_name}
-                  employees={employees}
-                  initialMode={mode}
-                  onCancel={onClose}
-                  onChanged={onChanged}
-                />
-              )}
-            </FollowupCard>
-          </ul>
-        </div>
-      </div>
+function TaskCardsSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading tasks" className="space-y-2.5 p-3">
+      {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full" />)}
     </div>
   );
 }
 
 // ── Main view ─────────────────────────────────────────────────────────────────
 
-export default function TasksView() {
+function TasksPage() {
   const { token, user } = useAuth();
   const head = isLeadHead(user);
   const router = useRouter();
@@ -220,31 +186,9 @@ export default function TasksView() {
   const [search, setSearch] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [menu, setMenu] = useState<ActionMenu | null>(null);
   const [statusError, setStatusError] = useState("");
-  const [contactDetail, setContactDetail] = useState<Contact | null>(null);
-  const [, setOpeningContactId] = useState<number | null>(null);
-  const [openError, setOpenError] = useState("");
 
   const { settings } = useFollowupSettings();
-
-  /** Contact follow-up row: load the contact and open its Follow-ups tab. */
-  async function openContactTask(task: LeadTask) {
-    if (!token) return;
-    setOpenError("");
-    setOpeningContactId(task.entity_id);
-    try {
-      // The list returns the full contact shape the modal needs, with the same visibility rules as the contacts page.
-      const page = await listContacts(token, { search: task.lead_phone ?? "", limit: 100 });
-      const match = page.items.find((item) => item.id === task.entity_id);
-      if (!match) throw new Error("not-found");
-      setContactDetail(fromApi(match));
-    } catch (caught) {
-      setOpenError(caught instanceof ApiError ? caught.message : "Could not open this contact. Try again.");
-    } finally {
-      setOpeningContactId(null);
-    }
-  }
 
   const { labelOf: activityLabel, options: activityOptions } = useEnumOptions("activity_type", FALLBACK_TYPES);
   const { labelOf: priorityLabel, options: priorityOptions } = useEnumOptions("task_priority", PRIORITY_FALLBACK);
@@ -275,22 +219,21 @@ export default function TasksView() {
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }
 
-  /** Clears search and every filter, but keeps the chosen group (Today, Overdue, ...). */
+  /** Clears search, the date and every panel filter, but keeps the chosen tile (Overdue, Today, ...). */
   function clearFilters() {
     setSearch("");
-    setParams({ assignee: null, date: null, type: null, priority: null, status: null, contact: null });
+    setParams({ date: null, assignee: null, type: null, priority: null, status: null, contact: null });
   }
 
-  const openLead = (leadId: number) => router.push(`/dashboard/leads?lead=${leadId}`);
+  // Each task opens its record on the Follow-ups tab: lead tasks on the lead page, contact tasks on the contact page.
+  function openTask(task: LeadTask) {
+    const base = task.entity_type === "lead" ? "leads" : "contacts";
+    router.push(`/dashboard/${base}/${task.entity_id}?tab=followups`);
+  }
+
   const isAssignee = (task: LeadTask) => user != null && task.assigned_to === user.id;
 
-  function openMenu(e: MouseEvent<HTMLButtonElement>, task: LeadTask) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setMenu({ task, top: rect.bottom + 4, right: window.innerWidth - rect.right });
-  }
-
   function pick(task: LeadTask, mode: TaskActionMode) {
-    setMenu(null);
     setDetail({ task, mode });
   }
 
@@ -309,362 +252,322 @@ export default function TasksView() {
     }
   }
 
+  // The page opens on Today, but late work is what needs action first. When nothing was chosen in the URL
+  // and something is overdue, open on Overdue instead, so a manager never lands on an empty list while a
+  // task is slipping. Picking any tile writes ?tab=, so their own choice is never overridden.
+  const hasOverdue = summary.overdue > 0;
+  const tabChosen = params.get("tab") !== null;
+  useEffect(() => {
+    if (hasOverdue && !tabChosen) {
+      const next = new URLSearchParams(params.toString());
+      next.set("tab", "overdue");
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    }
+  }, [hasOverdue, tabChosen, params, pathname, router]);
+
   const offline =
     error instanceof ApiError &&
     (error.kind === "offline" || error.kind === "network" || error.kind === "timeout");
-  const filtered = Boolean(
-    search.trim() || filters.assignedTo || filters.dueDate || filters.activityType ||
-    filters.priority || filters.status || filters.contactType,
-  );
+
+  // Panel filters, shown as the Filter panel's groups and as removable chips.
+  const filterGroups: FilterGroup[] = [
+    { key: "type", label: "Task type", value: filters.activityType, options: activityOptions },
+    { key: "priority", label: "Priority", value: filters.priority, options: priorityOptions },
+    { key: "status", label: "Status", value: filters.status, options: statusOptions },
+    { key: "contact", label: "Contact type", value: filters.contactType, options: CONTACT_TYPE_OPTIONS },
+    ...(head ? [{
+      key: "assignee",
+      label: "Employee",
+      value: filters.assignedTo ? String(filters.assignedTo) : "",
+      options: employees.map((e) => ({ value: String(e.id), label: e.name })),
+    }] : []),
+  ];
+  const activeChips = filterGroups
+    .filter((group) => group.value)
+    .map((group) => ({ key: group.key, label: group.label, value: group.options.find((o) => o.value === group.value)?.label ?? group.value }));
+  const filtered = Boolean(search.trim() || filters.dueDate || activeChips.length > 0);
   const currentBucket = BUCKETS.find((b) => b.key === bucket)!;
 
-  const tableColumns = ["Lead", "Title", "Type", "Priority", "Status", "Due", ...(head ? ["Assigned To"] : [])];
+  const summaryTotal = summary.today + summary.overdue + summary.upcoming + summary.completed;
+  const summaryReady = summaryTotal > 0 || !isLoading;
 
-  const menuTask = menu?.task;
-  const menuOpen = menuTask !== undefined && menuTask.status !== "completed";
-  const menuCanReschedule = menuTask !== undefined && (head || (isAssignee(menuTask) && settings.allow_staff_reschedule));
+  const tableColumns = ["Task", "Type & priority", "Due", "Status", ...(head ? ["Owner"] : [])];
+
+  function menuItems(task: LeadTask): MenuItem[] {
+    const open = task.status !== "completed";
+    const canReschedule = head || (isAssignee(task) && settings.allow_staff_reschedule);
+    const viewLabel = task.entity_type === "lead" ? "View Lead" : "View Contact";
+    const items: MenuItem[] = [{ key: "view", label: viewLabel, onSelect: () => openTask(task) }];
+    if (open && canReschedule) items.push({ key: "reschedule", label: "Reschedule", onSelect: () => pick(task, "reschedule") });
+    if (open && head && employees.length > 0) items.push({ key: "reassign", label: "Reassign", onSelect: () => pick(task, "reassign") });
+    if (head) items.push({ key: "sep", separator: true }, { key: "delete", label: "Delete", danger: true, onSelect: () => pick(task, "delete") });
+    return items;
+  }
+
+  // There are at most four, so each is its own button: one click, no menu to open first.
+  const ACTION_ICONS: Record<string, LucideIcon> = { view: Eye, reschedule: CalendarClock, reassign: UserRoundPlus, delete: Trash2 };
+  const actionMenu = (task: LeadTask) => (
+    <div role="group" aria-label="Task actions" className="flex items-center justify-end gap-1 max-sm:shrink-0">
+      {menuItems(task).map((item) => {
+        if ("separator" in item) return null;
+        const Icon = ACTION_ICONS[item.key];
+        return (
+          <button key={item.key} type="button" aria-label={String(item.label)} title={String(item.label)} onClick={item.onSelect}
+            className={`tap-square inline-flex size-9 items-center justify-center rounded-control border border-navy-200 bg-white shadow-card transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 sm:size-8 ${item.danger ? "text-danger-600 hover:border-danger-200 hover:bg-danger-50" : "text-navy-600 hover:border-navy-300 hover:bg-navy-50"}`}>
+            <Icon className="size-4" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const dueLabel = (task: LeadTask) => {
+    if (!task.due_at) return <span className="text-navy-300">—</span>;
+    const minutes = overdueMinutes(task);
+    return minutes > 0 ? (
+      <div className="text-xs">
+        <p className="font-medium text-danger-600">{overdueText(minutes)}</p>
+        <p className="text-navy-400">{formatDate(task.due_at)}, {formatTime(task.due_at)}</p>
+      </div>
+    ) : (
+      <div className="text-xs">
+        <p className="text-navy-700">{formatDate(task.due_at)}</p>
+        <p className="text-navy-400">{formatTime(task.due_at)}</p>
+      </div>
+    );
+  };
+
+  const typeLabel = (task: LeadTask) =>
+    task.activity_type === "other" && task.custom_label ? task.custom_label : task.activity_type ? activityLabel(task.activity_type) : "";
 
   return (
-    <div className="flex min-h-full flex-col bg-[#F4FBF7]">
-      {/* Header */}
-      <header className={PAGE_TOP_BAR}>
+    <div className="flex min-h-full shrink-0 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">Tasks</h1>
-            <p className="truncate text-xs text-[#8A8F9C]">
-              {head ? "Follow-ups across all leads" : "Your follow-ups across all your leads"}
-            </p>
-          </div>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Tasks</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}><NavbarUserSection /></div>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
-        <section aria-label="Task list" className="flex flex-col rounded-[14px] border border-[#E7E7EA] bg-white">
-          {/* Toolbar */}
-          <div className="flex flex-col gap-3 border-b border-[#EFEFF2] p-3 sm:p-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative w-full lg:w-[280px]">
-                <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8F9C]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="10.75" cy="10.75" r="6.25" /><path d="m16 16 4.25 4.25" />
-                </svg>
-                <input
+      <div className="min-w-0 space-y-4 px-4 py-4 sm:px-7 sm:py-6">
+        {!summaryReady ? <SummarySkeleton /> : (
+        <section aria-label="Task summary" className={SUMMARY_GRID}>
+          {BUCKETS.map((b) => {
+            const count = summary[b.key];
+            const alert = b.key === "overdue" && count > 0;
+            const tile = (
+              <SummaryTile
+                tone={b.key === "today" ? "dark" : alert ? "warning" : "default"}
+                icon={b.icon}
+                label={b.label}
+                value={n(count)}
+                valueClassName={alert ? "text-warning-600" : undefined}
+                hint={b.key === "overdue" && count > 0 ? `${n(count)} past due` : b.hint}
+              />
+            );
+            return (
+              <SummaryTileButton
+                key={b.key}
+                active={bucket === b.key}
+                label={`${b.label}: ${count} ${count === 1 ? "task" : "tasks"}. Show ${b.label.toLowerCase()} tasks.`}
+                onClick={() => setParams({ tab: b.key })}
+              >
+                {tile}
+              </SummaryTileButton>
+            );
+          })}
+        </section>
+        )}
+
+        <Card padded={false} accent className="overflow-visible">
+          <section aria-label="Task list">
+            <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+                <Input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search lead name, phone or task"
                   aria-label="Search tasks"
-                  className="h-11 w-full rounded-[8px] border border-[#E1E1E6] bg-white pl-9 pr-3 text-base text-[#1A1C21] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-[38px] sm:text-sm"
+                  leading={<UiIcon name="search" className="size-4" />}
+                  wrapperClassName="w-full md:w-72"
                 />
               </div>
-
-              {/* Group chips: tap targets are 40px+, and the row scrolls sideways when narrow */}
-              <div role="group" aria-label="Task group" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
-                {BUCKETS.map((b) => {
-                  const active = b.key === bucket;
-                  return (
-                    <button
-                      key={b.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setParams({ tab: b.key })}
-                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-9 ${
-                        active
-                          ? "border-[#0E4D3A] bg-[#0E4D3A] text-white"
-                          : "border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"
-                      }`}
-                    >
-                      {b.label}{" "}
-                      <span className={`tabular-nums text-xs ${active ? "text-white/80" : "text-[#8A8F9C]"}`}>
-                        ({summary[b.key]})
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="flex w-full items-center gap-2 sm:flex-wrap xl:w-auto xl:flex-nowrap">
+                <DateField
+                  aria-label="Due date"
+                  placeholder="Any due date"
+                  value={filters.dueDate}
+                  onChange={(next) => setParams({ date: next || null })}
+                  wrapperClassName="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                />
+                <ContactsFilterMenu title="Filter tasks" groups={filterGroups} onChange={(key, value) => setParams({ [key]: value || null })} onClear={() => setParams(Object.fromEntries(PANEL_KEYS.map((k) => [k, null])))} />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-              <input
-                type="date"
-                aria-label="Due date"
-                title="Show tasks due on this day"
-                value={filters.dueDate}
-                onChange={(e) => setParams({ date: e.target.value || null })}
-                className={`${filterInputClass} col-span-2 sm:col-span-1`}
-              />
-
-              <select aria-label="Task type" value={filters.activityType} onChange={(e) => setParams({ type: e.target.value || null })} className={selectClass}>
-                <option value="">All Types</option>
-                {activityOptions.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+            {(activeChips.length > 0 || filtered) && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-navy-100 bg-navy-50/50 px-4 py-2.5">
+                {filters.dueDate && (
+                  <button type="button" onClick={() => setParams({ date: null })} aria-label={`Remove due date filter: ${filters.dueDate}`}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                    <span className="text-brand-600">Due</span>
+                    {formatDate(filters.dueDate)}
+                    <UiIcon name="close" className="size-3" />
+                  </button>
+                )}
+                {activeChips.map((chip) => (
+                  <button key={chip.key} type="button" onClick={() => setParams({ [chip.key]: null })} aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                    <span className="text-brand-600">{chip.label}</span>
+                    {chip.value}
+                    <UiIcon name="close" className="size-3" />
+                  </button>
                 ))}
-              </select>
+                {filtered && <button type="button" onClick={clearFilters} className="px-2 text-xs font-medium text-navy-500 transition-colors hover:text-navy-900">Clear all</button>}
+              </div>
+            )}
 
-              <select aria-label="Priority" value={filters.priority} onChange={(e) => setParams({ priority: e.target.value || null })} className={selectClass}>
-                <option value="">All Priorities</option>
-                {priorityOptions.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-
-              <select aria-label="Filter by status" value={filters.status} onChange={(e) => setParams({ status: e.target.value || null })} className={selectClass}>
-                <option value="">All Statuses</option>
-                {statusOptions.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-
-              <select aria-label="Contact type" value={filters.contactType} onChange={(e) => setParams({ contact: e.target.value || null })} className={selectClass}>
-                <option value="">All Contact Types</option>
-                {CONTACT_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-
-              {head && (
-                <select
-                  value={filters.assignedTo ? String(filters.assignedTo) : ""}
-                  onChange={(e) => setParams({ assignee: e.target.value || null })}
-                  aria-label="Assigned to"
-                  className={selectClass}
-                >
-                  <option value="">All Employees</option>
-                  {employees.map((e) => (
-                    <option key={e.id} value={String(e.id)}>{e.name}</option>
-                  ))}
-                </select>
-              )}
-
-              {filtered && (
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="col-span-2 inline-flex h-11 items-center justify-center rounded-[8px] border border-[#E1E1E6] bg-white px-3 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:col-span-1 sm:h-9"
-                >
-                  Clear Filters
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="min-w-0 overflow-hidden rounded-b-[14px]">
             {error ? (
-              <div role="alert" className="flex flex-col items-center px-6 py-14 text-center">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
-                  <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-                  </svg>
-                </span>
-                <h2 className="mt-4 text-[15px] font-bold tracking-tight text-[#1A1C21]">Unable to load tasks</h2>
-                <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#6B7080]">
-                  {offline ? "You're offline or the server can't be reached." : (error as Error).message || "Could not load tasks."}
-                </p>
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="mt-5 inline-flex h-9 items-center justify-center rounded-lg border border-[#E1E1E6] bg-white px-4 text-[13px] font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5]"
-                >
-                  Try Again
-                </button>
+              <div className="p-4">
+                <ErrorState
+                  title="Unable to load tasks"
+                  description={offline ? "You're offline or the server can't be reached." : (error as Error).message || "Could not load tasks."}
+                  onRetry={reload}
+                />
               </div>
             ) : (
               <>
-                {statusError && <p role="alert" className="px-4 pt-3 text-sm text-red-600">{statusError}</p>}
-                {openError && <p role="alert" className="px-4 pt-3 text-sm text-red-600">{openError}</p>}
-                <div className="w-full overflow-x-auto">
-                  <table className="w-max min-w-full border-collapse text-base [&_td]:whitespace-nowrap">
-                    <thead className="bg-[#F7F7F9] text-left text-sm font-medium text-[#4B5060]">
+                {statusError && <p role="alert" className="px-5 pt-3 text-sm text-danger-600">{statusError}</p>}
+
+                {/* Phones and tablets: one card per task. */}
+                <div className="lg:hidden">
+                  {isLoading && items.length === 0 ? (
+                    <TaskCardsSkeleton />
+                  ) : items.length === 0 ? (
+                    <EmptyState
+                      icon="check"
+                      title={filtered ? "No tasks match these filters." : currentBucket.emptyMsg}
+                      action={filtered ? <Button onClick={clearFilters}>Clear Filters</Button> : undefined}
+                    />
+                  ) : (
+                    <ul className="divide-y divide-navy-100">
+                      {items.map((task) => {
+                        const overdue = overdueMinutes(task) > 0;
+                        return (
+                          <li key={task.id} className={`relative px-3.5 py-3 ${overdue ? "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-danger-600" : ""}`}>
+                            <div className="flex items-start justify-between gap-2">
+                              <button type="button" onClick={() => openTask(task)} className="min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+                                <p className="truncate text-[14px] font-semibold text-navy-900">{task.title || "Follow-up"}</p>
+                                <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-navy-500">
+                                  <span className="truncate">{task.lead_name}</span>
+                                  {task.lead_phone && <span className="shrink-0 tabular-nums text-navy-400">· {task.lead_phone}</span>}
+                                </p>
+                              </button>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              {typeLabel(task) && <StatusPill tone="neutral" dot={false}>{typeLabel(task)}</StatusPill>}
+                              <StatusPill tone={PRIORITY_TONE[task.priority] ?? "neutral"}>{priorityLabel(task.priority)}</StatusPill>
+                              {task.entity_type === "contact" && <StatusPill tone="info" dot={false} size="sm">Contact</StatusPill>}
+                              <div className="ml-auto" onClick={(e) => e.stopPropagation()}>
+                                <StatusSelect task={task} editable={isAssignee(task)} onChange={(status) => void changeStatus(task, status)} />
+                              </div>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <div className="min-w-0">{dueLabel(task)}</div>
+                              <div onClick={(e) => e.stopPropagation()}>{actionMenu(task)}</div>
+                            </div>
+                            {head && (
+                              <p className="mt-2 text-xs text-navy-500">Owner: {task.assigned_to_name ?? <span className="text-warning-600">Unassigned</span>}</p>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Desktop: a table. */}
+                <TableWrap className="hidden rounded-none border-0 shadow-none lg:block">
+                  <Table className="w-full min-w-full [&_td]:align-middle">
+                    <THead>
                       <tr>
-                        {tableColumns.map((col) => (
-                          <th key={col} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">
-                            {col}
-                          </th>
-                        ))}
-                        <th scope="col" className="sticky right-0 z-10 bg-[#F7F7F9] px-4 py-3 text-center font-medium shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]">
-                          Action
-                        </th>
+                        {tableColumns.map((col) => <Th key={col}>{col}</Th>)}
+                        <th scope="col" className="w-16 bg-navy-50 px-4 py-2.5 text-center text-[13px] font-medium text-navy-500">Action</th>
                       </tr>
-                    </thead>
+                    </THead>
                     <tbody>
-                      {isLoading ? (
-                        <SkeletonRows columns={tableColumns.length + 1} />
+                      {isLoading && items.length === 0 ? (
+                        Array.from({ length: 8 }).map((_, i) => (
+                          <Tr key={i}>
+                            {Array.from({ length: tableColumns.length + 1 }).map((__, col) => <Td key={col}><Skeleton className="h-3.5 w-20" /></Td>)}
+                          </Tr>
+                        ))
                       ) : items.length === 0 ? (
                         <tr>
                           <td colSpan={tableColumns.length + 1}>
-                            <div className="flex flex-col items-center px-6 py-14 text-center">
-                              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E7F5EE] text-[#0E4D3A]">
-                                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" />
-                                </svg>
-                              </span>
-                              <h2 className="mt-4 text-[15px] font-bold tracking-tight text-[#1A1C21]">
-                                {filtered ? "No tasks match these filters." : currentBucket.emptyMsg}
-                              </h2>
-                              {filtered && (
-                                <button
-                                  type="button"
-                                  onClick={clearFilters}
-                                  className="mt-2 inline-flex h-11 items-center text-sm font-semibold text-[#0E4D3A] hover:underline sm:h-auto"
-                                >
-                                  Clear Filters
-                                </button>
-                              )}
-                            </div>
+                            <EmptyState
+                              icon="check"
+                              title={filtered ? "No tasks match these filters." : currentBucket.emptyMsg}
+                              action={filtered ? <Button onClick={clearFilters}>Clear Filters</Button> : undefined}
+                            />
                           </td>
                         </tr>
                       ) : (
                         items.map((task) => {
-                          const minutes = overdueMinutes(task);
-                          const isOverdue = minutes > 0;
-                          const actType =
-                            task.activity_type === "other" && task.custom_label
-                              ? task.custom_label
-                              : activityLabel(task.activity_type);
+                          const overdue = overdueMinutes(task) > 0;
                           return (
-                            <tr
+                            <Tr
                               key={task.id}
-                              onClick={() => {
-                                // Lead follow-ups open the task card; contact follow-ups open the contact's Follow-ups tab.
-                                if (task.entity_type === "lead") setDetail({ task, mode: "idle" });
-                                else void openContactTask(task);
-                              }}
-                              className="group cursor-pointer border-t border-[#EFEFF2] transition-colors hover:bg-[#FAFAFB] [&_td]:py-3.5"
+                              interactive
+                              onClick={() => openTask(task)}
+                              className="group"
                             >
-                              <td className="px-3">
-                                <div className="max-w-[200px]">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="truncate font-semibold text-[#1A1C21] underline decoration-transparent decoration-2 underline-offset-2 transition-colors group-hover:text-[#0E4D3A] group-hover:decoration-[#0E4D3A]">
-                                      {task.lead_name}
-                                    </span>
-                                    {task.entity_type === "contact" && (
-                                      <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-[1px] text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
-                                        Contact
-                                      </span>
-                                    )}
-                                  </div>
-                                  {task.lead_phone && (
-                                    <div className="text-xs tabular-nums text-[#6B7080]">{task.lead_phone}</div>
-                                  )}
+                              <Td className={overdue ? "shadow-[inset_3px_0_0_var(--color-danger-600)]" : undefined}>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[13.5px] font-semibold text-navy-900 group-hover:text-brand-700">{task.title || "Follow-up"}</p>
+                                  <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-navy-500">
+                                    <span className="truncate">{task.lead_name}</span>
+                                    {task.lead_phone && <span className="shrink-0 tabular-nums text-navy-400">· {task.lead_phone}</span>}
+                                    {task.entity_type === "contact" && <StatusPill tone="info" dot={false} size="sm">Contact</StatusPill>}
+                                  </p>
                                 </div>
-                              </td>
-
-                              <td className="px-3">
-                                {task.title ? (
-                                  <span className="block max-w-[200px] truncate text-sm text-[#3A3E4A]">{task.title}</span>
-                                ) : (
-                                  <span className="text-[#B4B8C2]">—</span>
-                                )}
-                              </td>
-
-                              <td className="px-3">
-                                <span className="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-[3px] text-xs font-semibold text-teal-700">
-                                  {actType}
-                                </span>
-                              </td>
-
-                              <td className="px-3">
-                                <span className={`inline-flex items-center rounded-full px-2.5 py-[3px] text-xs font-semibold ${PRIORITY_BADGE[task.priority] ?? ""}`}>
-                                  {priorityLabel(task.priority)}
-                                </span>
-                              </td>
-
-                              <td className="px-3" onClick={(e) => e.stopPropagation()}>
-                                <StatusSelect
-                                  task={task}
-                                  editable={isAssignee(task)}
-                                  onChange={(status) => void changeStatus(task, status)}
-                                />
-                              </td>
-
-                              <td className="px-3">
-                                {task.due_at ? (
-                                  <div className="text-xs">
-                                    {isOverdue ? (
-                                      <p className="font-semibold text-red-600">{overdueText(minutes)}</p>
-                                    ) : (
-                                      <p className="text-[#3A3E4A]">{formatDate(task.due_at)}</p>
-                                    )}
-                                    <p className="text-[#8A8F9C]">{formatTime(task.due_at)}</p>
-                                  </div>
-                                ) : (
-                                  <span className="text-[#B4B8C2]">—</span>
-                                )}
-                              </td>
-
-                              {head && (
-                                <td className="px-3 text-sm text-[#3A3E4A]">
-                                  {task.assigned_to_name ?? <span className="text-[#B4B8C2]">Unassigned</span>}
-                                </td>
-                              )}
-
+                              </Td>
+                              <Td>
+                                <div className="flex flex-col items-start gap-1.5">
+                                  {typeLabel(task) ? <StatusPill tone="neutral" dot={false}>{typeLabel(task)}</StatusPill> : <span className="text-navy-300" aria-label="No type">—</span>}
+                                  <StatusPill tone={PRIORITY_TONE[task.priority] ?? "neutral"}>{priorityLabel(task.priority)}</StatusPill>
+                                </div>
+                              </Td>
+                              <Td>{dueLabel(task)}</Td>
+                              <Td onClick={(e) => e.stopPropagation()}>
+                                <StatusSelect task={task} editable={isAssignee(task)} onChange={(status) => void changeStatus(task, status)} />
+                              </Td>
+                              {head && <Td>{task.assigned_to_name ?? <span className="text-warning-600">Unassigned</span>}</Td>}
                               <td
-                                className="sticky right-0 z-10 bg-white px-4 text-center transition-colors group-hover:bg-[#FAFAFB] shadow-[-8px_0_8px_-8px_rgba(16,24,40,0.18)]"
+                                className="bg-white px-4 text-center transition-colors group-hover:bg-brand-50"
                                 onClick={(e) => e.stopPropagation()}
                               >
-                                <button
-                                  type="button"
-                                  aria-label="Task actions"
-                                  aria-haspopup="menu"
-                                  onClick={(e) => openMenu(e, task)}
-                                  className="inline-flex h-11 w-11 items-center justify-center rounded-[8px] border border-[#E1E1E6] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] sm:h-8 sm:w-8"
-                                >
-                                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                    <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-                                  </svg>
-                                </button>
+                                {actionMenu(task)}
                               </td>
-                            </tr>
+                            </Tr>
                           );
                         })
                       )}
                     </tbody>
-                  </table>
-                </div>
+                  </Table>
+                </TableWrap>
 
                 {!isLoading && total > 0 && (
-                  <nav
-                    className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFF2] px-3 py-3 sm:px-4 sm:py-3.5"
-                    aria-label="Tasks pagination"
-                  >
-                    <p className="text-sm text-[#3A3E4A]">
-                      Showing {items.length} of {total} tasks
-                    </p>
-                    {hasMore && (
-                      <button
-                        type="button"
-                        onClick={loadMore}
-                        disabled={isLoadingMore}
-                        className="inline-flex h-9 items-center rounded-[8px] bg-[#0E4D3A] px-4 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {isLoadingMore ? "Loading…" : "Load More"}
-                      </button>
-                    )}
+                  <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 px-3 py-3 sm:px-5" aria-label="Tasks pagination">
+                    <p className="text-sm text-navy-500">Showing <span className="font-medium text-navy-800">{items.length}</span> of <span className="font-medium text-navy-800">{total}</span> tasks</p>
+                    {hasMore && <Button variant="primary" onClick={loadMore} loading={isLoadingMore}>{isLoadingMore ? "Loading…" : "Load More"}</Button>}
                   </nav>
                 )}
               </>
             )}
-          </div>
-        </section>
+          </section>
+        </Card>
       </div>
-
-      {menu && menuTask && (
-        <>
-          <div className="fixed inset-0 z-[1090]" onClick={() => setMenu(null)} aria-hidden="true" />
-          <div
-            role="menu"
-            aria-label="Task actions"
-            className="fixed z-[1100] w-44 rounded-lg border border-[#E5E7EA] bg-white py-1 shadow-lg"
-            style={{ top: menu.top, right: menu.right }}
-          >
-            <MenuItem label="View Lead" onClick={() => { setMenu(null); openLead(menuTask.entity_id); }} />
-            {menuOpen && menuCanReschedule && <MenuItem label="Reschedule" onClick={() => pick(menuTask, "reschedule")} />}
-            {menuOpen && head && employees.length > 0 && <MenuItem label="Reassign" onClick={() => pick(menuTask, "reassign")} />}
-            {head && <MenuItem label="Delete" danger onClick={() => pick(menuTask, "delete")} />}
-          </div>
-        </>
-      )}
 
       {detail && (
         <TaskDetailModal
@@ -674,15 +577,15 @@ export default function TasksView() {
           onChanged={() => { reload(); setDetail(null); }}
         />
       )}
-
-      {/* Contact follow-up (Phase 4.2): the contact's Follow-ups tab, so the task is handled from the contact. */}
-      <ContactDetailModal
-        contact={contactDetail}
-        initialTab="followups"
-        onClose={() => { setContactDetail(null); reload(); }}
-        onEdit={() => { setContactDetail(null); }}
-        onDelete={() => { setContactDetail(null); }}
-      />
     </div>
+  );
+}
+
+export default function TasksView() {
+  // The filters live in ?tab= and the other query params, which need a Suspense boundary.
+  return (
+    <Suspense fallback={null}>
+      <TasksPage />
+    </Suspense>
   );
 }

@@ -2,13 +2,25 @@
 
 import type { ReactNode } from "react";
 import { ApiError } from "@/lib/api/auth";
+import { buttonClass, CONTROL_BASE, controlState } from "@/components/ui";
 
-// Buttons follow the app's standard (Employees, Sales, Products): 40px high, 8px corners, 1px #E1E1E6 border on secondary.
-export const primaryButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] disabled:opacity-60";
-export const secondaryButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-[#E1E1E6] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:opacity-50";
+// Settings buttons are the shared kit's buttons, so they look and size like every other page (44px on touch).
+export const primaryButton = buttonClass("primary", "md");
+export const secondaryButton = buttonClass("secondary", "md");
 /** Save and confirm actions: the primary style. The disabled state reads as "nothing to save". */
-export const accentButton = "inline-flex h-10 items-center justify-center gap-2 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B3E2F] disabled:cursor-not-allowed disabled:bg-[#DDE2DE] disabled:text-[#9AA0AC]";
-export const iconButton ="inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors";
+export const accentButton = buttonClass("primary", "md");
+/** A text input or select in a settings form: the kit's control look. */
+export const fieldInput = `${CONTROL_BASE} ${controlState(false)} h-10 px-3`;
+/** The label above a settings field. */
+export const fieldLabel = "text-[13px] font-medium text-navy-700";
+/** Small row actions (Hide, Rename, Turn off). */
+export const rowButton = buttonClass("secondary", "sm");
+export const rowDangerButton = buttonClass("destructive", "sm");
+export const rowPrimaryButton = buttonClass("primary", "sm");
+/** Move up and move down arrows: stacked with a mouse, side by side and 44px on touch screens. */
+export const reorderGroup = "flex flex-col pointer-coarse:flex-row pointer-coarse:gap-1";
+export const reorderButton = "tap-square grid h-5 w-7 place-items-center rounded text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/40 disabled:opacity-30 disabled:hover:bg-transparent";
+export const iconButton = "tap-square inline-flex size-11 items-center justify-center rounded-control text-navy-400 transition-colors hover:bg-navy-100 hover:text-navy-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 disabled:opacity-30 disabled:hover:bg-transparent sm:size-9";
 
 export function Icon({ children, className = "w-4 h-4" }: { children: ReactNode; className?: string }) {
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
@@ -32,15 +44,19 @@ export const icons = {
 export const errorText = (caught: unknown, fallback = "Something went wrong. Please try again.") => (caught instanceof ApiError ? caught.message : fallback);
 
 export function Spinner() {
-  return <div className="space-y-3 animate-pulse" role="status" aria-label="Loading">{[0, 1, 2, 3].map((i) => <div key={i} className="h-14 rounded-xl bg-gray-100" />)}</div>;
+  return (
+    <div className="space-y-2.5" role="status" aria-label="Loading">
+      {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 animate-pulse rounded-card bg-navy-100/70 motion-reduce:animate-none" />)}
+    </div>
+  );
 }
 
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
-      <Icon className="mx-auto h-7 w-7 text-rose-500">{icons.alert}</Icon>
-      <p className="mt-3 text-sm font-semibold text-rose-800">{message}</p>
-      <button type="button" onClick={onRetry} className={`${secondaryButton} mt-4`}>Try again</button>
+    <div role="alert" className="flex flex-col items-center gap-3 rounded-card border border-danger-200 bg-danger-50 px-6 py-8 text-center">
+      <span className="grid size-11 place-items-center rounded-xl bg-white text-danger-600 shadow-xs"><Icon className="size-5">{icons.alert}</Icon></span>
+      <p className="max-w-sm text-sm font-medium text-danger-700">{message}</p>
+      <button type="button" onClick={onRetry} className={secondaryButton}>Try again</button>
     </div>
   );
 }
@@ -48,39 +64,40 @@ export function ErrorBlock({ message, onRetry }: { message: string; onRetry: () 
 export function Toast({ message, tone = "ok" }: { message: string; tone?: "ok" | "error" }) {
   if (!message) return null;
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${tone === "error" ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
-      <Icon>{tone === "error" ? icons.alert : icons.check}</Icon> {message}
+    <p role={tone === "error" ? "alert" : "status"} className={`flex items-start gap-2.5 rounded-control border px-3.5 py-2.5 text-sm ${tone === "error" ? "border-danger-200 bg-danger-50 text-danger-700" : "border-success-200 bg-success-50 text-success-600"}`}>
+      <Icon className="mt-0.5 size-4 shrink-0">{tone === "error" ? icons.alert : icons.check}</Icon>
+      <span className="font-medium">{message}</span>
     </p>
   );
 }
 
-/** A settings panel in the Settings design: white, hairline border, title row, then content. */
+/** A settings panel: white card, title row with an optional status on the right, then the content. */
 export function Panel({ title, subtitle, status, children }: { title: string; subtitle?: string; status?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 space-y-4 rounded-[14px] border border-[#E5E7EA] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[15px] font-bold text-[#1A1C21]">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs text-[#9AA0AC]">{subtitle}</p>}
+    <section className="min-w-0 overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-navy-100 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-navy-900">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-[13px] leading-5 text-navy-500">{subtitle}</p>}
         </div>
         {status}
       </div>
-      {children}
+      <div className="space-y-4 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
 export function Card({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-6">
-        <div>
-          <h2 className="text-base font-extrabold tracking-tight text-[#0a192f]">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
+    <section className="min-w-0 overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-navy-100 px-4 py-3.5 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-navy-900">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-[13px] leading-5 text-navy-500">{subtitle}</p>}
         </div>
         {action}
       </header>
-      <div className="p-4 sm:p-6">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }

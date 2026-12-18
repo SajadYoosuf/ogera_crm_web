@@ -44,7 +44,7 @@ export function QuotePDFDownload({ quoteId, quoteNo, className = "" }: Props) {
   }
 
   const BUTTON =
-    "inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EA] bg-white px-3.5 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F4FBF7] transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]";
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium px-4 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:ring-brand-600/35 disabled:cursor-not-allowed sm:min-h-9";
 
   return (
     <div className="inline-flex flex-col items-start gap-1">
@@ -57,7 +57,7 @@ export function QuotePDFDownload({ quoteId, quoteNo, className = "" }: Props) {
         </svg>
         {loading ? "Generating…" : "Download PDF"}
       </button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span className="text-xs text-danger-600">{error}</span>}
     </div>
   );
 }

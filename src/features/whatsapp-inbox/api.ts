@@ -20,6 +20,7 @@ export type ConversationSummary = {
   unread_count: number;
   assigned_to: number | null;
   assigned_name: string | null;
+  tags?: string[];
 };
 
 export type ConversationPage = { items: ConversationSummary[]; total: number; page: number; page_size: number };

@@ -45,3 +45,13 @@ export function whatsAppUrl(phone: string): string {
   const digits = phone.replace(/\D/g, "");
   return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}`;
 }
+
+/** "₹12,450", "₹3.4 L" (lakh), "₹1.2 Cr" (crore): short enough for a tile, in the Indian way of counting. */
+export function compactRupees(value: number): string {
+  const sign = value < 0 ? "-" : "";
+  const n = Math.abs(value);
+  const trim = (x: number) => x.toFixed(x >= 10 ? 1 : 2).replace(/\.?0+$/, "");
+  if (n >= 1_00_00_000) return `${sign}₹${trim(n / 1_00_00_000)} Cr`;
+  if (n >= 1_00_000) return `${sign}₹${trim(n / 1_00_000)} L`;
+  return `${sign}₹${Math.round(n).toLocaleString("en-IN")}`;
+}

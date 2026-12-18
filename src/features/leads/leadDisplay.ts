@@ -39,11 +39,11 @@ export function formatCreatedAtFull(iso: string): string {
 
 /** Urgency colour for a new lead that is waiting too long. Other statuses stay muted. */
 export function createdAtClass(iso: string, status: LeadStatus): string {
-  if (status !== "new") return "text-[#6B7080]";
+  if (status !== "new") return "text-navy-500";
   const ageHrs = (Date.now() - parseApiDateTime(iso).getTime()) / 3_600_000;
-  if (ageHrs > NEW_LEAD_CRITICAL_HOURS) return "text-red-600 font-semibold";
-  if (ageHrs > NEW_LEAD_WARN_HOURS) return "text-amber-600 font-medium";
-  return "text-[#6B7080]";
+  if (ageHrs > NEW_LEAD_CRITICAL_HOURS) return "text-danger-600 font-medium";
+  if (ageHrs > NEW_LEAD_WARN_HOURS) return "text-warning-600 font-medium";
+  return "text-navy-500";
 }
 
 /** "Asha Menon", or "Lead #12" when the lead has no name. */

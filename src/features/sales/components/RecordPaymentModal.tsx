@@ -5,17 +5,14 @@
 import { useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { formatRupees } from "@/lib/shared/format";
+import { Button, Input } from "@/components/ui";
+import SelectField from "@/components/SelectField";
 import { recordSalePayment } from "../api/sales";
 import { paymentFormError } from "../detail";
 import { fromPaise, toPaise } from "../money";
 import { PAYMENT_METHODS, type PaymentMethod, type SaleDetail } from "../types";
 import { PAYMENT_METHOD_LABEL } from "./paymentLabels";
 import Modal from "./Modal";
-
-const FIELD =
-  "h-11 w-full rounded-lg border border-[#E5E7EA] bg-white px-3 text-base text-[#1A1C21] outline-none focus:border-[#0E4D3A] focus:ring-2 focus:ring-[#0E4D3A]/15 sm:h-10 sm:text-sm";
-const BUTTON =
-  "inline-flex h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:w-auto";
 
 export default function RecordPaymentModal({
   token,
@@ -62,37 +59,18 @@ export default function RecordPaymentModal({
   }
 
   return (
-    <Modal title="Record payment" onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-        <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-          Amount (balance due {formatRupees(sale.balance_due)})
-          <input className={FIELD} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-          Method
-          <select className={FIELD} value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>{PAYMENT_METHOD_LABEL[m]}</option>
-            ))}
-          </select>
-        </label>
-        {method === "other" && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-            What was it?
-            <input className={FIELD} maxLength={120} value={otherNote} onChange={(e) => setOtherNote(e.target.value)} />
-          </label>
-        )}
-        <label className="flex flex-col gap-1 text-xs font-medium text-[#3A3E4A]">
-          Reference (optional)
-          <input className={FIELD} maxLength={120} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UPI ref, cheque no." />
-        </label>
-        {error && <p role="alert" className="text-xs font-medium text-[#B42318]">{error}</p>}
-        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onClose} className={`${BUTTON} border border-[#E5E7EA] bg-white text-[#3A3E4A] hover:bg-[#F4FBF7]`}>Cancel</button>
-          <button type="submit" disabled={saving} className={`${BUTTON} bg-[#0E4D3A] text-white hover:bg-[#0A3A2B]`}>
-            {saving ? "Saving…" : "Record payment"}
-          </button>
-        </div>
+    <Modal
+      title="Record payment"
+      onClose={onClose}
+      busy={saving}
+      footer={<><Button disabled={saving} onClick={onClose}>Cancel</Button><Button type="submit" form="record-payment-form" variant="primary" loading={saving}>{saving ? "Saving…" : "Record payment"}</Button></>}
+    >
+      <form id="record-payment-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <Input label="Amount" leading="₹" data-autofocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} hint={`Balance due ${formatRupees(sale.balance_due)}`} />
+        <SelectField label="Method" value={method} onChange={(value) => setMethod(value as PaymentMethod)} options={PAYMENT_METHODS.map((m) => ({ value: m, label: PAYMENT_METHOD_LABEL[m] }))} />
+        {method === "other" && <Input label="What was it?" maxLength={120} value={otherNote} onChange={(e) => setOtherNote(e.target.value)} />}
+        <Input label="Reference (optional)" maxLength={120} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UPI ref, cheque no." />
+        {error && <p role="alert" className="text-[13px] font-medium text-danger-600">{error}</p>}
       </form>
     </Modal>
   );

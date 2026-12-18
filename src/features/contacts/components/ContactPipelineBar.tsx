@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * ContactPipelineBar — the pipeline stage bar in the contact header.
+ * ContactPipelineBar — the deal stage track on the dark band of the contact drawer. Each stage is a step;
+ * choosing one moves the contact there.
  *
  *   Stages   — GET /pipeline/stages?contact_type=… (the board columns for this contact's type)
  *   Current  — GET /contacts/{id}/stage (404 means no stage yet)
@@ -14,7 +15,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { useEnumOptions } from "@/hooks/useEnumOptions";
-import { useDialog } from "@/features/leads/hooks/useDialog";
+import { Button, Modal, RecordTrack, Textarea, type TrackStep } from "@/components/ui";
+import SelectField from "@/components/SelectField";
 import {
   getContactStage,
   listPipelineStages,
@@ -62,7 +64,7 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
         setError("");
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : "Could not load the pipeline.");
+        if (!cancelled) setError(err instanceof ApiError ? err.message : "Could not load the deal stages.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -107,33 +109,40 @@ export default function ContactPipelineBar({ contact, canMove, onMoved }: {
     void move(stage);
   }
 
+  // Lost and Inactive are exits, shown after a gap; the rest are the road, in board order.
+  const ordered = [...stages].sort((x, y) => x.order_index - y.order_index);
+  const road = ordered.filter((stage) => !REASON_SLUGS.has(stage.slug));
+  const exits = ordered.filter((stage) => REASON_SLUGS.has(stage.slug));
+  const currentIndex = road.findIndex((stage) => stage.id === current?.stage_id);
+  const canChoose = canMove && !busy && !loading;
+  const steps: TrackStep[] = road.map((stage, index) => ({
+    key: String(stage.id),
+    label: stage.label,
+    state: index === currentIndex ? "current" : currentIndex >= 0 && index < currentIndex ? "done" : "todo",
+    onSelect: canChoose ? () => choose(stage) : undefined,
+  }));
+  const closed: TrackStep[] = exits.map((stage) => ({
+    key: String(stage.id),
+    label: stage.label,
+    state: stage.id === current?.stage_id ? "lost" : "todo",
+    onSelect: canChoose ? () => choose(stage) : undefined,
+  }));
+
   return (
     <div className="space-y-2">
-      <label className="flex max-w-sm flex-col gap-1">
-        <span className="text-xs font-semibold text-[#3A3E4A]">Pipeline stage</span>
-        <select
-          aria-label="Pipeline stage"
-          value={current?.stage_id != null ? String(current.stage_id) : ""}
-          disabled={!canMove || busy || loading || stages.length === 0}
-          onChange={(e) => {
-            const stage = stages.find((item) => String(item.id) === e.target.value);
-            if (stage) choose(stage);
-          }}
-          className="h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm font-medium text-[#1A1C21] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)] disabled:cursor-not-allowed disabled:bg-[#F7F7F9] disabled:text-[#8A8F9C]"
-        >
-          {loading && <option value="">Loading pipeline…</option>}
-          {!loading && stages.length === 0 && <option value="">No pipeline stages for this contact type</option>}
-          {!loading && stages.length > 0 && current?.stage_id == null && <option value="">Select a stage</option>}
-          {stages.map((stage) => (
-            <option key={stage.id} value={String(stage.id)}>{stage.label}</option>
-          ))}
-        </select>
-      </label>
-      <p className="text-xs text-[#6B7080]">
-        {current ? `Current stage: ${current.stage_name}` : "No stage set yet."}
-        {!canMove && " You can view the stage but not change it."}
-      </p>
-      {error && !reasonStage && <p role="alert" className="text-xs text-red-600">{error}</p>}
+      {loading ? (
+        <p className="text-xs text-white/60">Loading deal stages…</p>
+      ) : stages.length === 0 ? (
+        <p className="text-xs text-white/60">No deal stages are set up for this contact type.</p>
+      ) : (
+        <RecordTrack label="Deal stage" steps={steps} closed={closed} disabled={!canChoose} />
+      )}
+      {!loading && (
+        <p className="text-xs text-white/55">
+          {busy ? "Moving…" : !current ? "No stage yet. Choose one to start." : canMove ? "Choose a stage to move this contact." : "You can see the stage but not change it."}
+        </p>
+      )}
+      {error && !reasonStage && <p role="alert" className="inline-block rounded-md bg-danger-600/90 px-2 py-1 text-xs text-white">{error}</p>}
       {reasonStage && (
         <LossReasonDialog
           stageLabel={reasonStage.label}
@@ -174,7 +183,6 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
   onSubmit: (details: LossDetails) => void;
   onCancel: () => void;
 }) {
-  const dialogRef = useDialog<HTMLDivElement>(onCancel);
   const { options: reasons } = useEnumOptions("loss_reason");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
@@ -190,50 +198,17 @@ export function LossReasonDialog({ stageLabel, busy, error, onSubmit, onCancel }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] flex items-center justify-center bg-[rgba(17,18,20,0.45)] p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-    >
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="loss-reason-title"
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-[0_24px_64px_rgba(16,24,40,0.28)] outline-none">
-        <h3 id="loss-reason-title" className="text-base font-bold text-[#1A1C21]">Move to {stageLabel}</h3>
-        <p className="mt-1 text-sm text-[#6B7080]">Tell us why, so the pipeline report can count it.</p>
-
-        {reasons.length === 0 ? (
-          <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            No loss reasons are set up. Add them in Settings → Lists &amp; Options.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            <label className="block">
-              <span className="text-xs font-semibold text-[#3A3E4A]">Reason</span>
-              <select aria-label="Loss reason" value={reason} onChange={(e) => setReason(e.target.value)}
-                className="mt-1 h-10 w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-sm text-[#1A1C21]">
-                <option value="">Select a reason</option>
-                {reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-xs font-semibold text-[#3A3E4A]">Notes (optional)</span>
-              <textarea aria-label="Loss notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full resize-none rounded-[8px] border border-[#DEE1E5] px-3 py-2 text-sm text-[#1A1C21]" />
-            </label>
-          </div>
-        )}
-
-        {(formError || error) && <p role="alert" className="mt-3 text-xs text-red-600">{formError || error}</p>}
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} disabled={busy}
-            className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-4 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F3F3F5] disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" onClick={submit} disabled={busy || reasons.length === 0}
-            className="h-9 rounded-[8px] bg-[#0E4D3A] px-4 text-sm font-semibold text-white hover:bg-[#0B3E2F] disabled:opacity-60">
-            {busy ? "Saving…" : "Move contact"}
-          </button>
+    <Modal open onClose={onCancel} busy={busy} size="sm" title={`Move to ${stageLabel}`} description="Tell us why, so the deals report can count it."
+      footer={<><Button disabled={busy} onClick={onCancel}>Cancel</Button><Button variant="primary" loading={busy} disabled={reasons.length === 0} onClick={submit}>{busy ? "Saving…" : "Move contact"}</Button></>}>
+      {reasons.length === 0 ? (
+        <p className="rounded-control bg-warning-50 px-3 py-2.5 text-sm text-warning-600">No loss reasons are set up. Add them in Settings → Lists &amp; Options.</p>
+      ) : (
+        <div className="space-y-4">
+          <SelectField label="Reason" value={reason} onChange={setReason} placeholder="Select a reason" options={reasons.map((r) => ({ value: r.value, label: r.label }))} />
+          <Textarea label="Notes (optional)" aria-label="Loss notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-      </div>
-    </div>
+      )}
+      {(formError || error) && <p role="alert" className="mt-3 text-[13px] text-danger-600">{formError || error}</p>}
+    </Modal>
   );
 }

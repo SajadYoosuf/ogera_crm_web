@@ -12,7 +12,6 @@ import {
   createEnum,
   createLeadSource,
   deleteBranch,
-  deleteEnum,
   listAllBranches,
   listAllEnums,
   listAllLeadSources,
@@ -75,7 +74,6 @@ export function DistrictsTab() {
       create={(token, name) => createEnum(token, "district", name)}
       rename={(token, id, name) => updateEnum(token, "district", id, { label: name })}
       setActive={(token, id, active) => updateEnum(token, "district", id, { is_active: active })}
-      remove={(token, id) => deleteEnum(token, "district", id)}
     />
   );
 }

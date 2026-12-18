@@ -9,6 +9,7 @@ export const ENUM_CATEGORIES = [
   { key: "district", label: "Districts", noun: "district" },
   { key: "task_status", label: "Task statuses", noun: "task status" },
   { key: "task_priority", label: "Task priorities", noun: "task priority" },
+  { key: "whatsapp_language", label: "WhatsApp template languages", noun: "language" },
 ] as const;
 export type EnumCategory = (typeof ENUM_CATEGORIES)[number]["key"];
 
@@ -34,6 +35,11 @@ export type Company = {
   pan: string | null;
   phone: string | null;
   email: string | null;
+  /** Optional GST (backend migration 011). gst_enabled false = plain bills. */
+  gstin: string | null;
+  gst_enabled: boolean;
+  /** Decimal string such as "18.00". */
+  gst_default_rate: string | null;
 };
 
 export type RoleSummary = {
@@ -58,6 +64,9 @@ export const listAllEnums = (token: string) => apiCall<Record<EnumCategory, Enum
 /** Lead stages also take `group`: the pipeline (consumer, partner or dealer) the stage joins. */
 export const createEnum = (token: string, category: EnumCategory, label: string, group?: string) =>
   apiCall<EnumValue>(token, "POST", `/settings/enums/${category}`, group ? { label, group } : { label });
+/** Adds a WhatsApp template language. `code` is the Meta code (e.g. en_US, ml), sent exactly as written. */
+export const createLanguage = (token: string, code: string, label: string) =>
+  apiCall<EnumValue>(token, "POST", "/settings/enums/whatsapp_language", { label, value: code });
 export const updateEnum = (token: string, category: EnumCategory, id: number, patch: { label?: string; is_active?: boolean }) =>
   apiCall<EnumValue>(token, "PATCH", `/settings/enums/${category}/${id}`, patch);
 export const deleteEnum = (token: string, category: EnumCategory, id: number) => apiCall<EnumValue>(token, "DELETE", `/settings/enums/${category}/${id}`);
@@ -69,7 +78,7 @@ export const reorderEnum = (token: string, category: EnumCategory, orderedIds: n
 export const getCompany = (token: string) => apiCall<Company>(token, "GET", "/settings/company");
 export const updateCompany = (
   token: string,
-  patch: { company_name?: string; company_logo_url?: string; company_signature_url?: string; address?: string; pan?: string; phone?: string; email?: string },
+  patch: { company_name?: string; company_logo_url?: string; company_signature_url?: string; address?: string; pan?: string; phone?: string; email?: string; gstin?: string; gst_enabled?: boolean; gst_default_rate?: string },
 ) => apiCall<Company>(token, "PATCH", "/settings/company", patch);
 
 async function _uploadImage(token: string, endpoint: string, file: File): Promise<Company> {

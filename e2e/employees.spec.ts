@@ -32,7 +32,7 @@ test.describe("employees list", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Employees" })).toBeVisible();
     await expect(people(page)).toHaveCount(7); // Ada Admin is never listed for an admin
-    await expect(page.getByText("Showing 1 to 7 of 7 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–7 of 7 employees")).toBeVisible();
 
     expect(api.callsTo("GET", "/employees").length).toBeGreaterThan(0);
     expect(api.calls.filter((call) => call.path.startsWith("/contacts"))).toHaveLength(0);
@@ -249,15 +249,15 @@ test.describe("edge cases", () => {
     const pager = page.getByRole("navigation", { name: "Employees pagination" });
 
     // 25 accounts, one of them the admin's own (never listed for an admin): 24 are shown.
-    await expect(page.getByText("Showing 1 to 10 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–10 of 24 employees")).toBeVisible();
     await expect(people(page)).toHaveCount(10);
     await pager.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Showing 11 to 20 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 11–20 of 24 employees")).toBeVisible();
     await pager.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Showing 21 to 24 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 21–24 of 24 employees")).toBeVisible();
     await expect(pager.getByRole("button", { name: "Next" })).toBeDisabled();
     await pager.getByRole("button", { name: "Previous" }).click();
-    await expect(page.getByText("Showing 11 to 20 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 11–20 of 24 employees")).toBeVisible();
   });
 
   test("returns to the first page when a search narrows the list", async ({ page }) => {
@@ -267,7 +267,7 @@ test.describe("edge cases", () => {
     await pager.getByRole("button", { name: "Next" }).click();
 
     await page.getByLabel("Search employees").fill("staff 1");
-    await expect(page.getByText("Showing 1 to 8 of 8 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–8 of 8 employees")).toBeVisible();
     await expect(people(page)).toHaveCount(8);
   });
 

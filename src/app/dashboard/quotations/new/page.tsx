@@ -6,20 +6,20 @@
  * details are shown above the same form used on the contact page.
  */
 
+import FreshForm from "@/components/FreshForm";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import BackLink from "@/components/BackLink";
+import { Button } from "@/components/ui";
 import NavbarUserSection from "@/components/NavbarUserSection";
-import { PAGE_TOP_BAR, PAGE_TOP_BAR_ACTIONS, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { ApiContact } from "@/features/contacts/api/contacts";
 import { ContactPicker } from "@/features/quotations/components/ContactPicker";
 import { ContactSummaryCard } from "@/features/quotations/components/ContactSummaryCard";
 import { QuotationForm } from "@/features/quotations/components/QuotationForm";
 import type { QuotationResponse } from "@/features/quotations/types";
 
-const GHOST =
-  "inline-flex h-9 items-center justify-center rounded-lg border border-[#E5E7EA] bg-white px-3.5 text-sm font-semibold text-[#3A3E4A] hover:bg-[#F4FBF7] transition-colors";
-
-export default function NewQuotationFromListPage() {
+function NewQuotationFromListPageForm() {
   const router = useRouter();
   const [contact, setContact] = useState<ApiContact | null>(null);
 
@@ -29,51 +29,49 @@ export default function NewQuotationFromListPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className={PAGE_TOP_BAR}>
+      <header className={PAGE_TOP_BAR_SINGLE}>
         <div className={PAGE_TOP_BAR_TITLE}>
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#1A1C21] sm:text-[26px]">
-            New Quotation
-          </h1>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">New Quotation</h1>
         </div>
-        <div className={PAGE_TOP_BAR_ACTIONS}>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}>
           <NavbarUserSection />
         </div>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6">
+      <BackLink sticky href={"/dashboard/quotations"} label="Back to quotations" />
+
+      <main className="min-w-0 flex-1 px-4 py-4 sm:px-7 sm:py-5">
         {!contact ? (
-          <section className="w-full rounded-xl border border-[#E5E7EA] bg-white p-5 sm:p-6">
-            <h2 className="mb-1 text-base font-semibold text-[#1A1C21]">Choose a contact</h2>
-            <p className="mb-4 text-sm text-[#6B7080]">A quotation belongs to one contact. Pick the contact it is for.</p>
+          <section className="w-full rounded-card border border-navy-200/70 bg-white shadow-card p-5 sm:p-6">
+            <h2 className="mb-1 text-base font-medium text-navy-900">Choose a contact</h2>
+            <p className="mb-4 text-sm text-navy-500">A quotation belongs to one contact. Pick the contact it is for.</p>
             <ContactPicker onPick={setContact} />
           </section>
         ) : (
-          <div className="space-y-5">
-            <ContactSummaryCard
-              name={contact.name || contact.phone}
-              phone={contact.phone}
-              district={contact.district}
-              address={contact.address}
-              branchName={contact.branch?.name ?? null}
-              typeLabel={contact.contact_type.replace(/_/g, " ")}
-              action={
-                <button type="button" onClick={() => setContact(null)} className={GHOST}>
-                  Change contact
-                </button>
-              }
-            />
-            <div className="w-full rounded-xl border border-[#E5E7EA] bg-white p-5 sm:p-6">
-              {/* key resets the line items when the contact changes, so one contact's products are not kept for another. */}
-              <QuotationForm
-                key={contact.id}
-                contactId={contact.id}
-                onSaved={handleSaved}
-                onCancel={() => router.back()}
+          // key resets the lines when the contact changes, so one contact's products are not kept for another.
+          <QuotationForm
+            key={contact.id}
+            contactId={contact.id}
+            customer={
+              <ContactSummaryCard
+                name={contact.name || contact.phone}
+                phone={contact.phone}
+                district={contact.district}
+                address={contact.address}
+                branchName={contact.branch?.name ?? null}
+                typeLabel={contact.contact_type.replace(/_/g, " ")}
+                action={<Button variant="secondary" size="sm" onClick={() => setContact(null)}>Change contact</Button>}
               />
-            </div>
-          </div>
+            }
+            onSaved={handleSaved}
+            onCancel={() => router.back()}
+          />
         )}
       </main>
     </div>
   );
+}
+
+export default function NewQuotationFromListPage() {
+  return <FreshForm><NewQuotationFromListPageForm /></FreshForm>;
 }

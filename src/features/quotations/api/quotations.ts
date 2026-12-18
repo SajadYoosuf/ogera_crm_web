@@ -5,6 +5,7 @@
 
 import { apiCall, API_BASE_URL } from "@/lib/api/auth";
 import type {
+  BulkConvertResponse,
   QuotationCreate,
   QuotationListResponse,
   QuotationReject,
@@ -15,6 +16,8 @@ import type {
 
 export type QuotationListQuery = {
   status?: QuoteStatus;
+  /** Only accepted quotes that have no sale yet (the "Ready to convert" list). */
+  ready_to_convert?: boolean;
   contact_id?: number;
   created_by?: number;
   from?: string;
@@ -34,6 +37,23 @@ export function listQuotations(
   }
   const qs = params.toString();
   return apiCall<QuotationListResponse>(token, "GET", `/quotations${qs ? `?${qs}` : ""}`);
+}
+
+/** GET /quotations/summary: headline figures, same visibility as the list. Money is a decimal string. */
+export type QuotationSummaryResponse = {
+  draft: number;
+  sent: number;
+  sent_value: string;
+  sent_expiring_7d: number;
+  accepted: number;
+  to_convert: number;
+  to_convert_value: string;
+  rejected: number;
+  expired: number;
+};
+
+export function getQuotationSummary(token: string): Promise<QuotationSummaryResponse> {
+  return apiCall<QuotationSummaryResponse>(token, "GET", "/quotations/summary");
 }
 
 export function getQuotation(token: string, id: number): Promise<QuotationResponse> {
@@ -75,15 +95,25 @@ export function rejectQuotation(
   return apiCall<QuotationResponse>(token, "POST", `/quotations/${id}/reject`, body);
 }
 
-export function convertQuotationToSale(
+/**
+ * POST /quotations/{id}/convert-to-sale. The server answers with the updated quotation (its
+ * `sale_id` now set); an older server answered `{ sale_id, sale_no }`. Both are read here.
+ */
+export async function convertQuotationToSale(
   token: string,
   id: number,
-): Promise<{ sale_id: number; sale_no: string }> {
-  return apiCall<{ sale_id: number; sale_no: string }>(
+): Promise<{ sale_id: number | null; sale_no: string | null }> {
+  const body = await apiCall<{ sale_id?: number | null; sale_no?: string | null }>(
     token,
     "POST",
     `/quotations/${id}/convert-to-sale`,
   );
+  return { sale_id: body?.sale_id ?? null, sale_no: body?.sale_no ?? null };
+}
+
+/** POST /quotations/convert-bulk: turn many accepted quotes into sales. Up to 200 per request. */
+export function convertQuotationsBulk(token: string, quoteIds: number[]): Promise<BulkConvertResponse> {
+  return apiCall<BulkConvertResponse>(token, "POST", "/quotations/convert-bulk", { quote_ids: quoteIds });
 }
 
 /** Returns a URL to the PDF proxy route that the browser can download from. */

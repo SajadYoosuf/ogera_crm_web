@@ -1,81 +1,112 @@
 "use client";
 
+import { memo } from "react";
+import { useDraggable } from "@dnd-kit/core";
+import { Clock, ReceiptText } from "lucide-react";
+import { PersonChip } from "@/components/ui";
 import type { PipelineContact } from "@/features/contacts/api/contacts";
-import { centsToRupees, type ProductSummary } from "@/features/contacts/hooks/usePipelineProductTotals";
-import { formatRupees } from "@/lib/shared/format";
+import { formatRupees, formatRupeesShort } from "@/lib/shared/format";
+import { SLOW_DAYS, STUCK_DAYS, daysSince } from "../dealStages";
 
-const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
-
-const AVATAR_TONES = [
-  "bg-[#E7F5EE] text-[#0E4D3A]",
-  "bg-[#E0F2FE] text-[#0B6AA8]",
-  "bg-[#DCFCE7] text-[#167A44]",
-  "bg-[#FEF3C7] text-[#9A6200]",
-  "bg-[#FCE7F3] text-[#A8326E]",
-];
-
-interface Props {
+interface ViewProps {
   contact: PipelineContact;
-  /** Undefined while loading or when the products could not be loaded. */
-  summary?: ProductSummary;
-  onClick?: () => void;
+  /** The time the board was loaded, so every card measures its age from the same moment. */
+  now: number;
+  /** Working stages show how long the deal has sat there; Won and the closed stages do not. */
+  showAge?: boolean;
+  /** Won with no sale yet: shows a "Create sale" button on the card. */
+  onCreateSale?: (contact: PipelineContact) => void;
 }
 
-export default function PipelineCard({ contact, summary, onClick }: Props) {
-  const initial = (contact.name || contact.phone).charAt(0).toUpperCase();
-  const tone = AVATAR_TONES[contact.id % AVATAR_TONES.length];
-  const addedDate = DATE_FORMAT.format(new Date(contact.created_at));
+interface Props extends ViewProps {
+  /** Opens the contact. Takes the contact, so one stable function serves every card and memo can skip them. */
+  onOpen?: (contact: PipelineContact) => void;
+}
+
+const AGE_TONE = (days: number) =>
+  days >= STUCK_DAYS ? "bg-danger-50 text-danger-600 ring-danger-600/15" : days >= SLOW_DAYS ? "bg-warning-50 text-warning-600 ring-warning-600/15" : "bg-navy-50 text-navy-500 ring-navy-900/5";
+
+/** Stops a press on a button inside the card from picking the card up. */
+const keepFromDrag = {
+  onMouseDown: (event: React.SyntheticEvent) => event.stopPropagation(),
+  onTouchStart: (event: React.SyntheticEvent) => event.stopPropagation(),
+  onKeyDown: (event: React.SyntheticEvent) => event.stopPropagation(),
+};
+
+/** The card as plain markup. The board draws it twice: in the column, and floating under the pointer while it is dragged. */
+export function PipelineCardView({ contact, now, showAge = false, onCreateSale }: ViewProps) {
+  const rupees = Number(contact.products_total ?? "0") || 0;
+  const count = contact.products_count ?? 0;
+  const days = showAge ? daysSince(contact.lead_stage?.changed_at, now) : Number.NaN;
+  const stageName = contact.lead_stage?.stage_name ?? "this stage";
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      draggable
-      onDragStart={(e) => {
-        // The contact id travels with the drag; the stage column reads it on drop.
-        e.dataTransfer.setData("text/plain", String(contact.id));
-        e.dataTransfer.effectAllowed = "move";
-      }}
-      onClick={onClick}
-      onKeyDown={(e) => e.key === "Enter" && onClick?.()}
-      className="cursor-grab rounded-xl active:cursor-grabbing border border-gray-200 bg-white p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 hover:border-[#9ED8B8] hover:shadow-md active:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] motion-reduce:transition-none"
-    >
-      <div className="flex items-start gap-2.5">
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${tone}`} aria-hidden="true">
-          {initial}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-tight text-[#1A1C21]">{contact.name}</p>
-          <p className="truncate text-xs text-[#6B7080]">{contact.phone}</p>
-        </div>
-        {/* FE-36: won, and no sale created since */}
-        {contact.sale_pending && (
-          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 truncate text-[13.5px] font-semibold leading-5 text-navy-900">{contact.name || contact.phone}</p>
+        {rupees > 0 && (
+          <span title={formatRupees(rupees)} className="shrink-0 text-[13.5px] font-semibold leading-5 tabular-nums text-navy-900">
+            {formatRupeesShort(rupees)}
+          </span>
+        )}
+      </div>
+      <p className="mt-0.5 truncate text-xs tabular-nums text-navy-500">
+        {contact.phone}
+        {contact.district ? <span className="text-navy-400"> · {contact.district}</span> : null}
+      </p>
+      <p className="mt-1 text-xs text-navy-400">{count === 0 ? "No products yet" : `${count} ${count === 1 ? "product" : "products"}`}</p>
+
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-navy-100 pt-2.5">
+        <PersonChip name={contact.assigned_to?.name} className="min-w-0 text-xs" />
+        {!Number.isNaN(days) && (
+          <span
+            title={`In ${stageName} for ${days} ${days === 1 ? "day" : "days"}`}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ring-1 ${AGE_TONE(days)}`}
+          >
+            <Clock aria-hidden="true" className="size-3" />
+            {days === 0 ? "Today" : `${days}d`}
+          </span>
+        )}
+      </div>
+
+      {contact.sale_pending && (
+        onCreateSale ? (
+          <button
+            type="button"
+            {...keepFromDrag}
+            onClick={(event) => { event.stopPropagation(); onCreateSale(contact); }}
+            className="tap mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-control bg-warning-50 text-xs font-semibold text-warning-600 ring-1 ring-warning-600/20 transition-colors hover:bg-warning-200/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-warning-600/40"
+          >
+            <ReceiptText aria-hidden="true" className="size-3.5" />
+            Sale pending · Create sale
+          </button>
+        ) : (
+          <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-2 py-0.5 text-[11px] font-medium text-warning-600">
+            <ReceiptText aria-hidden="true" className="size-3" />
             Sale pending
-          </span>
-        )}
-      </div>
+          </p>
+        )
+      )}
+    </>
+  );
+}
 
-      {/* Products attached to this contact: how many, and the amount they add up to */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#F4FAF7] px-2.5 py-1.5">
-        <span className="text-[11px] text-[#6B7080]">
-          {summary === undefined ? "Products —" : summary.count === 0 ? "No products" : `${summary.count} product${summary.count === 1 ? "" : "s"}`}
-        </span>
-        <span className="text-xs font-semibold tabular-nums text-[#0E4D3A]">
-          {summary === undefined ? "—" : formatRupees(centsToRupees(summary.totalCents))}
-        </span>
-      </div>
-
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="truncate text-xs text-[#9BA3B4]">{contact.district || "—"}</span>
-        {contact.assigned_to && (
-          <span className="max-w-[90px] truncate text-xs text-[#6B7080]" title={contact.assigned_to.name}>
-            {contact.assigned_to.name.split(" ")[0]}
-          </span>
-        )}
-      </div>
-
-      <div className="mt-1.5 text-[11px] text-[#9BA3B4]">{addedDate}</div>
+function PipelineCard({ contact, now, showAge, onOpen, onCreateSale }: Props) {
+  const onClick = () => onOpen?.(contact);
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: contact.id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      onClick={onClick}
+      onKeyDown={(e) => { if (e.key === "Enter") onClick?.(); else listeners?.onKeyDown?.(e); }}
+      className={`cursor-grab touch-manipulation select-none rounded-control border border-navy-200/80 bg-white p-3 shadow-card transition-[border-color,box-shadow,opacity] duration-150 [contain:layout_paint] hover:border-brand-300 hover:shadow-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
+    >
+      <PipelineCardView contact={contact} now={now} showAge={showAge} onCreateSale={onCreateSale} />
     </div>
   );
 }
+
+// Cards only re-render when their own contact changes, so a drag over the board stays smooth.
+export default memo(PipelineCard);

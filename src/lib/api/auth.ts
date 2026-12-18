@@ -1,14 +1,27 @@
 // Origin of the backend (set NEXT_PUBLIC_API_BASE_URL to the host only, without /api/v1).
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://192.168.0.105:8000").replace(/\/+$/, "");
+// A production build without it would call the wrong server, so it stops the build instead.
+// Development and tests fall back to the local backend.
+const CONFIGURED_ORIGIN = process.env.NEXT_PUBLIC_API_BASE_URL;
+if (!CONFIGURED_ORIGIN && process.env.NODE_ENV === "production") {
+  throw new Error("NEXT_PUBLIC_API_BASE_URL is not set. Set it to the backend origin (no /api/v1) before building.");
+}
+export const API_ORIGIN = (CONFIGURED_ORIGIN ?? "http://localhost:8000").replace(/\/+$/, "");
 
 // Every call goes through the versioned API. All modules build URLs as `${API_BASE_URL}${path}`,
 // so changing it here changes every request. Paths stay as they were (e.g. "/employees").
 export const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
-// Shown once in the browser console so a deployment can be checked: which backend is this build calling,
-// and was NEXT_PUBLIC_API_BASE_URL set when it was built (otherwise it falls back to the production API).
-if (typeof window !== "undefined") {
-  console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${process.env.NEXT_PUBLIC_API_BASE_URL ? "" : " (NEXT_PUBLIC_API_BASE_URL was not set at build time)"}`);
+// Where uploaded files (/uploads/...) are read from. Set NEXT_PUBLIC_MEDIA_BASE_URL to the
+// production backend to read VPS files while the API points at localhost.
+export const MEDIA_ORIGIN = (process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "");
+
+// Where template media files are uploaded. Set NEXT_PUBLIC_UPLOAD_BASE_URL to the production
+// backend so the file lands on the VPS (Meta fetches it from there). Falls back to API_BASE_URL.
+export const UPLOAD_API_BASE_URL = `${(process.env.NEXT_PUBLIC_UPLOAD_BASE_URL ?? API_ORIGIN).replace(/\/+$/, "")}/api/v1`;
+
+// Shown once in the browser console (development only) so you can see which backend this build is calling.
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+  console.info(`[Ogera CRM] API base URL: ${API_BASE_URL}${CONFIGURED_ORIGIN ? "" : " (NEXT_PUBLIC_API_BASE_URL not set, using local backend)"}`);
 }
 
 // Drop any stored value that still points at the local dev backend (port 8000), so an old
@@ -175,7 +188,46 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   return new ApiError("unknown", detail ?? "Something went wrong. Please try again.", status);
 }
 
+/*
+ * Lookup lists that change rarely (sources, branches, statuses, dropdown options, field definitions, the team)
+ * are asked for by almost every page. Each GET of one is reused for a few minutes, so moving between pages
+ * does not wait on the same small lists again. Any change made through the app (POST, PUT, PATCH, DELETE)
+ * empties the cache, so an edit in Settings shows at once. Keyed by the signed-in token, so users never share.
+ */
+const LOOKUPS: { pattern: RegExp; maxAgeMs: number }[] = [
+  { pattern: /^\/(lead-sources|branches|contacts\/partner-types|leads\/statuses|product-field-definitions)$/, maxAgeMs: 5 * 60_000 },
+  { pattern: /^\/(contact-field-definitions|product-field-definitions|settings\/enums)\/[a-z_]+$/, maxAgeMs: 5 * 60_000 },
+  { pattern: /^\/employees\?/, maxAgeMs: 60_000 },
+];
+const lookupCache = new Map<string, { at: number; value: Promise<unknown> }>();
+
+/** Forget every cached lookup list (also done automatically after any change and on sign-out). */
+export function clearLookupCache(): void {
+  lookupCache.clear();
+}
+
 export async function request<T>(path: string, init: RequestInit = {}, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    lookupCache.clear();
+    return send<T>(path, init, timeoutMs);
+  }
+  const rule = LOOKUPS.find((entry) => entry.pattern.test(path));
+  if (!rule) return send<T>(path, init, timeoutMs);
+  const auth = new Headers(init.headers).get("Authorization") ?? "";
+  const key = `${auth}|${path}`;
+  const hit = lookupCache.get(key);
+  if (!hit || Date.now() - hit.at > rule.maxAgeMs) {
+    const value = send<T>(path, init, timeoutMs);
+    lookupCache.set(key, { at: Date.now(), value });
+    // A failed request is not kept, so the next caller tries again.
+    value.catch(() => { if (lookupCache.get(key)?.value === value) lookupCache.delete(key); });
+  }
+  // Each caller gets its own copy, so one screen sorting or editing the list cannot change it for another.
+  return lookupCache.get(key)!.value.then((data) => structuredClone(data) as T);
+}
+
+async function send<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     throw new ApiError("offline", "You're offline. Check your internet connection and try again.");
   }

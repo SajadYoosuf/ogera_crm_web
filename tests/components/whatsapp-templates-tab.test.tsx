@@ -33,7 +33,7 @@ const tpl = (id: number, name: string, extra: Partial<WhatsAppTemplate> = {}): W
   meta_template_id: null, rejection_reason: null, quality_score: null, submission_error: null,
   last_submitted_at: null, created_at: "2026-11-25T00:00:00Z", updated_at: null,
   body_variable_count: 1, header_variable_count: 0, can_edit: true, can_submit: true,
-  sample_values: { body: ["Anu"], header: [] }, ...extra,
+  sample_values: { body: ["Anu"], header: [] }, is_welcome: false, ...extra,
 });
 
 const draft = tpl(1, "welcome_draft");
@@ -84,10 +84,10 @@ describe("TemplatesTab list", () => {
   it("filters by status and by name", async () => {
     render(<TemplatesTab />);
     await screen.findByText("welcome_draft");
-    fireEvent.click(screen.getByRole("button", { name: "Approved" }));
+    fireEvent.change(screen.getByLabelText("Filter by status"), { target: { value: "APPROVED" } });
     expect(screen.queryByText("welcome_draft")).toBeNull();
     expect(screen.getByText("order_update")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.change(screen.getByLabelText("Filter by status"), { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Search templates"), { target: { value: "PROMO" } });
     expect(screen.getByText("promo")).toBeTruthy();
     expect(screen.queryByText("order_update")).toBeNull();

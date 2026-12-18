@@ -18,15 +18,15 @@ export function MissingLocationAlert({
 }) {
   if (staff.length === 0) return null;
   return (
-    <div role="status" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-      <p className="font-semibold">Location not received from {staff.length} checked-in staff</p>
-      <ul className="mt-1.5 flex flex-wrap gap-2">
+    <div role="status" className="rounded-control border border-danger-200 bg-danger-50 px-3.5 py-3 text-sm text-danger-700">
+      <p className="text-[13px] font-semibold">Location not received from {staff.length} checked-in staff</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
         {staff.map((member) => (
           <li key={member.userId}>
             <button
               type="button"
               onClick={() => onSelect(member.userId)}
-              className="rounded-[8px] border border-red-200 bg-white px-2.5 py-1 text-[12px] hover:bg-red-100"
+              className="tap inline-flex min-h-8 items-center rounded-control border border-danger-200 bg-white px-2.5 text-[12.5px] font-medium hover:bg-danger-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-danger-600/30"
             >
               {member.name} · since {formatTime(member.missingSince ?? null)}
             </button>

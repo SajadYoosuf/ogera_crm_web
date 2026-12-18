@@ -1,57 +1,107 @@
 "use client";
 
+/**
+ * /dashboard/attendance — the team's day on one time axis: who started late, who is still out, who never
+ * checked in. Each row opens that person's route on the field map.
+ */
+
+import { ChevronLeft, ChevronRight, LogOut, MapPinned, UserX, Users } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import NavbarUserSection from "@/components/NavbarUserSection";
+import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
+import { Button, Card, DateField, EmptyState, ErrorState, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, cn, initialsOf } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { listAttendance, type AttendanceRow, type AttendanceStatus } from "@/lib/api/attendance";
 import { ApiError } from "@/lib/api/auth";
-import { parseApiDate } from "@/lib/date-time";
 import { isHeadRole } from "@/lib/shared/roles";
-
-const SORA = { fontFamily: "'Sora', 'DM Sans', sans-serif" };
-const FULL_FIELD_DAY_MINUTES = 9 * 60;
+import { axisFor, byStart, clock, duration, hourLabel, percent, toDay, type Axis, type Day } from "./timeline";
 
 const todayIst = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-const STATUS: Record<AttendanceStatus, { label: string; pill: string; dot: string }> = {
-  active: { label: "On field", pill: "bg-[#EAF8EF] text-[#17703F]", dot: "bg-[#2DB565]" },
-  checked_out: { label: "Checked out", pill: "bg-[#F0F0F3] text-[#4B5060]", dot: "bg-[#9AA0AC]" },
-  absent: { label: "Absent", pill: "bg-[#FDECEC] text-[#B42323]", dot: "bg-[#B42323]" },
-};
+/**
+ * Name, then the three figures a manager looks for first (in, out, hours worked), then the timeline.
+ * The header and every row share these widths. On a phone the row stacks instead.
+ */
+const COLUMNS = "md:grid md:grid-cols-[12rem_5rem_6rem_5.5rem_minmax(0,1fr)] md:items-center md:gap-3 lg:grid-cols-[15rem_5.5rem_7rem_6rem_minmax(0,1fr)] lg:gap-4";
 
-const formatTime = (value: string | null) => {
-  const parsed = parseApiDate(value);
-  return parsed ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(parsed) : "—";
-};
+/** One line saying what happened, used beside the bar and read out for the row. */
+function summaryOf(day: Day) {
+  if (day.start === null) return "No check-in";
+  if (day.running) return `In ${clock(day.row.checkin_at)}, still out`;
+  if (day.unfinished) return `In ${clock(day.row.checkin_at)}, no check-out`;
+  return `${clock(day.row.checkin_at)} to ${clock(day.row.checkout_at)}`;
+}
 
-const formatDuration = (minutes: number | null) => {
-  if (minutes === null) return "—";
-  const hours = Math.floor(minutes / 60);
-  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
-};
-
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
-
-function StatusPill({ status }: { status: AttendanceStatus }) {
-  const style = STATUS[status];
+function Bar({ day, axis }: { day: Day; axis: Axis }) {
+  if (day.start === null) return <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-navy-200" />;
+  const left = percent(day.start, axis);
+  // A day with no end is drawn as a short fading stub: it began, and nothing says when it stopped.
+  const width = day.end === null ? Math.min(8, 100 - left) : Math.max(0.8, percent(day.end, axis) - left);
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${style.pill}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
-      {style.label}
+    <span style={{ left: `${left}%`, width: `${width}%` }}
+      className={cn("absolute top-1/2 h-3 -translate-y-1/2 rounded-full",
+        day.running ? "bg-brand-600" : day.unfinished ? "bg-gradient-to-r from-warning-600 to-transparent" : "bg-brand-300")}>
+      {day.running && <span className="absolute -right-1 top-1/2 size-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-brand-600" />}
     </span>
   );
 }
 
-function FieldTime({ minutes }: { minutes: number | null }) {
-  const width = minutes === null ? 0 : Math.min(100, (minutes / FULL_FIELD_DAY_MINUTES) * 100);
+/** One figure of the row. On a phone it carries its own small label; on a desktop the column header does. */
+function Cell({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className="w-28 shrink-0 font-semibold tabular-nums text-[#1A1C21]">{formatDuration(minutes)}</span>
-      <span className="h-1.5 w-24 overflow-hidden rounded-full bg-[#EFEFF2]" aria-hidden="true">
-        <span className="block h-full rounded-full bg-[#0E7A4F]" style={{ width: `${width}%` }} />
-      </span>
-    </div>
+    <span className={cn("block min-w-0", className)}>
+      <span className="block text-[11px] font-medium text-navy-500 md:hidden">{label}</span>
+      {children}
+    </span>
+  );
+}
+
+function Row({ day, axis, date, now }: { day: Day; axis: Axis; date: string; now: number | null }) {
+  const { row } = day;
+  const absent = day.start === null;
+  const worked = !absent && day.end !== null ? day.end - day.start! : null;
+  const figure = "block text-sm font-semibold tabular-nums text-navy-900";
+  const none = <span className="block text-sm text-navy-300">—</span>;
+  return (
+    <li>
+      <Link href={`/dashboard/field-map?userId=${row.employee_id}&date=${date}`} aria-label={`${row.name}. ${summaryOf(day)}. Open route`}
+        className={cn("block px-4 py-3 transition-colors hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-brand-600/35 sm:px-5", COLUMNS)}>
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", absent ? "bg-navy-100 text-navy-500" : "bg-brand-50 text-brand-700 ring-1 ring-brand-100")}>{initialsOf(row.name)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">{row.name}</span>
+          {absent && <span className="shrink-0 text-[13px] font-medium text-danger-600 md:hidden">Absent</span>}
+        </span>
+
+        {/* Phone: three labelled figures under the name. Desktop: the same three become grid columns. */}
+        {absent ? (
+          <span className="hidden text-sm font-medium text-danger-600 md:block">Absent</span>
+        ) : (
+          <span className="mt-2 grid grid-cols-3 gap-2 md:contents">
+            <Cell label="Check-in"><span className={figure}>{clock(row.checkin_at)}</span></Cell>
+            <Cell label="Check-out">
+              {day.running ? (
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-brand-700"><span aria-hidden="true" className="size-2 rounded-full bg-brand-600" />On field</span>
+              ) : day.unfinished ? (
+                <span className="block text-sm font-semibold text-warning-600">Not out</span>
+              ) : <span className={figure}>{clock(row.checkout_at)}</span>}
+            </Cell>
+            <Cell label={day.running ? "Worked so far" : "Worked"}>
+              {worked !== null ? <span className={figure}>{duration(worked)}</span> : none}
+            </Cell>
+          </span>
+        )}
+        {absent && <span className="hidden md:contents"><span>{none}</span><span>{none}</span></span>}
+
+        <span aria-hidden="true" className="relative mt-2 block h-4 md:mt-0 md:h-9">
+          {axis.ticks.map((t) => <span key={t} className="absolute inset-y-0 w-px bg-navy-100" style={{ left: `${percent(t, axis)}%` }} />)}
+          {now !== null && <span className="absolute inset-y-0 w-px bg-danger-600/50" style={{ left: `${percent(now, axis)}%` }} />}
+          <Bar day={day} axis={axis} />
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -63,6 +113,15 @@ export default function AttendanceView() {
   const [rows, setRows] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [only, setOnly] = useState<AttendanceStatus | null>(null);
+  /** Bumped by "Try again" to run the load once more for the same date. */
+  const [attempt, setAttempt] = useState(0);
+  // Ticks once a minute so a running day keeps growing while the page is open.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!isLoading && user && !allowed) router.replace("/dashboard");
@@ -78,127 +137,90 @@ export default function AttendanceView() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token, date, allowed]);
-
-  const summary = useMemo(() => {
-    const count = (status: AttendanceStatus) => rows.filter((row) => row.status === status).length;
-    return [
-      { label: "Sales executives", value: rows.length },
-      { label: "On field now", value: count("active") },
-      { label: "Checked out", value: count("checked_out") },
-      { label: "Absent", value: count("absent") },
-    ];
-  }, [rows]);
+  }, [token, date, allowed, attempt]);
 
   if (isLoading || !user || !allowed) return null;
 
-  const openRoute = (row: AttendanceRow) => router.push(`/dashboard/field-map?userId=${row.employee_id}&date=${date}`);
+  const today = todayIst();
+  const isToday = date === today;
+  const days = rows.map((row) => toDay(row, date, today, now)).sort(byStart);
+  const axis = axisFor(days);
+  const count = (status: AttendanceStatus) => rows.filter((row) => row.status === status).length;
+  const shown = only ? days.filter((d) => d.row.status === only) : days;
+  const minuteNow = Math.round((now - new Date(`${date}T00:00:00`).getTime()) / 60000);
+  const nowLine = isToday && minuteNow >= axis.from && minuteNow <= axis.to ? minuteNow : null;
+
+  const go = (next: string) => { if (next !== date) { setDate(next); setLoading(true); } };
+  const retry = () => { setLoading(true); setAttempt((n) => n + 1); };
+
+  const tile = (status: AttendanceStatus, label: string, icon: typeof Users, hint: string, tone: "dark" | "default" | "warning" = "default") => (
+    <SummaryTileButton active={only === status} label={`${label}: ${count(status)}. Show only these.`} onClick={() => setOnly(only === status ? null : status)}>
+      <SummaryTile icon={icon} tone={tone} label={label} value={count(status).toLocaleString("en-IN")} hint={hint} valueClassName={tone === "warning" ? "text-warning-600" : undefined} />
+    </SummaryTileButton>
+  );
 
   return (
-    <main className="flex min-h-full flex-col gap-5 bg-[#F3F6F4] px-4 pb-6 pt-5 text-[#1A1C21] sm:px-6 lg:px-7">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold leading-8 tracking-[-0.01em] text-[#0E4D3A]" style={SORA}>Attendance</h1>
-          <p className="mt-0.5 text-[13px] text-[#6B7080]">Who checked in, when they were on the field, and where they were.</p>
+    <div className="flex min-h-full shrink-0 flex-col">
+      <header className={PAGE_TOP_BAR_SINGLE}>
+        <div className={PAGE_TOP_BAR_TITLE}>
+          <h1 className="truncate text-[22px] font-semibold tracking-[-0.015em] text-navy-900 sm:text-2xl">Attendance</h1>
         </div>
-        <label className="flex items-center gap-2 text-[12.5px] font-semibold text-[#4B5060]">
-          Date
-          <input
-            type="date"
-            value={date}
-            max={todayIst()}
-            onChange={(event) => { setDate(event.target.value); setLoading(true); }}
-            className="h-9 rounded-[8px] border border-[#DEE1E5] bg-white px-2.5 text-[13.5px] font-medium text-[#1A1C21] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E7A4F]"
-          />
-        </label>
+        <div className={PAGE_TOP_BAR_ACTIONS_SINGLE}><NavbarUserSection /></div>
       </header>
 
-      {error && <div role="alert" className="rounded-[10px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
-
-      <section aria-label="Attendance summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-[#E5E7EA] bg-[#EFEFF2] lg:grid-cols-4">
-        {summary.map((item) => (
-          <div key={item.label} className="bg-white px-5 py-4">
-            <p className="text-[12.5px] font-medium text-[#6B7080]">{item.label}</p>
-            <p className="mt-1 text-[26px] font-bold leading-8 tabular-nums text-[#0E4D3A]" style={SORA}>{loading ? "—" : item.value}</p>
+      <div className="min-w-0 space-y-4 p-4 sm:px-7 sm:py-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-navy-500">Who checked in and out, and for how long. Earliest start first.</p>
+          <div className="flex items-center gap-2">
+            <Button aria-label="Previous day" className="!px-3" onClick={() => go(shift(date, -1))}><ChevronLeft className="size-4" aria-hidden="true" /></Button>
+            <DateField aria-label="Attendance date" value={date} max={today} required withWeekday onChange={(next) => { if (next) go(next); }} wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none" />
+            <Button aria-label="Next day" className="!px-3" disabled={isToday} onClick={() => go(shift(date, 1))}><ChevronRight className="size-4" aria-hidden="true" /></Button>
+            {!isToday && <Button variant="ghost" onClick={() => go(today)}>Today</Button>}
           </div>
-        ))}
-      </section>
-
-      <section className="overflow-hidden rounded-[14px] border border-[#E5E7EA] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEFF2] px-5 py-3.5">
-          <h2 className="text-[17px] font-bold text-[#0E4D3A]" style={SORA}>Sales executives</h2>
-          <p className="text-[12.5px] text-[#8A8F9C]">Select a row to see that day&apos;s route on the map</p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-[13.5px]">
-            <thead className="bg-[#F7F9F8] text-[12px] font-semibold text-[#8A8F9C]">
-              <tr>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Name</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Checked in</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Checked out</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Time on field</th>
-                <th scope="col" className="px-5 py-2.5 font-semibold">Status</th>
-                <th scope="col" className="w-10 px-3 py-2.5"><span className="sr-only">Open route</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && Array.from({ length: 4 }, (_, index) => (
-                <tr key={`skeleton-${index}`} className="border-t border-[#EFEFF2]">
-                  <td colSpan={6} className="px-5 py-3.5">
-                    <div className="h-8 rounded-[8px] bg-[#F3F6F4] motion-safe:animate-pulse" />
-                  </td>
-                </tr>
-              ))}
+        {loading ? <SummarySkeleton /> : (
+          <section aria-label="Attendance summary" className={SUMMARY_GRID}>
+            {tile("active", isToday ? "On field now" : "No check-out", MapPinned, isToday ? "Checked in, not out yet" : "Day left open", "dark")}
+            {tile("checked_out", "Checked out", LogOut, "Day finished")}
+            {tile("absent", "Absent", UserX, count("absent") > 0 ? "No check-in this day" : "Everyone checked in", count("absent") > 0 ? "warning" : "default")}
+            <SummaryTile icon={Users} label="Sales executives" value={rows.length.toLocaleString("en-IN")} hint="On the team" />
+          </section>
+        )}
 
-              {!loading && rows.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-5 py-14">
-                    <div className="flex flex-col items-center text-center">
-                      <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-[#F0F0F3] text-[#9AA0AC]" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="8" r="4" />
-                          <path d="M4 21a8 8 0 0 1 16 0" />
-                        </svg>
-                      </span>
-                      <p className="mt-4 text-[14px] font-semibold text-[#3A3E4A]">No sales executives on this list</p>
-                      <p className="mt-1 max-w-[280px] text-[12.5px] text-[#8A8F9C]">Sales executives appear here once they are added to the team.</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-
-              {!loading && rows.map((row) => (
-                <tr
-                  key={row.employee_id}
-                  tabIndex={0}
-                  onClick={() => openRoute(row)}
-                  onKeyDown={(event) => { if (event.key === "Enter") openRoute(row); }}
-                  className="group cursor-pointer border-t border-[#EFEFF2] text-[#3A3E4A] transition-colors hover:bg-[#F7FBF8] focus-visible:bg-[#F7FBF8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0E7A4F]"
-                >
-                  <td className="px-5 py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E4F1EA] text-[12px] font-bold text-[#0E4D3A]" aria-hidden="true">
-                        {initials(row.name)}
-                      </span>
-                      <span className="font-semibold text-[#1A1C21]">{row.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-3 tabular-nums">{formatTime(row.checkin_at)}</td>
-                  <td className="px-5 py-3 tabular-nums">{formatTime(row.checkout_at)}</td>
-                  <td className="px-5 py-3"><FieldTime minutes={row.duration_minutes} /></td>
-                  <td className="px-5 py-3"><StatusPill status={row.status} /></td>
-                  <td className="px-3 py-3 text-[#9AA0AC] group-hover:text-[#0E7A4F]">
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m9 6 6 6-6 6" />
-                    </svg>
-                  </td>
-                </tr>
+        <Card padded={false} accent aria-label="Team timeline" className="flex min-w-0 flex-col">
+          <div className={cn("border-b border-navy-100 px-4 py-3 sm:px-5", COLUMNS)}>
+            <h2 className="text-[15px] font-semibold text-navy-900">
+              {only ? `${shown.length} shown` : "Everyone"}
+              {only && <button type="button" onClick={() => setOnly(null)} className="tap ml-3 rounded text-[13px] font-medium text-brand-700 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">Show everyone</button>}
+            </h2>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Check-in</span>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Check-out</span>
+            <span className="hidden text-xs font-medium text-navy-500 md:block">Worked</span>
+            <div aria-hidden="true" className="relative hidden h-4 md:block">
+              {axis.ticks.map((t, i) => (
+                <span key={t} className={cn("absolute top-0 whitespace-nowrap text-xs tabular-nums text-navy-500", i % 2 === 1 && "max-lg:hidden", i > 0 && (i === axis.ticks.length - 1 && t === axis.to ? "-translate-x-full" : "-translate-x-1/2"))} style={{ left: `${percent(t, axis)}%` }}>{hourLabel(t)}</span>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </main>
+            </div>
+          </div>
+
+          {error ? (
+            <div className="p-4"><ErrorState title="Unable to load attendance" description={error} onRetry={retry} /></div>
+          ) : loading ? (
+            <div aria-busy="true" aria-label="Loading attendance" className="divide-y divide-navy-100">
+              {Array.from({ length: 5 }, (_, i) => <div key={i} className="px-5 py-4"><Skeleton className="h-6" /></div>)}
+            </div>
+          ) : rows.length === 0 ? (
+            <EmptyState title="No sales executives on this list" description="Sales executives appear here once they are added to the team." />
+          ) : shown.length === 0 ? (
+            <EmptyState title="Nobody in this group" description="Choose another figure above, or show everyone." action={<Button onClick={() => setOnly(null)}>Show everyone</Button>} />
+          ) : (
+            <ul className="divide-y divide-navy-100">
+              {shown.map((day) => <Row key={day.row.employee_id} day={day} axis={axis} date={date} now={nowLine} />)}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }

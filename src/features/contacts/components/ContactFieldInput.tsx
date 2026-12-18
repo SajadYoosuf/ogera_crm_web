@@ -1,10 +1,10 @@
 "use client";
 
 import SelectField from "@/components/SelectField";
+import { Input } from "@/components/ui";
 
 export type ContactFieldKind = "text" | "number" | "dropdown" | "boolean";
 
-const INPUT_CLS = "h-[42px] w-full rounded-[8px] border border-[#DEE1E5] bg-white px-3 text-[14px] text-[#1A1C21] placeholder:text-[#B4B8C2] outline-none transition-colors focus:border-[#0E7A4F] focus:ring-[3px] focus:ring-[rgba(14,122,79,0.12)]";
 
 const YES_NO_OPTIONS = [
   { value: "yes", label: "Yes" },
@@ -66,16 +66,13 @@ export default function ContactFieldInput({ label, kind, value, options = [], on
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-semibold text-[#3A3F46]">{label}</label>
-      <input
-        type={kind === "number" ? "number" : "text"}
-        min={kind === "number" ? "0" : undefined}
-        autoComplete="off"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={INPUT_CLS}
-      />
-    </div>
+    <Input
+      label={label}
+      type={kind === "number" ? "number" : "text"}
+      min={kind === "number" ? "0" : undefined}
+      autoComplete="off"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }

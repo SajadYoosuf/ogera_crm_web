@@ -3,7 +3,7 @@
 /**
  * ContactFieldsTab (admin) — configure contact profile fields.
  *
- * Three panels: Consumer, Partner, Dealer.
+ * One contact type at a time: Consumer, Partner, Dealer.
  *
  * Adding a field asks only for what a person actually decides:
  *   - Display label (the key is generated from it, e.g. "Tank Type" → tank_type)
@@ -15,7 +15,7 @@
  * hidden or shown, and reordered. The key and type are fixed after creation.
  */
 
-import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import {
   listAllContactFields,
@@ -26,20 +26,23 @@ import {
   type ContactFieldUpdate,
   type FieldType,
 } from "@/features/settings/api/contactFieldsSettings";
-import { ErrorBlock, Icon, Panel, Spinner, Toast, accentButton, errorText, icons } from "./ui";
+import { Plus } from "lucide-react";
+import { Button, ErrorState, Skeleton, StatusPill, Switch, buttonClass } from "@/components/ui";
+import { RecordPanel } from "@/components/ui/Record";
+import { RenameButton } from "./RowActions";
+import SettingsColumns from "./SettingsColumns";
+import SortableList from "./SortableList";
+import { Icon, Toast, errorText, icons, fieldInput, fieldLabel } from "./ui";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
 const FOCUS_RING =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700";
 
-const secondaryButton =
-  `inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-[#D8DAE0] bg-white px-4 text-sm font-semibold text-[#3A3E4A] transition-colors hover:bg-[#F3F3F5] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
-
-const inputClass =
-  "h-10 w-full rounded-[8px] border border-[#D8DAE0] bg-white px-3 text-sm text-[#1A1C21] placeholder:text-[#9AA0AC] focus:border-[#0E4D3A] focus:outline-none focus:ring-2 focus:ring-[#0E4D3A]/20 disabled:opacity-60";
-
-const labelClass = "text-xs font-semibold text-[#6B7080]";
+const secondaryButton = buttonClass("secondary", "md");
+const accentButton = buttonClass("primary", "md");
+const inputClass = fieldInput;
+const labelClass = fieldLabel;
 
 const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -55,21 +58,12 @@ const FIELD_TYPE_LABELS: Record<FieldType, string> = {
   dropdown: "Dropdown",
 };
 
-type EntityType = "consumer" | "partner" | "dealer";
+export type EntityType = "consumer" | "partner" | "dealer";
 
-const PANEL_META: Record<EntityType, { title: string; subtitle: string }> = {
-  consumer: {
-    title: "Consumer Fields",
-    subtitle: "Shown on individual buyer and dealer contact profiles",
-  },
-  partner: {
-    title: "Partner Fields",
-    subtitle: "Shown on trade and professional partner contact profiles",
-  },
-  dealer: {
-    title: "Dealer Fields",
-    subtitle: "Shown on dealer contact profiles",
-  },
+const AUDIENCE: Record<EntityType, { tab: string; hint: string }> = {
+  consumer: { tab: "Consumers", hint: "Asked on individual buyers' and dealers' profiles" },
+  partner: { tab: "Partners", hint: "Asked on trade and professional partner profiles" },
+  dealer: { tab: "Dealers", hint: "Asked on dealer profiles" },
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -146,7 +140,7 @@ function OptionsEditor({
           {options.map((opt) => (
             <li
               key={opt}
-              className="flex items-center gap-1 rounded-full border border-[#D8DAE0] bg-white py-1 pl-3 pr-1 text-xs font-medium text-[#3A3E4A]"
+              className="flex items-center gap-1 rounded-full border border-navy-300 bg-white py-1 pl-3 pr-1 text-xs font-medium text-navy-700"
             >
               {opt}
               <button
@@ -154,7 +148,7 @@ function OptionsEditor({
                 aria-label={`Remove option ${opt}`}
                 disabled={disabled}
                 onClick={() => onChange(options.filter((o) => o !== opt))}
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 ${FOCUS_RING}`}
+                className={`flex h-6 w-6 items-center justify-center rounded-full text-navy-400 transition-colors hover:bg-danger-50 hover:text-danger-600 disabled:opacity-50 ${FOCUS_RING}`}
               >
                 <Icon className="h-3 w-3"><path d="M18 6 6 18M6 6l12 12" /></Icon>
               </button>
@@ -182,7 +176,7 @@ function OptionsEditor({
           <Icon className="h-3.5 w-3.5">{icons.plus}</Icon> Add
         </button>
       </div>
-      <p className="text-[11px] text-[#9AA0AC]">
+      <p className="text-[11px] text-navy-500">
         Press Enter or type a comma to add more than one at a time.
       </p>
     </div>
@@ -209,10 +203,10 @@ function TypeSelector({
           return (
             <label
               key={t.value}
-              className={`inline-flex h-10 cursor-pointer items-center rounded-[8px] border px-3.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#0E4D3A] ${
+              className={`inline-flex h-10 cursor-pointer items-center rounded-[8px] border px-3.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-700 ${
                 selected
-                  ? "border-[#0E4D3A] bg-[#0E4D3A]/5 text-[#0E4D3A]"
-                  : "border-[#D8DAE0] bg-white text-[#3A3E4A] hover:bg-[#F3F3F5]"
+                  ? "border-brand-600 bg-brand-600/5 text-brand-700"
+                  : "border-navy-300 bg-white text-navy-700 hover:bg-navy-50"
               }`}
             >
               <input
@@ -254,9 +248,9 @@ function AddFieldForm({
 
   if (!open) {
     return (
-      <button type="button" className={accentButton} onClick={() => setOpen(true)}>
-        <Icon>{icons.plus}</Icon> Add Field
-      </button>
+      <RecordPanel title="Add a field">
+        <Button variant="primary" className="w-full" onClick={() => setOpen(true)} leadingIcon={<Plus className="size-4" aria-hidden="true" />}>Add Field</Button>
+      </RecordPanel>
     );
   }
 
@@ -298,9 +292,9 @@ function AddFieldForm({
     <form
       onSubmit={(e) => void submit(e)}
       noValidate
-      className="space-y-5 rounded-[12px] border border-[#E5E7EA] bg-[#FAFAFA] p-5 shadow-sm"
+      className="space-y-5 rounded-card border border-navy-200/70 bg-white p-4 shadow-card sm:p-5"
     >
-      <h3 className="text-sm font-bold text-[#1A1C21]">New Field</h3>
+      <h3 className="text-sm font-bold text-navy-900">New Field</h3>
 
       <div className="space-y-1.5">
         <label htmlFor={`${uid}-label`} className={labelClass}>Display label</label>
@@ -313,14 +307,14 @@ function AddFieldForm({
           onChange={(e) => setLabel(e.target.value)}
           aria-invalid={labelMissing || undefined}
           aria-describedby={`${uid}-key`}
-          className={`${inputClass} ${labelMissing ? "border-red-400" : ""}`}
+          className={`${inputClass} ${labelMissing ? "border-danger-600" : ""}`}
         />
         {labelMissing ? (
-          <p className="text-[11px] text-red-600">Enter a display label for this field.</p>
+          <p className="text-[11px] text-danger-600">Enter a display label for this field.</p>
         ) : (
-          <p id={`${uid}-key`} className="text-[11px] text-[#9AA0AC]">
+          <p id={`${uid}-key`} className="text-[11px] text-navy-500">
             Key used in data:{" "}
-            <code className="font-mono text-[#6B7080]">{keyPreview || "—"}</code>
+            <code className="font-mono text-navy-500">{keyPreview || "—"}</code>
           </p>
         )}
       </div>
@@ -332,22 +326,22 @@ function AddFieldForm({
           <span className={labelClass}>Options</span>
           <OptionsEditor options={options} onChange={setOptions} disabled={submitting} />
           {optionsMissing && (
-            <p className="text-[11px] text-red-600">Add at least one option for the dropdown.</p>
+            <p className="text-[11px] text-danger-600">Add at least one option for the dropdown.</p>
           )}
         </div>
       )}
 
-      <label className="flex h-6 cursor-pointer items-center gap-2 text-sm text-[#3A3E4A]">
+      <label className="flex h-6 cursor-pointer items-center gap-2 text-sm text-navy-700">
         <input
           type="checkbox"
           checked={required}
           onChange={(e) => setRequired(e.target.checked)}
-          className="h-4 w-4 rounded border-[#D8DAE0] accent-[#0E4D3A]"
+          className="h-4 w-4 rounded border-navy-300 accent-brand-700"
         />
         Required field
       </label>
 
-      <div className="flex flex-wrap gap-2 border-t border-[#E5E7EA] pt-4">
+      <div className="flex flex-wrap gap-2 border-t border-navy-200 pt-4">
         <button type="submit" disabled={submitting} className={accentButton}>
           {submitting ? "Adding…" : "Add Field"}
         </button>
@@ -363,17 +357,13 @@ function AddFieldForm({
 
 function FieldRow({
   field,
-  isFirst,
-  isLast,
+  handle,
   busy,
-  onMove,
   onSave,
 }: {
   field: ContactFieldDefinition;
-  isFirst: boolean;
-  isLast: boolean;
+  handle: ReactNode;
   busy: boolean;
-  onMove: (dir: -1 | 1) => void;
   onSave: (patch: ContactFieldUpdate) => Promise<boolean>;
 }) {
   const uid = useId();
@@ -421,84 +411,27 @@ function FieldRow({
     if (ok) setEditing(false);
   }
 
-  const moveLabel = `Move ${displayName}`;
-
   return (
-    <li className={`px-4 py-4 ${field.is_active ? "" : "bg-gray-50"}`}>
-      <div className="flex items-start gap-3">
-        {/* Reorder */}
-        <div className="flex flex-col pt-0.5">
-          <button
-            type="button"
-            aria-label={`${moveLabel} up`}
-            disabled={busy || isFirst}
-            onClick={() => onMove(-1)}
-            className={`flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-700 disabled:opacity-30 ${FOCUS_RING}`}
-          >
-            <Icon className="h-4 w-4">{icons.up}</Icon>
-          </button>
-          <button
-            type="button"
-            aria-label={`${moveLabel} down`}
-            disabled={busy || isLast}
-            onClick={() => onMove(1)}
-            className={`flex h-6 w-6 items-center justify-center rounded text-gray-400 transition-colors hover:text-gray-700 disabled:opacity-30 ${FOCUS_RING}`}
-          >
-            <Icon className="h-4 w-4">{icons.down}</Icon>
-          </button>
-        </div>
-
-        {/* Summary */}
+    <div className={`px-2 py-3 sm:px-3 ${field.is_active ? "" : "bg-navy-50/70"}`}>
+      <div className="flex flex-wrap items-center gap-3">
+        {handle}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-sm font-semibold ${field.is_active ? "text-[#1A1C21]" : "text-[#6B7080]"}`}>
-              {displayName}
-            </span>
-            <span className="rounded-full bg-[#EDF2FF] px-2 py-0.5 text-[11px] font-semibold text-[#3B6FE0]">
-              {FIELD_TYPE_LABELS[field.field_type as FieldType] ?? field.field_type}
-            </span>
-            {field.is_required && (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-                Required
-              </span>
-            )}
-            {!field.is_active && (
-              <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
-                Hidden
-              </span>
-            )}
+            <span className={`text-sm font-semibold ${field.is_active ? "text-navy-900" : "text-navy-500"}`}>{displayName}</span>
+            <StatusPill tone="info">{FIELD_TYPE_LABELS[field.field_type as FieldType] ?? field.field_type}</StatusPill>
+            {field.is_required && <StatusPill tone="warning">Required</StatusPill>}
           </div>
-          <p className="mt-1 truncate text-xs text-[#9AA0AC]">
-            <code className="font-mono">{field.field_name}</code>
-            {isDropdown && currentOptions.length > 0 && (
-              <> · {currentOptions.join(", ")}</>
-            )}
-          </p>
+          {isDropdown && currentOptions.length > 0 && <p className="mt-0.5 truncate text-[13px] text-navy-500">Choices: {currentOptions.join(", ")}</p>}
         </div>
 
-        {/* Actions */}
-        {!editing && (
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={startEdit}
-              disabled={busy}
-              aria-label={`Edit ${displayName}`}
-              className={secondaryButton}
-            >
-              <Icon className="h-3.5 w-3.5">{icons.pencil}</Icon> Edit
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              aria-label={`${field.is_active ? "Hide" : "Show"} ${displayName}`}
-              onClick={() => void onSave({ is_active: !field.is_active })}
-              className={secondaryButton}
-            >
-              {field.is_active ? "Hide" : "Show"}
-            </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="mr-2 flex items-center gap-2">
+            <span aria-hidden="true" className="w-20 text-right text-xs text-navy-500">{field.is_active ? "On forms" : "Hidden"}</span>
+            <Switch className="shrink-0 items-center gap-0 [&>button]:mt-0" label={<span className="sr-only">Show {displayName} on forms</span>} checked={field.is_active} disabled={busy}
+              onCheckedChange={(on) => void onSave({ is_active: on })} />
           </div>
-        )}
+          {editing ? <span className="size-11 sm:size-9" aria-hidden="true" /> : <RenameButton name={displayName} label="Edit" disabled={busy} onClick={startEdit} />}
+        </div>
       </div>
 
       {/* Inline editor */}
@@ -506,7 +439,7 @@ function FieldRow({
         <form
           onSubmit={(e) => void save(e)}
           noValidate
-          className="ml-9 mt-4 space-y-5 rounded-[12px] border border-[#E5E7EA] bg-[#FAFAFA] p-5"
+          className="mt-3 space-y-5 rounded-control border border-navy-200 bg-navy-50 p-4"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -518,18 +451,18 @@ function FieldRow({
                 maxLength={100}
                 onChange={(e) => setLabel(e.target.value)}
                 aria-invalid={(showErrors && !labelTrimmed) || undefined}
-                className={`${inputClass} ${showErrors && !labelTrimmed ? "border-red-400" : ""}`}
+                className={`${inputClass} ${showErrors && !labelTrimmed ? "border-danger-600" : ""}`}
               />
               {showErrors && !labelTrimmed && (
-                <p className="text-[11px] text-red-600">Enter a display label for this field.</p>
+                <p className="text-[11px] text-danger-600">Enter a display label for this field.</p>
               )}
             </div>
-            <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-[#3A3E4A]">
+            <label className="flex h-10 cursor-pointer items-center gap-2 text-sm text-navy-700">
               <input
                 type="checkbox"
                 checked={required}
                 onChange={(e) => setRequired(e.target.checked)}
-                className="h-4 w-4 rounded border-[#D8DAE0] accent-[#0E4D3A]"
+                className="h-4 w-4 rounded border-navy-300 accent-brand-700"
               />
               Required field
             </label>
@@ -540,16 +473,16 @@ function FieldRow({
               <span className={labelClass}>Options</span>
               <OptionsEditor options={options} onChange={setOptions} disabled={busy} />
               {showErrors && optionsMissing && (
-                <p className="text-[11px] text-red-600">Add at least one option for the dropdown.</p>
+                <p className="text-[11px] text-danger-600">Add at least one option for the dropdown.</p>
               )}
             </div>
           )}
 
-          <p className="text-[11px] text-[#9AA0AC]">
-            Key <code className="font-mono">{field.field_name}</code> and type cannot be changed after creation.
+          <p className="text-xs text-navy-500">
+            The type and the data key (<code className="font-mono">{field.field_name}</code>) stay as they are.
           </p>
 
-          <div className="flex flex-wrap gap-2 border-t border-[#E5E7EA] pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-navy-200 pt-4">
             <button type="submit" disabled={!canSave} className={accentButton}>
               {busy ? "Saving…" : "Save Changes"}
             </button>
@@ -559,7 +492,7 @@ function FieldRow({
           </div>
         </form>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -574,59 +507,35 @@ type FieldPanelProps = {
 };
 
 function FieldPanel({ entityType, fields, busy, onSave, onAdd }: FieldPanelProps) {
-  const { title, subtitle } = PANEL_META[entityType];
   const activeCount = fields.filter((f) => f.is_active).length;
 
-  async function move(index: number, dir: -1 | 1) {
-    const field = fields[index];
-    const other = fields[index + dir];
-    if (!field || !other) return;
-    // Swap sort orders. If they are equal, nudge one so the swap sticks.
-    const fieldOrder = other.sort_order === field.sort_order ? field.sort_order + dir : other.sort_order;
-    await onSave(field.id, { sort_order: fieldOrder });
-    await onSave(other.id, { sort_order: field.sort_order });
+  /** Saves the new order by renumbering the fields that changed place. */
+  async function reorder(ids: number[]) {
+    for (const [i, id] of ids.entries()) {
+      const field = fields.find((f) => f.id === id);
+      if (field && field.sort_order !== i + 1) await onSave(id, { sort_order: i + 1 });
+    }
   }
 
   return (
-    <Panel
-      title={title}
-      subtitle={subtitle}
-      status={<span className="text-xs font-semibold text-[#6B7080]">{activeCount} active</span>}
-    >
-      <div className="space-y-4">
-        <AddFieldForm
-          entityType={entityType}
-          takenKeys={fields.map((f) => f.field_name)}
-          onAdd={onAdd}
-        />
-
+    <SettingsColumns side={<AddFieldForm entityType={entityType} takenKeys={fields.map((f) => f.field_name)} onAdd={onAdd} />}>
+      <section aria-label={`${AUDIENCE[entityType].tab} fields`} className="overflow-hidden rounded-card border border-navy-200/70 bg-white shadow-card">
+        <p className="border-b border-navy-100 px-4 py-3 text-[13px] text-navy-500">{AUDIENCE[entityType].hint}. {activeCount} shown. Drag to set the order they are asked in.</p>
         {fields.length === 0 ? (
-          <p className="rounded-[10px] border border-dashed border-[#D8DAE0] px-4 py-6 text-center text-sm text-[#6B7080]">
-            No fields yet. Add your first field to start collecting this information.
-          </p>
+          <p className="px-4 py-8 text-center text-sm text-navy-500">No fields yet. Add your first field to start collecting this information.</p>
         ) : (
-          <ul className="divide-y divide-[#F0F0F3] rounded-[12px] border border-[#E5E7EA]">
-            {fields.map((field, i) => (
-              <FieldRow
-                key={field.id}
-                field={field}
-                isFirst={i === 0}
-                isLast={i === fields.length - 1}
-                busy={busy}
-                onMove={(dir) => void move(i, dir)}
-                onSave={(patch) => onSave(field.id, patch)}
-              />
-            ))}
-          </ul>
+          <SortableList items={fields} nameOf={(f) => f.field_label ?? f.field_name} disabled={busy} onReorder={(ids) => void reorder(ids)}>
+            {(field, handle) => <FieldRow field={field} handle={handle} busy={busy} onSave={(patch) => onSave(field.id, patch)} />}
+          </SortableList>
         )}
-      </div>
-    </Panel>
+      </section>
+    </SettingsColumns>
   );
 }
 
 // ── Root component ────────────────────────────────────────────────────────────
 
-export default function ContactFieldsTab() {
+export default function ContactFieldsTab({ audience = "consumer" }: { audience?: EntityType }) {
   const { token } = useAuth();
   const [fields, setFields] = useState<ContactFieldDefinition[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -673,17 +582,15 @@ export default function ContactFieldsTab() {
     } finally { setBusy(false); }
   }
 
-  if (loadError) return <ErrorBlock message={loadError} onRetry={() => void load()} />;
-  if (!fields) return <Spinner />;
+  if (loadError) return <ErrorState description={loadError} onRetry={() => void load()} />;
+  if (!fields) return <Skeleton className="h-96 w-full" />;
 
   const panelFields = (et: EntityType) => sortFields(fields.filter((f) => f.entity_type === et));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {notice && <Toast message={notice.text} tone={notice.tone} />}
-      <FieldPanel entityType="consumer" fields={panelFields("consumer")} busy={busy} onSave={save} onAdd={add} />
-      <FieldPanel entityType="partner" fields={panelFields("partner")} busy={busy} onSave={save} onAdd={add} />
-      <FieldPanel entityType="dealer" fields={panelFields("dealer")} busy={busy} onSave={save} onAdd={add} />
+      <FieldPanel key={audience} entityType={audience} fields={panelFields(audience)} busy={busy} onSave={save} onAdd={add} />
     </div>
   );
 }

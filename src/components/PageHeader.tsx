@@ -7,7 +7,7 @@ export default function PageHeader({ eyebrow, title, subtitle, light = false, ch
   return (
     <header className={light
       ? "relative overflow-hidden rounded-2xl bg-white border border-[#E7E7EA] text-[#1A1C21] shadow-sm"
-      : "relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#09302A] via-[#0E4D3A] to-[#155B47] text-white shadow-lg shadow-[#0E4D3A]/20"}>
+      : "relative overflow-hidden rounded-2xl bg-linear-to-br from-[#09302A] via-[#0E4D3A] to-[#155B47] text-white shadow-lg shadow-[#0E4D3A]/20"}>
       {!light && <div className="pointer-events-none absolute -top-24 -left-16 h-80 w-80 rounded-full bg-[#0E7A4F]/20 blur-3xl" />}
       {!light && <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-[#155B47]/30 blur-3xl" />}
       <div className="relative flex flex-col justify-between gap-5 p-5 sm:p-7 lg:flex-row lg:items-end">

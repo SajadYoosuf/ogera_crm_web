@@ -126,7 +126,7 @@ test.describe("new lead branch", () => {
     await page.route((url) => isBackendCall(url) && url.pathname.endsWith("/branches"), (route) =>
       route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(BRANCHES) }));
     await page.goto("/dashboard/leads");
-    await page.getByRole("button", { name: "Add Lead" }).click();
+    await page.getByRole("button", { name: "Add lead" }).click();
     await expect(page.getByRole("dialog", { name: /New lead/ })).toBeVisible();
   }
 
@@ -161,7 +161,8 @@ test.describe("desktop (1440 × 900)", () => {
     await page.keyboard.press("Escape");
     await expect(detail).toBeHidden();
 
-    await page.getByRole("button", { name: "Bulk assign leads" }).click();
+    await page.getByRole("button", { name: "More lead actions" }).click();
+    await page.getByRole("menuitem", { name: "Bulk assign" }).click();
     const bulk = page.getByRole("dialog", { name: "Bulk assign leads" });
     await expect(bulk).toBeVisible();
     await page.keyboard.press("Escape");
