@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { ProgressBar, STATUS_PILL, when } from "./shared";
 import {
-  audienceLabel, getBroadcast, listBroadcastPeople, pauseBroadcast, resumeBroadcast,
+  audienceLabel, cancelBroadcast, getBroadcast, listBroadcastPeople, pauseBroadcast, resumeBroadcast, retryBroadcast,
   type Broadcast, type BroadcastPerson, type PersonStatus,
 } from "./api";
 
@@ -51,11 +51,11 @@ export default function BroadcastDrawer({ broadcastId, onClose, onChanged }: { b
     return () => window.clearInterval(timer);
   }, [sending, load]);
 
-  async function act(kind: "pause" | "resume") {
+  async function act(kind: "pause" | "resume" | "retry" | "cancel") {
     if (!token || !b) return;
     setBusy(true); setError("");
     try {
-      await (kind === "pause" ? pauseBroadcast : resumeBroadcast)(token, b.id);
+      await { pause: pauseBroadcast, resume: resumeBroadcast, retry: retryBroadcast, cancel: cancelBroadcast }[kind](token, b.id);
       await load();
       onChanged();
     } catch (caught) {
@@ -65,6 +65,17 @@ export default function BroadcastDrawer({ broadcastId, onClose, onChanged }: { b
     }
   }
 
+  const canRetry = !!b && b.failed_count > 0 && ["done", "failed", "paused"].includes(b.status);
+  const footerButtons = !b ? null : b.status === "scheduled" ? (
+    <Button onClick={() => void act("cancel")} loading={busy}>Cancel this broadcast</Button>
+  ) : b.status === "sending" ? (
+    <Button onClick={() => void act("pause")} loading={busy}>Pause sending</Button>
+  ) : b.status === "paused" || canRetry ? (
+    <>
+      {b.status === "paused" && <Button variant={canRetry ? "secondary" : "primary"} onClick={() => void act("resume")} loading={busy}>Resume sending</Button>}
+      {canRetry && <Button variant="primary" onClick={() => void act("retry")} loading={busy}>Try the {b.failed_count} failed again</Button>}
+    </>
+  ) : null;
   const pill = b ? STATUS_PILL[b.status] : null;
   return (
     <Drawer
@@ -72,12 +83,8 @@ export default function BroadcastDrawer({ broadcastId, onClose, onChanged }: { b
       onClose={onClose}
       size="lg"
       title={b?.name ?? "Broadcast"}
-      description={b ? `${b.template_name} · ${audienceLabel(b.audience)} · ${when(b.started_at ?? b.created_at)}` : undefined}
-      footer={b && (b.status === "sending" || b.status === "paused") ? (
-        b.status === "sending"
-          ? <Button onClick={() => void act("pause")} loading={busy}>Pause sending</Button>
-          : <Button variant="primary" onClick={() => void act("resume")} loading={busy}>Resume sending</Button>
-      ) : undefined}
+      description={b ? `${b.template_name} · ${audienceLabel(b.audience)} · ${b.status === "scheduled" ? `starts ${when(b.scheduled_at)}` : when(b.started_at ?? b.created_at)}` : undefined}
+      footer={b && footerButtons ? footerButtons : undefined}
     >
       {error && <ErrorState title="Something went wrong" description={error} onRetry={() => void load()} className="mb-4" />}
       {!b && !error && <div aria-label="Loading broadcast" className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-40 w-full" /></div>}
@@ -85,6 +92,7 @@ export default function BroadcastDrawer({ broadcastId, onClose, onChanged }: { b
         <div className="space-y-5">
           <div className="flex items-center gap-2">
             <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
+            {b.status === "scheduled" && <span className="text-xs text-navy-500">Waiting. It starts by itself at {when(b.scheduled_at)}. {b.total_count} people are fixed.</span>}
             {b.status === "paused" && <span className="text-xs text-navy-500">Sending stopped. {b.queued_count} people are still waiting.</span>}
           </div>
           {people.some((p) => /allowed list/i.test(p.error_message ?? "")) && (

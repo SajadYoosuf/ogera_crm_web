@@ -8,6 +8,8 @@ export const STATUS_PILL: Record<BroadcastStatus, { tone: StatusTone; label: str
   done: { tone: "success", label: "Done" },
   failed: { tone: "danger", label: "Failed" },
   draft: { tone: "neutral", label: "Draft" },
+  scheduled: { tone: "brand", label: "Scheduled" },
+  cancelled: { tone: "neutral", label: "Cancelled" },
 };
 
 export function when(iso: string | null): string {

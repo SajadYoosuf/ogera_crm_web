@@ -2,8 +2,8 @@
 
 import { apiCall } from "@/lib/api/auth";
 
-export type AudienceKind = "all_leads" | "leads_by_status" | "all_contacts" | "selected";
-export type BroadcastStatus = "sending" | "paused" | "done" | "failed" | "draft";
+export type AudienceKind = "all_leads" | "leads_by_status" | "all_contacts" | "selected" | "numbers";
+export type BroadcastStatus = "scheduled" | "sending" | "paused" | "done" | "failed" | "draft" | "cancelled";
 export type PersonStatus = "queued" | "sent" | "delivered" | "read" | "failed";
 
 export type Broadcast = {
@@ -23,6 +23,8 @@ export type Broadcast = {
   delivered_count: number;
   read_count: number;
   failed_count: number;
+  /** When a "scheduled" broadcast starts sending by itself. */
+  scheduled_at: string | null;
   created_by: number | null;
   started_at: string | null;
   finished_at: string | null;
@@ -55,6 +57,10 @@ export type BroadcastInput = {
   /** Used when audience is "selected": the leads and contacts picked by hand. */
   lead_ids?: number[];
   contact_ids?: number[];
+  /** Used when audience is "numbers": a list read from a file or pasted. */
+  numbers?: { phone: string; name: string }[];
+  /** Send later: an ISO time in the future. Leave out to send now. */
+  scheduled_at?: string | null;
 };
 
 export const listBroadcasts = (token: string): Promise<{ items: Broadcast[]; total: number }> =>
@@ -66,7 +72,7 @@ export const getBroadcast = (token: string, id: number): Promise<Broadcast> =>
 export const listBroadcastPeople = (token: string, id: number): Promise<{ items: BroadcastPerson[] }> =>
   apiCall(token, "GET", `/whatsapp/broadcasts/${id}/recipients`);
 
-export const previewAudience = (token: string, audience: Exclude<AudienceKind, "selected">, status?: string | null): Promise<AudiencePreview> => {
+export const previewAudience = (token: string, audience: Exclude<AudienceKind, "selected" | "numbers">, status?: string | null): Promise<AudiencePreview> => {
   const query = new URLSearchParams({ audience });
   if (audience === "leads_by_status" && status) query.set("status", status);
   return apiCall(token, "GET", `/whatsapp/broadcasts/audience?${query.toString()}`);
@@ -81,12 +87,19 @@ export const pauseBroadcast = (token: string, id: number): Promise<Broadcast> =>
 export const resumeBroadcast = (token: string, id: number): Promise<Broadcast> =>
   apiCall(token, "POST", `/whatsapp/broadcasts/${id}/resume`);
 
-/** How the three audience kinds read to a person. */
+export const retryBroadcast = (token: string, id: number): Promise<Broadcast> =>
+  apiCall(token, "POST", `/whatsapp/broadcasts/${id}/retry`);
+
+export const cancelBroadcast = (token: string, id: number): Promise<Broadcast> =>
+  apiCall(token, "POST", `/whatsapp/broadcasts/${id}/cancel`);
+
+/** How the audience kinds read to a person. */
 export function audienceLabel(audience: string | null, statusLabels: Record<string, string> = {}): string {
   if (!audience) return "—";
   if (audience === "all_leads") return "All leads";
   if (audience === "all_contacts") return "All contacts";
   if (audience === "selected") return "Chosen people";
+  if (audience === "numbers") return "List of numbers";
   const [, status] = audience.split(":");
   return `Leads: ${statusLabels[status] ?? status?.replaceAll("_", " ") ?? ""}`;
 }
