@@ -22,6 +22,10 @@ export type QuotationListQuery = {
   created_by?: number;
   from?: string;
   to?: string;
+  /** Created date order; the server default is "desc" (newest first). */
+  order?: "asc" | "desc";
+  /** Part of the contact name or phone. */
+  search?: string;
   page?: number;
   limit?: number;
 };

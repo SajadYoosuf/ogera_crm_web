@@ -5,13 +5,13 @@
  * Used on /dashboard/quotations (all quotes) and on the per-contact quotations tab.
  */
 
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate, formatRupees } from "@/lib/shared/format";
-import { Button, Card, Checkbox, EmptyState, ErrorState, IconButton, Modal, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tooltip, Tr, UiIcon, buttonClass, toast } from "@/components/ui";
+import { Button, Card, Checkbox, EmptyState, ErrorState, IconButton, Input, Modal, SelectMenu, Skeleton, Table, TableWrap, Td, Th, THead, Tooltip, Tr, UiIcon, buttonClass, toast } from "@/components/ui";
 import { useQuotations } from "../hooks/useQuotations";
 import { QuoteStatusBadge } from "./QuoteStatusBadge";
 import { convertQuotationsBulk, type QuotationListQuery } from "../api/quotations";
@@ -59,6 +59,18 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
     if (onStatusChange) onStatusChange(next); else setOwnStatus(next);
   };
 
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [search, setSearch] = useState("");
+
+  // Wait until typing pauses, so each letter does not send a request.
+  useEffect(() => {
+    const next = searchText.trim();
+    if (next === search) return;
+    const timer = setTimeout(() => { setSearch(next); setPage(1); }, 300);
+    return () => clearTimeout(timer);
+  }, [searchText, search]);
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [converting, setConverting] = useState(false);
@@ -72,7 +84,7 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
     setSelected(new Set());
   }
 
-  const query: QuotationListQuery = { page, limit, ...(contactId ? { contact_id: contactId } : {}), ...(readyToConvert ? { ready_to_convert: true } : status ? { status } : {}) };
+  const query: QuotationListQuery = { page, limit, ...(contactId ? { contact_id: contactId } : {}), ...(readyToConvert ? { ready_to_convert: true } : status ? { status } : {}), ...(oldestFirst ? { order: "asc" as const } : {}), ...(search ? { search } : {}) };
   const router = useRouter();
   const { data, loading, error, reload } = useQuotations(query);
 
@@ -117,6 +129,19 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
     <Card padded={false} accent className="overflow-visible">
       <div className="flex items-center justify-between gap-2 border-b border-navy-100 p-3 sm:flex-wrap sm:gap-3 sm:p-4">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+          {!contactId && (
+            <Input
+              type="search"
+              aria-label="Search by contact"
+              placeholder="Search contact name or phone"
+              maxLength={100}
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              leading={<Search className="size-4" aria-hidden="true" />}
+              trailing={searchText ? <button type="button" aria-label="Clear search" onClick={() => setSearchText("")} className="tap-square flex size-9 items-center justify-center rounded-md text-navy-500 hover:text-navy-900"><X className="size-4" aria-hidden="true" /></button> : undefined}
+              wrapperClassName="min-w-0 flex-1 sm:w-72 sm:flex-none"
+            />
+          )}
           <SelectMenu aria-label="Status" value={readyToConvert ? READY : status || ALL} onValueChange={(value) => { if (value === READY) onReadyToConvertChange?.(true); else setStatus(value === ALL ? "" : (value as QuoteStatus)); setPage(1); }} options={onReadyToConvertChange ? [...STATUS_OPTIONS, { value: READY, label: "Ready to convert" }] : STATUS_OPTIONS} wrapperClassName="min-w-0 flex-1 sm:w-44 sm:flex-none" />
           <SelectMenu aria-label="Per page" value={String(limit)} onValueChange={(value) => { setLimit(Number(value) as 10 | 20 | 50); setPage(1); }} options={QUOTE_PAGE_SIZES.map((size) => ({ value: String(size), label: `${size} per page` }))} wrapperClassName="hidden w-36 sm:block" />
         </div>
@@ -173,7 +198,17 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
                   <Th>Status</Th>
                   <Th align="right">Total</Th>
                   <Th>Valid until</Th>
-                  <Th>Created</Th>
+                  <Th aria-sort={oldestFirst ? "ascending" : "descending"}>
+                    <button
+                      type="button"
+                      onClick={() => { setOldestFirst((value) => !value); setPage(1); }}
+                      title={oldestFirst ? "Oldest first. Click for newest first." : "Newest first. Click for oldest first."}
+                      className="-mx-2 inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/35"
+                    >
+                      Created
+                      <ChevronDown className={`size-3.5 transition-transform motion-reduce:transition-none ${oldestFirst ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </button>
+                  </Th>
                   <Th className="w-px"><span className="sr-only">Open</span></Th>
                 </tr>
               </THead>
@@ -215,7 +250,7 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
           </TableWrap>
 
           {!loading && data && rows.length === 0 && (
-            <EmptyState title={readyToConvert ? "Every accepted quote has a sale" : status ? "No quotations with this status" : "No quotations yet"} description={readyToConvert ? "Nothing is waiting to be converted." : status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status && !readyToConvert ? <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link> : undefined} />
+            <EmptyState title={search ? `No quotations match “${search}”.` : readyToConvert ? "Every accepted quote has a sale" : status ? "No quotations with this status" : "No quotations yet"} description={search ? "Try a different name or phone number." : readyToConvert ? "Nothing is waiting to be converted." : status ? "Try another status." : "Quotations you create appear here."} action={newHref && !status && !readyToConvert && !search ? <Link href={newHref} className={buttonClass("primary")}><Plus className="size-4" aria-hidden="true" />New quote</Link> : undefined} />
           )}
 
           {total > 0 && (
