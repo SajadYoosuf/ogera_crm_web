@@ -71,3 +71,16 @@ export const rotateWhatsAppVerifyToken = (token: string): Promise<WhatsAppConfig
 /** DELETE /whatsapp/config — disconnects and deletes the stored credentials. */
 export const disconnectWhatsApp = (token: string): Promise<void> =>
   apiCall<void>(token, "DELETE", "/whatsapp/config");
+
+export type EmbeddedSignupSettings = { enabled: boolean; app_id: string | null; config_id: string | null; api_version: string };
+
+/** GET /whatsapp/config/embedded-signup — whether Meta's sign-up pop-up can be used, and the ids it needs. */
+export const getEmbeddedSignupSettings = (token: string): Promise<EmbeddedSignupSettings> =>
+  apiCall<EmbeddedSignupSettings>(token, "GET", "/whatsapp/config/embedded-signup");
+
+/** POST /whatsapp/config/embedded-signup — the server swaps Meta's code for a token and saves the connection. */
+export const completeEmbeddedSignup = (
+  token: string,
+  input: { code: string; waba_id: string; phone_number_id: string; business_id: string | null },
+): Promise<{ config: WhatsAppConfig; warnings: string[] }> =>
+  apiCall(token, "POST", "/whatsapp/config/embedded-signup", input, 60_000);

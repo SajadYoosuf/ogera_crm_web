@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WhatsAppTab from "@/components/settings/WhatsAppTab";
 import {
+  completeEmbeddedSignup,
   disconnectWhatsApp,
+  getEmbeddedSignupSettings,
   getWhatsAppConfig,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
@@ -12,6 +14,7 @@ import {
   type WhatsAppConfig,
 } from "@/features/whatsapp/api/config";
 import { ApiError } from "@/lib/api/auth";
+import { startEmbeddedSignup } from "@/features/whatsapp/embeddedSignup";
 
 const TOKEN = "jwt";
 let role = "manager";
@@ -23,6 +26,11 @@ vi.mock("@/context/AuthContext", () => ({
 vi.mock("@/features/whatsapp/api/config", () => ({
   getWhatsAppConfig: vi.fn(), saveWhatsAppConfig: vi.fn(), testWhatsAppConnection: vi.fn(),
   subscribeWhatsApp: vi.fn(), rotateWhatsAppVerifyToken: vi.fn(), disconnectWhatsApp: vi.fn(),
+  getEmbeddedSignupSettings: vi.fn(), completeEmbeddedSignup: vi.fn(),
+}));
+vi.mock("@/features/whatsapp/embeddedSignup", async (orig) => ({
+  ...(await orig<typeof import("@/features/whatsapp/embeddedSignup")>()),
+  startEmbeddedSignup: vi.fn(),
 }));
 
 const empty: WhatsAppConfig = {
@@ -48,11 +56,44 @@ beforeEach(() => {
   vi.mocked(subscribeWhatsApp).mockResolvedValue({ ok: true, detail: "Subscribed" });
   vi.mocked(rotateWhatsAppVerifyToken).mockResolvedValue({ ...saved, verify_token: "verify-new" });
   vi.mocked(disconnectWhatsApp).mockResolvedValue(undefined);
+  vi.mocked(getEmbeddedSignupSettings).mockResolvedValue({ enabled: false, app_id: null, config_id: null, api_version: "v25.0" });
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+
+describe("WhatsAppTab Embedded Signup", () => {
+  const ready = { enabled: true, app_id: "111", config_id: "222", api_version: "v25.0" };
+
+  it("shows no Connect with Meta button until the server is set up for it", async () => {
+    render(<WhatsAppTab />);
+    await screen.findByTestId("wa-status");
+    expect(screen.queryByRole("button", { name: "Connect with Meta" })).toBeNull();
+  });
+
+  it("connects through Meta's pop-up and saves what the server returns", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue(ready);
+    const done = { code: "AQBcode", waba_id: "9876543210987", phone_number_id: "1234567890123", business_id: null };
+    vi.mocked(startEmbeddedSignup).mockResolvedValue(done);
+    vi.mocked(completeEmbeddedSignup).mockResolvedValue({ config: { ...saved, status: "connected" }, warnings: [] });
+    render(<WhatsAppTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    await waitFor(() => expect(completeEmbeddedSignup).toHaveBeenCalledWith(TOKEN, done));
+    expect(startEmbeddedSignup).toHaveBeenCalledWith({ appId: "111", configId: "222", version: "v25.0" });
+    expect(await screen.findByText("WhatsApp connected.")).toBeTruthy();
+    expect(screen.getByTestId("wa-status").textContent).toBe("Connected");
+  });
+
+  it("shows a cancelled sign-up as a message and saves nothing", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue(ready);
+    vi.mocked(startEmbeddedSignup).mockRejectedValue(new Error("The sign-up was cancelled."));
+    render(<WhatsAppTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    expect(await screen.findByText("The sign-up was cancelled.")).toBeTruthy();
+    expect(completeEmbeddedSignup).not.toHaveBeenCalled();
+  });
+});
 
 describe("WhatsAppTab", () => {
   it("shows a not-connected state and no connection actions before anything is saved", async () => {

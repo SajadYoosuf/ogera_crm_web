@@ -15,17 +15,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api/auth";
 import { isLeadHead } from "@/lib/shared/roles";
 import {
+  completeEmbeddedSignup,
   disconnectWhatsApp,
+  getEmbeddedSignupSettings,
   getWhatsAppConfig,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
   subscribeWhatsApp,
   testWhatsAppConnection,
+  type EmbeddedSignupSettings,
   type WhatsAppConfig,
   type WhatsAppStatus,
 } from "@/features/whatsapp/api/config";
+import { startEmbeddedSignup } from "@/features/whatsapp/embeddedSignup";
 import { ErrorBlock, Panel, Spinner, Toast, errorText, rowDangerButton, rowButton, rowPrimaryButton } from "./ui";
 import { waAccent, waInput, waSecondary } from "./waControls";
 
@@ -75,7 +80,8 @@ export default function WhatsAppTab() {
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft>(draftFrom(null));
-  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "signup">("");
+  const [signup, setSignup] = useState<EmbeddedSignupSettings | null>(null);
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
@@ -95,6 +101,14 @@ export default function WhatsAppTab() {
     const timer = window.setTimeout(() => { void load(); }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+
+  // Whether this server is set up for Meta's sign-up pop-up. If not (or on any error) the manual form below is used.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    getEmbeddedSignupSettings(token).then((s) => { if (!cancelled) setSignup(s); }).catch(() => { if (!cancelled) setSignup(null); });
+    return () => { cancelled = true; };
+  }, [token]);
 
   const set = (key: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
@@ -142,6 +156,26 @@ export default function WhatsAppTab() {
     setNotice({ text: "Saved. Use Test connection to check it with Meta.", tone: "ok" });
   }, "The settings could not be saved.");
 
+  // Opens Meta's pop-up straight from the click, then sends what it returns to our server.
+  async function connectWithMeta() {
+    if (!token || !signup?.enabled || !signup.app_id || !signup.config_id) return;
+    setBusy("signup"); setNotice(null);
+    try {
+      const done = await startEmbeddedSignup({ appId: signup.app_id, configId: signup.config_id, version: signup.api_version });
+      const saved = await completeEmbeddedSignup(token, done);
+      setConfig(saved.config);
+      setDraft(draftFrom(saved.config));
+      setNotice(saved.warnings.length
+        ? { text: `Connected, but check this: ${saved.warnings.join(" ")}`, tone: "error" }
+        : { text: "WhatsApp connected.", tone: "ok" });
+    } catch (caught) {
+      // A plain Error here is one of our own sign-up messages ("cancelled", "took too long"), already worded for the user.
+      setNotice({ text: caught instanceof Error && !(caught instanceof ApiError) ? caught.message : errorText(caught, "WhatsApp could not be connected."), tone: "error" });
+    } finally {
+      setBusy("");
+    }
+  }
+
   const test = () => run("test", testWhatsAppConnection, (result) => {
     setConfig(result.config);
     setNotice({ text: result.ok ? "Connected to WhatsApp." : result.detail, tone: result.ok ? "ok" : "error" });
@@ -186,7 +220,16 @@ export default function WhatsAppTab() {
             <div><dt className="text-xs text-navy-500">Last checked</dt><dd className="font-semibold text-navy-900">{formatWhen(config.last_checked_at)}</dd></div>
           </dl>
         ) : (
-          <p className="text-sm text-navy-600">Enter your WhatsApp Business details below and save to connect.</p>
+          <p className="text-sm text-navy-600">
+            {signup?.enabled ? "Connect your WhatsApp number with Meta in a few clicks, or enter the details by hand below." : "Enter your WhatsApp Business details below and save to connect."}
+          </p>
+        )}
+        {signup?.enabled && canEdit && config.status !== "connected" && (
+          <div>
+            <button type="button" className={waAccent} disabled={busy !== ""} onClick={() => void connectWithMeta()}>
+              {busy === "signup" ? "Waiting for Meta…" : "Connect with Meta"}
+            </button>
+          </div>
         )}
         {config.last_error && config.status === "error" && (
           <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{config.last_error}</p>
