@@ -95,7 +95,7 @@ export async function startEmbeddedSignup(options: { appId: string; configId: st
         code = got;
         done();
       },
-      { config_id: options.configId, response_type: "code", override_default_response_type: true, extras: { setup: {}, featureType: "", sessionInfoVersion: "3" } },
+      { config_id: options.configId, response_type: "code", override_default_response_type: true, extras: { setup: {} } },
     );
   });
 }
