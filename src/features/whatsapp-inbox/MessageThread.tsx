@@ -15,8 +15,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { DropdownMenu, EmptyState, ErrorState, IconButton, PersonChip, SelectMenu, Skeleton, StatusPill, UiIcon, cn } from "@/components/ui";
+import { DropdownMenu, EmptyState, ErrorState, IconButton, PersonChip, SegmentedControl, SelectMenu, Skeleton, StatusPill, UiIcon, cn } from "@/components/ui";
 import {
+  addConversationNote,
   listConversationMessages,
   markConversationRead,
   sendConversationFile,
@@ -26,6 +27,7 @@ import {
   type ConversationSummary,
 } from "./api";
 import Composer from "./Composer";
+import NoteBox from "./NoteBox";
 import MessageMedia from "./MessageMedia";
 import TemplatePicker from "./TemplatePicker";
 import type { WhatsAppTemplate } from "@/features/whatsapp/api/templates";
@@ -86,7 +88,24 @@ function Ticks({ m }: { m: ChatMessage }) {
   );
 }
 
+/** A private note: full width, yellow, with who wrote it. The customer never gets it. */
+function NoteBubble({ m }: { m: ChatMessage }) {
+  return (
+    <div className="flex justify-center">
+      <div className="w-full max-w-[85%] rounded-xl bg-warning-50 px-3 py-2 text-[14.5px] leading-[1.35] text-navy-900 ring-1 ring-warning-600/25 sm:max-w-[65%]">
+        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-warning-600">
+          <UiIcon name="pencil" className="size-3.5 shrink-0" />
+          <span className="truncate">Private note · {m.sent_by_name ?? "Team"}</span>
+        </p>
+        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        <p className="mt-1 flex items-center justify-between gap-3 text-[11px] text-navy-500"><span>Only your team can see this</span><span>{parseIso(m.created_at).toLocaleTimeString("en-IN", TIME)}</span></p>
+      </div>
+    </div>
+  );
+}
+
 function Bubble({ m }: { m: ChatMessage }) {
+  if (m.direction === "note") return <NoteBubble m={m} />;
   const out = m.direction === "out";
   const failed = m.status === "failed";
   return (
@@ -162,6 +181,9 @@ export default function MessageThread({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [mode, setMode] = useState<"reply" | "note">("reply");
+  const [noting, setNoting] = useState(false);
+  const [noteError, setNoteError] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -225,6 +247,21 @@ export default function MessageThread({
       return false;
     } finally {
       setSending(false);
+    }
+  }
+
+  async function addNote(text: string): Promise<boolean> {
+    if (!token || noting) return false;
+    setNoting(true); setNoteError("");
+    try {
+      const note = await addConversationNote(token, conversationId, text);
+      setMessages((cur) => [...cur, note]);
+      return true;
+    } catch (caught) {
+      setNoteError(caught instanceof ApiError ? caught.message : "The note was not saved. Please try again.");
+      return false;
+    } finally {
+      setNoting(false);
     }
   }
 
@@ -325,7 +362,17 @@ export default function MessageThread({
 
       <div className="shrink-0 bg-[#F0F2F5] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
         {loading && messages.length === 0 ? null : (
-          <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onSendFile={sendFile} onTemplate={() => setPickerOpen(true)} />
+          <div className="space-y-2">
+            <SegmentedControl
+              label="Reply or private note"
+              value={mode}
+              onValueChange={(v) => setMode(v as "reply" | "note")}
+              options={[{ value: "reply", label: "Reply to customer" }, { value: "note", label: "Private note" }]}
+            />
+            {mode === "note"
+              ? <NoteBox saving={noting} error={noteError} onAdd={addNote} />
+              : <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onSendFile={sendFile} onTemplate={() => setPickerOpen(true)} />}
+          </div>
         )}
       </div>
       <TemplatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} onSend={sendTemplate} />

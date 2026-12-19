@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MessageThread from "@/features/whatsapp-inbox/MessageThread";
 import {
+  addConversationNote,
   listConversationMessages,
   markConversationRead,
   sendConversationMessage,
@@ -37,6 +38,7 @@ vi.mock("@/features/whatsapp-inbox/api", async (orig) => ({
   markConversationRead: vi.fn().mockResolvedValue({ ok: true }),
   listConversationMessages: vi.fn(),
   sendConversationMessage: vi.fn(),
+  addConversationNote: vi.fn(),
 }));
 
 const msg = (id: number, direction: "in" | "out", body: string, isRead = true): ChatMessage => ({
@@ -118,6 +120,26 @@ describe("MessageThread", () => {
     vi.mocked(listConversationMessages).mockResolvedValue({ items: [failed], has_more: false });
     renderThread();
     expect((await screen.findByRole("alert")).textContent).toContain("Business Account locked");
+  });
+
+  it("shows a private note apart from the chat, with who wrote it", async () => {
+    const note = { ...msg(9, "out", "Wants 10% off"), direction: "note" as const, sent_by_name: "Anu" };
+    vi.mocked(listConversationMessages).mockResolvedValue({ items: [msg(1, "in", "Hi, price?"), note], has_more: false });
+    renderThread();
+    expect(await screen.findByText("Wants 10% off")).toBeTruthy();
+    expect(screen.getByText(/Private note · Anu/)).toBeTruthy();
+  });
+
+  it("adds a private note even when the 24-hour window has closed, and sends nothing to the customer", async () => {
+    vi.mocked(addConversationNote).mockResolvedValue({ ...msg(10, "out", "Call after 5"), direction: "note", sent_by_name: "Anu" });
+    renderThread({ conversation: chat({ window_open: false, window_expires_at: new Date(Date.now() - 3_600_000).toISOString() }) });
+    await screen.findByText("Hi, price?");
+    fireEvent.click(screen.getByRole("radio", { name: "Private note" }));
+    fireEvent.change(screen.getByLabelText("Private note"), { target: { value: " Call after 5 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(addConversationNote).toHaveBeenCalledWith("tok", 5, "Call after 5"));
+    expect(await screen.findByText("Call after 5")).toBeTruthy();
+    expect(sendConversationMessage).not.toHaveBeenCalled();
   });
 
   it("sends a text reply and appends it", async () => {

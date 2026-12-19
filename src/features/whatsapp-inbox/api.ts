@@ -34,7 +34,8 @@ export type ChatMessage = {
   id: number;
   conversation_id: number | null;
   lead_id: number | null;
-  direction: "in" | "out";
+  /** "note" is a private note: only the team sees it. */
+  direction: "in" | "out" | "note";
   wamid: string | null;
   content_type: string;
   body: string | null;
@@ -44,6 +45,8 @@ export type ChatMessage = {
   has_media: boolean;
   media_url: string | null;
   sent_by: number | null;
+  /** Name of the staff member who sent the reply or wrote the note. */
+  sent_by_name?: string | null;
   status: string;
   is_read: boolean;
   /** Meta's reason when a message failed (for example "Business Account locked"). */
@@ -77,6 +80,9 @@ export const sendConversationMessage = (
   conversationId: number,
   body: { message?: string; template_name?: string; template_params?: string[] },
 ): Promise<ChatMessage> => apiCall<ChatMessage>(token, "POST", `/whatsapp/conversations/${conversationId}/messages`, body);
+
+export const addConversationNote = (token: string, conversationId: number, text: string): Promise<ChatMessage> =>
+  apiCall<ChatMessage>(token, "POST", `/whatsapp/conversations/${conversationId}/notes`, { text });
 
 export const markConversationRead = (token: string, conversationId: number): Promise<{ ok: boolean }> =>
   apiCall<{ ok: boolean }>(token, "POST", `/whatsapp/conversations/${conversationId}/read`);
