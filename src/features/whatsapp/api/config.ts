@@ -29,6 +29,9 @@ export type WhatsAppConfig = {
   connected_at: string | null;
   last_checked_at: string | null;
   last_error: string | null;
+  /** Only when the token ends (Embedded Signup gives 60 days). Days left is negative once it has ended. */
+  access_token_expires_at?: string | null;
+  access_token_days_left?: number | null;
 };
 
 export type WhatsAppConfigInput = {
@@ -84,3 +87,7 @@ export const completeEmbeddedSignup = (
   input: { code: string; waba_id: string; phone_number_id: string; business_id: string | null },
 ): Promise<{ config: WhatsAppConfig; warnings: string[] }> =>
   apiCall(token, "POST", "/whatsapp/config/embedded-signup", input, 60_000);
+
+/** POST /whatsapp/config/refresh-token — a new 60-day access token, while the old one is still valid. */
+export const refreshWhatsAppToken = (token: string): Promise<WhatsAppConfig> =>
+  apiCall<WhatsAppConfig>(token, "POST", "/whatsapp/config/refresh-token", undefined, 30_000);

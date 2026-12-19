@@ -22,6 +22,7 @@ import {
   disconnectWhatsApp,
   getEmbeddedSignupSettings,
   getWhatsAppConfig,
+  refreshWhatsAppToken,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
   subscribeWhatsApp,
@@ -81,7 +82,7 @@ export default function WhatsAppTab() {
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft>(draftFrom(null));
-  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "signup">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "signup" | "refresh">("");
   const [signup, setSignup] = useState<EmbeddedSignupSettings | null>(null);
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -190,6 +191,11 @@ export default function WhatsAppTab() {
     setNotice({ text: result.ok ? "Connected to WhatsApp." : result.detail, tone: result.ok ? "ok" : "error" });
   }, "The connection could not be tested.");
 
+  const refreshAccess = () => run("refresh", refreshWhatsAppToken, (updated) => {
+    setConfig(updated);
+    setNotice({ text: "Access renewed for another 60 days.", tone: "ok" });
+  }, "The access could not be renewed.");
+
   const subscribe = () => run("subscribe", subscribeWhatsApp, (result) => {
     setNotice({ text: "Subscribed. Meta will now send messages and template updates to the webhook.", tone: result.ok ? "ok" : "error" });
   }, "Subscribing failed.");
@@ -206,6 +212,11 @@ export default function WhatsAppTab() {
   }, "WhatsApp could not be disconnected.");
 
   const badge = STATUS_BADGE[config.status] ?? STATUS_BADGE.disconnected;
+  // Meta's sign-up token lasts 60 days. The server renews it every night when 14 days or fewer are left;
+  // this warns, and lets a manager renew at once, or sign up again once it has ended.
+  const daysLeft = config.access_token_days_left ?? null;
+  const accessEnded = daysLeft !== null && daysLeft < 0;
+  const accessEnding = daysLeft !== null && daysLeft >= 0 && daysLeft <= 14;
 
   return (
     <div className="space-y-5">
@@ -227,13 +238,30 @@ export default function WhatsAppTab() {
             <div><dt className="text-xs text-navy-500">Verified name</dt><dd className="font-semibold text-navy-900">{config.verified_name ?? "—"}</dd></div>
             <div><dt className="text-xs text-navy-500">Quality rating</dt><dd className="font-semibold text-navy-900">{config.quality_rating ?? "—"}</dd></div>
             <div><dt className="text-xs text-navy-500">Last checked</dt><dd className="font-semibold text-navy-900">{formatWhen(config.last_checked_at)}</dd></div>
+            {config.access_token_expires_at && (
+              <div><dt className="text-xs text-navy-500">Access until</dt><dd data-testid="wa-access-until" className="font-semibold text-navy-900">{formatWhen(config.access_token_expires_at)}</dd></div>
+            )}
           </dl>
         ) : (
           <p className="text-sm text-navy-600">
             {signup?.enabled ? "Connect your WhatsApp number with Meta in a few clicks, or enter the details by hand below." : "Enter your WhatsApp Business details below and save to connect."}
           </p>
         )}
-        {signup?.enabled && canEdit && config.status !== "connected" && (
+        {(accessEnding || accessEnded) && (
+          <p role="alert" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
+            {accessEnded
+              ? "Your WhatsApp access has ended, so messages cannot be sent. Connect with Meta again."
+              : `Your WhatsApp access ends in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}. It is renewed automatically each night, or you can renew it now.`}
+          </p>
+        )}
+        {accessEnding && canEdit && (
+          <div>
+            <button type="button" className={waSecondary} disabled={busy !== ""} onClick={() => void refreshAccess()}>
+              {busy === "refresh" ? "Renewing…" : "Renew access now"}
+            </button>
+          </div>
+        )}
+        {signup?.enabled && canEdit && (config.status !== "connected" || accessEnded) && (
           <div>
             <button type="button" className={waAccent} disabled={busy !== ""} onClick={openGuide}>
               {busy === "signup" ? "Waiting for Meta…" : "Connect with Meta"}

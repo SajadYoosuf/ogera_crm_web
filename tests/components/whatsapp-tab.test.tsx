@@ -7,6 +7,7 @@ import {
   disconnectWhatsApp,
   getEmbeddedSignupSettings,
   getWhatsAppConfig,
+  refreshWhatsAppToken,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
   subscribeWhatsApp,
@@ -26,7 +27,7 @@ vi.mock("@/context/AuthContext", () => ({
 vi.mock("@/features/whatsapp/api/config", () => ({
   getWhatsAppConfig: vi.fn(), saveWhatsAppConfig: vi.fn(), testWhatsAppConnection: vi.fn(),
   subscribeWhatsApp: vi.fn(), rotateWhatsAppVerifyToken: vi.fn(), disconnectWhatsApp: vi.fn(),
-  getEmbeddedSignupSettings: vi.fn(), completeEmbeddedSignup: vi.fn(),
+  getEmbeddedSignupSettings: vi.fn(), completeEmbeddedSignup: vi.fn(), refreshWhatsAppToken: vi.fn(),
 }));
 vi.mock("@/features/whatsapp/embeddedSignup", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp/embeddedSignup")>()),
@@ -63,6 +64,38 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+
+describe("WhatsAppTab access that ends", () => {
+  const connected: WhatsAppConfig = { ...saved, status: "connected", display_phone_number: "+91 79946 99939", verified_name: "Crm test" };
+
+  it("says nothing while there are many days left, and shows the date", async () => {
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, access_token_expires_at: "2027-02-17T12:05:42Z", access_token_days_left: 60 });
+    render(<WhatsAppTab />);
+    expect(await screen.findByTestId("wa-access-until")).toBeTruthy();
+    expect(screen.queryByText(/Your WhatsApp access ends in/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Renew access now" })).toBeNull();
+  });
+
+  it("warns when 14 days or fewer are left and renews on a click", async () => {
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, access_token_expires_at: "2027-01-02T00:00:00Z", access_token_days_left: 5 });
+    vi.mocked(refreshWhatsAppToken).mockResolvedValue({ ...connected, access_token_expires_at: "2027-03-01T00:00:00Z", access_token_days_left: 59 });
+    render(<WhatsAppTab />);
+    expect(await screen.findByText(/Your WhatsApp access ends in 5 days/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Renew access now" }));
+    await waitFor(() => expect(refreshWhatsAppToken).toHaveBeenCalledWith(TOKEN));
+    expect(await screen.findByText("Access renewed for another 60 days.")).toBeTruthy();
+    expect(screen.queryByText(/Your WhatsApp access ends in/)).toBeNull();
+  });
+
+  it("tells the person to connect again once the access has ended, even if the status still says connected", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue({ enabled: true, app_id: "111", config_id: "222", api_version: "v25.0" });
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, access_token_expires_at: "2026-12-01T00:00:00Z", access_token_days_left: -3 });
+    render(<WhatsAppTab />);
+    expect(await screen.findByText(/Your WhatsApp access has ended/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect with Meta" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Renew access now" })).toBeNull();
+  });
+});
 
 describe("WhatsAppTab Embedded Signup", () => {
   const ready = { enabled: true, app_id: "111", config_id: "222", api_version: "v25.0" };
