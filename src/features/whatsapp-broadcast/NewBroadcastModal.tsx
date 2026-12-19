@@ -30,6 +30,11 @@ function soonLocal(): string {
   return d.toISOString().slice(0, 16);
 }
 
+/** "1 person", "5 people": plain words for a count. */
+function peopleText(n: number | null): string {
+  return `${n} ${n === 1 ? "person" : "people"}`;
+}
+
 export default function NewBroadcastModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (b: Broadcast) => void }) {
   const { token } = useAuth();
   const [templates, setTemplates] = useState<WhatsAppTemplate[]>([]);
@@ -134,18 +139,18 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
       footer={confirming ? (
         <>
           <Button onClick={() => setConfirming(false)} disabled={busy}>Back</Button>
-          <Button variant="primary" loading={busy} onClick={() => void send()}>{timing === "later" ? `Yes, schedule for ${count} people` : `Yes, send to ${count} people now`}</Button>
+          <Button variant="primary" loading={busy} onClick={() => void send()}>{timing === "later" ? `Yes, schedule for ${peopleText(count)}` : `Yes, send to ${peopleText(count)} now`}</Button>
         </>
       ) : (
         <>
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!ready} onClick={() => setConfirming(true)}>{timing === "later" ? "Schedule" : "Send"}{count ? ` to ${count} people` : ""}</Button>
+          <Button variant="primary" disabled={!ready} onClick={() => setConfirming(true)}>{timing === "later" ? "Schedule" : "Send"}{count ? ` to ${peopleText(count)}` : ""}</Button>
         </>
       )}
     >
       {confirming ? (
         <div role="alert" className="rounded-xl border border-warning-600/25 bg-warning-50 p-4 text-sm text-navy-800">
-          <p className="font-semibold">{timing === "later" ? `Send “${name.trim()}” to ${count} people on ${when}?` : `Send “${name.trim()}” to ${count} people now?`}</p>
+          <p className="font-semibold">{timing === "later" ? `Send “${name.trim()}” to ${peopleText(count)} on ${when}?` : `Send “${name.trim()}” to ${peopleText(count)} now?`}</p>
           <p className="mt-1">{timing === "later"
             ? "The people are fixed now. You can cancel it before the time comes. After it starts, messages already sent cannot be taken back."
             : "WhatsApp messages cannot be taken back after they are sent. You can pause while it is sending, but messages already sent stay sent."}</p>

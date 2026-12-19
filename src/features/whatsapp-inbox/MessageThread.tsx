@@ -56,16 +56,32 @@ function dayLabel(d: Date): string {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
 }
 
-/** What happened to a message we sent, as a tick plus a word (the word is for screen readers and colour-blind users). */
-function Ticks({ status }: { status: string }) {
+/** "18 Dec, 10:54 am" for one step of a sent message. */
+function stepTime(iso: string): string {
+  return parseIso(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/** Sent / Delivered / Read times, only for the steps that really happened. */
+function stepsText(m: ChatMessage): string {
+  const steps: string[] = [];
+  if (m.sent_at) steps.push(`Sent ${stepTime(m.sent_at)}`);
+  if (m.delivered_at) steps.push(`Delivered ${stepTime(m.delivered_at)}`);
+  if (m.read_at) steps.push(`Read ${stepTime(m.read_at)}`);
+  return steps.join(" · ");
+}
+
+/** What happened to a message we sent, as a tick plus a word (the word is for screen readers and colour-blind users). Hover for the times. */
+function Ticks({ m }: { m: ChatMessage }) {
+  const status = m.status;
   if (status === "failed") return <span className="font-medium text-danger-600">Not delivered</span>;
   const read = status === "read";
   const double = read || status === "delivered";
+  const times = stepsText(m);
   return (
-    <span className={cn("inline-flex items-center gap-1", read ? "text-[#53BDEB]" : "text-[#667781]")}>
+    <span className={cn("inline-flex items-center gap-1", read ? "text-[#53BDEB]" : "text-[#667781]")} title={times || undefined}>
       <UiIcon name="check" className={cn("size-3.5", double && "-mr-2.5")} />
       {double && <UiIcon name="check" className="size-3.5" />}
-      <span className="sr-only">{status}</span>
+      <span className="sr-only">{times || status}</span>
     </span>
   );
 }
@@ -104,7 +120,7 @@ function Bubble({ m }: { m: ChatMessage }) {
         )}
         <p className="-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#667781]">
           {parseIso(m.created_at).toLocaleTimeString("en-IN", TIME)}
-          {out && <Ticks status={m.status} />}
+          {out && <Ticks m={m} />}
         </p>
       </div>
     </div>

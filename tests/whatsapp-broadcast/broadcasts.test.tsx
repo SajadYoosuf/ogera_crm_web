@@ -91,8 +91,8 @@ describe("Broadcasts", () => {
     expect(await screen.findByText(/1 usable number, 1 without a valid number/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: /send later/i }));
     fireEvent.change(screen.getByLabelText(/start at/i), { target: { value: "2099-01-01T10:00" } });
-    fireEvent.click(screen.getByRole("button", { name: /schedule to 1 people/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /yes, schedule for 1 people/i }));
+    fireEvent.click(screen.getByRole("button", { name: /schedule to 1 person/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /yes, schedule for 1 person/i }));
     await waitFor(() => expect(create).toHaveBeenCalled());
     const body = create.mock.calls[0][1];
     expect(body.audience).toBe("numbers");
