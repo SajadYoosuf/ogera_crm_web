@@ -20,7 +20,9 @@ declare global {
 }
 
 const SDK_URL = "https://connect.facebook.net/en_US/sdk.js";
-const WAIT_MS = 10 * 60 * 1000;
+// A new client may need a while: creating a business, waiting for the SMS or call code, display name. Meta's
+// code is only handed out at the very end (and then lives about 5 minutes), so a long wait here is safe.
+const WAIT_MS = 30 * 60 * 1000;
 
 /** What a Meta `message` event says about the sign-up, or null when it is not about this. */
 export function readSignupMessage(event: { origin: string; data: unknown }):
@@ -66,6 +68,11 @@ function loadSdk(appId: string, version: string): Promise<FbSdk> {
     document.body.appendChild(script);
   });
   return sdkLoading;
+}
+
+/** Loads Meta's script ahead of time (while the "before you connect" guide is read), so the pop-up opens at once on the click. */
+export function preloadSignupSdk(appId: string, version: string): void {
+  loadSdk(appId, version).catch(() => { /* the real click tries again and shows the message */ });
 }
 
 /** Opens the pop-up. Call it straight from a button click so the browser does not block the pop-up. */

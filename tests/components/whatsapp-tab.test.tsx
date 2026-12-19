@@ -31,6 +31,7 @@ vi.mock("@/features/whatsapp/api/config", () => ({
 vi.mock("@/features/whatsapp/embeddedSignup", async (orig) => ({
   ...(await orig<typeof import("@/features/whatsapp/embeddedSignup")>()),
   startEmbeddedSignup: vi.fn(),
+  preloadSignupSdk: vi.fn(),
 }));
 
 const empty: WhatsAppConfig = {
@@ -79,10 +80,47 @@ describe("WhatsAppTab Embedded Signup", () => {
     vi.mocked(completeEmbeddedSignup).mockResolvedValue({ config: { ...saved, status: "connected" }, warnings: [] });
     render(<WhatsAppTab />);
     fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue to Meta" }));
     await waitFor(() => expect(completeEmbeddedSignup).toHaveBeenCalledWith(TOKEN, done));
     expect(startEmbeddedSignup).toHaveBeenCalledWith({ appId: "111", configId: "222", version: "v25.0" });
     expect(await screen.findByText("WhatsApp connected.")).toBeTruthy();
     expect(screen.getByTestId("wa-status").textContent).toBe("Connected");
+  });
+
+  it("tells the client what to have ready first, and opens nothing until they continue", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue(ready);
+    render(<WhatsAppTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    expect(await screen.findByText("Before you connect WhatsApp")).toBeTruthy();
+    expect(screen.getByText(/A payment card/)).toBeTruthy();
+    expect(startEmbeddedSignup).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.queryByText("Before you connect WhatsApp")).toBeNull();
+    expect(startEmbeddedSignup).not.toHaveBeenCalled();
+  });
+
+  it("can show the guide in Malayalam and back, and the choice is kept for the next time it opens", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue(ready);
+    render(<WhatsAppTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    expect(await screen.findByText("Before you connect WhatsApp")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "മലയാളം" }));
+    expect(await screen.findByText("WhatsApp ബന്ധിപ്പിക്കുന്നതിന് മുമ്പ്")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Meta-യിലേക്ക് തുടരുക" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "ഇപ്പോൾ വേണ്ട" }));
+    fireEvent.click(screen.getByRole("button", { name: "Connect with Meta" }));
+    expect(await screen.findByText("WhatsApp ബന്ധിപ്പിക്കുന്നതിന് മുമ്പ്")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+    expect(await screen.findByText("Before you connect WhatsApp")).toBeTruthy();
+  });
+
+  it("keeps the by-hand fields behind one closed heading when sign-up is available", async () => {
+    vi.mocked(getEmbeddedSignupSettings).mockResolvedValue(ready);
+    render(<WhatsAppTab />);
+    await screen.findByRole("button", { name: "Connect with Meta" });
+    const fold = screen.getByText(/Advanced: connect by hand/).closest("details");
+    expect(fold).not.toBeNull();
+    expect(fold!.hasAttribute("open")).toBe(false);
   });
 
   it("shows a cancelled sign-up as a message and saves nothing", async () => {
@@ -90,6 +128,7 @@ describe("WhatsAppTab Embedded Signup", () => {
     vi.mocked(startEmbeddedSignup).mockRejectedValue(new Error("The sign-up was cancelled."));
     render(<WhatsAppTab />);
     fireEvent.click(await screen.findByRole("button", { name: "Connect with Meta" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue to Meta" }));
     expect(await screen.findByText("The sign-up was cancelled.")).toBeTruthy();
     expect(completeEmbeddedSignup).not.toHaveBeenCalled();
   });

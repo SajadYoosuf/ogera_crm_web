@@ -30,8 +30,9 @@ import {
   type WhatsAppConfig,
   type WhatsAppStatus,
 } from "@/features/whatsapp/api/config";
-import { startEmbeddedSignup } from "@/features/whatsapp/embeddedSignup";
+import { preloadSignupSdk, startEmbeddedSignup } from "@/features/whatsapp/embeddedSignup";
 import { ErrorBlock, Panel, Spinner, Toast, errorText, rowDangerButton, rowButton, rowPrimaryButton } from "./ui";
+import { AdvancedFold, BillingNote, ConnectGuide, type GuideLang } from "./WhatsAppGuide";
 import { waAccent, waInput, waSecondary } from "./waControls";
 
 const DIGITS = /^\d{5,50}$/;
@@ -83,6 +84,8 @@ export default function WhatsAppTab() {
   const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "signup">("");
   const [signup, setSignup] = useState<EmbeddedSignupSettings | null>(null);
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideLang, setGuideLang] = useState<GuideLang>("en");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   const load = useCallback(async () => {
@@ -157,8 +160,14 @@ export default function WhatsAppTab() {
   }, "The settings could not be saved.");
 
   // Opens Meta's pop-up straight from the click, then sends what it returns to our server.
+  function openGuide() {
+    if (signup?.enabled && signup.app_id) preloadSignupSdk(signup.app_id, signup.api_version);
+    setGuideOpen(true);
+  }
+
   async function connectWithMeta() {
     if (!token || !signup?.enabled || !signup.app_id || !signup.config_id) return;
+    setGuideOpen(false);
     setBusy("signup"); setNotice(null);
     try {
       const done = await startEmbeddedSignup({ appId: signup.app_id, configId: signup.config_id, version: signup.api_version });
@@ -226,7 +235,7 @@ export default function WhatsAppTab() {
         )}
         {signup?.enabled && canEdit && config.status !== "connected" && (
           <div>
-            <button type="button" className={waAccent} disabled={busy !== ""} onClick={() => void connectWithMeta()}>
+            <button type="button" className={waAccent} disabled={busy !== ""} onClick={openGuide}>
               {busy === "signup" ? "Waiting for Meta…" : "Connect with Meta"}
             </button>
           </div>
@@ -255,6 +264,13 @@ export default function WhatsAppTab() {
         )}
       </Panel>
 
+      {config.configured && (
+        <Panel title="Payment and billing" subtitle="Meta charges your WhatsApp account directly, not Ogera.">
+          <BillingNote lang={guideLang} onLang={setGuideLang} />
+        </Panel>
+      )}
+
+      <AdvancedFold enabled={!!signup?.enabled}>
       <Panel title="Credentials" subtitle="From the Meta developer console and Business Manager. Secrets are stored encrypted and are never shown again.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -341,6 +357,9 @@ export default function WhatsAppTab() {
           <p className="text-sm text-navy-600">Save your credentials to get the callback URL and verify token.</p>
         )}
       </Panel>
+      </AdvancedFold>
+
+      <ConnectGuide open={guideOpen} onClose={() => setGuideOpen(false)} onContinue={() => void connectWithMeta()} lang={guideLang} onLang={setGuideLang} />
     </div>
   );
 }
