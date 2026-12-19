@@ -11,7 +11,15 @@ export type MockContact = {
   id: number; contact_type: string; name: string; phone: string; district: string; address: string | null;
   profession_type: string | null; lead_stage: null;
   lead_source: { id: number; name: string } | null; assigned_to: { id: number; name: string };
-  created_by: { id: number; name: string } | null; created_at: string; is_verified: boolean; missing_fields: string[];
+  created_by: { id: number; name: string } | null; created_at: string;
+};
+
+export type MockSaleItem = {
+  id: number; sale_no: string; sold_at: string;
+  source: "pipeline" | "direct";
+  order_status: "placed" | "confirmed" | "delivered" | "cancelled";
+  payment_status: "unpaid" | "partial" | "paid";
+  total_amount: string; balance_due: string; items_summary: string;
 };
 
 export const LEAD_SOURCES = [
@@ -19,6 +27,17 @@ export const LEAD_SOURCES = [
   { id: 2, name: "Website", slug: "website" },
   { id: 3, name: "Showroom", slug: "showroom" },
   { id: 4, name: "WhatsApp", slug: "whatsapp" },
+];
+
+/** Mirrors GET /roles: the seeded employees' roles plus the two system roles. */
+export const ROLES = [
+  { id: 1, slug: "admin", name: "Admin", description: null, is_system: true, is_active: true, employee_count: 1 },
+  { id: 2, slug: "manager", name: "Manager", description: null, is_system: true, is_active: true, employee_count: 1 },
+  { id: 3, slug: "team_lead", name: "Team Lead", description: null, is_system: false, is_active: true, employee_count: 1 },
+  { id: 4, slug: "sales_executive", name: "Sales Executive", description: null, is_system: false, is_active: true, employee_count: 2 },
+  { id: 5, slug: "tele_caller", name: "Tele Caller", description: null, is_system: false, is_active: true, employee_count: 1 },
+  { id: 6, slug: "field_executive", name: "Field Executive", description: null, is_system: false, is_active: true, employee_count: 1 },
+  { id: 7, slug: "support", name: "Support", description: null, is_system: false, is_active: true, employee_count: 1 },
 ];
 
 export const PROFESSION_TYPES = [
@@ -32,7 +51,6 @@ export const PROFESSION_TYPES = [
 
 export type RecordedCall = { method: string; path: string; search: string; body: Record<string, unknown> | null };
 
-const API_ORIGIN = "http://localhost:8000";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization,content-type",
@@ -58,6 +76,7 @@ export const seedEmployees = (): MockEmployee[] => [
 export type MockApi = {
   employees: MockEmployee[];
   contacts: MockContact[];
+  sales: Record<number, MockSaleItem[]>;
   calls: RecordedCall[];
   /** Make the next N employee-list requests fail with this status. */
   failList: (status: number, times?: number) => void;
@@ -75,8 +94,9 @@ export const MANAGER: Viewer = { id: 2, name: "Maya Manager", email: "maya.manag
 /** Seeds the same sessionStorage keys the real login writes. */
 export async function signInAs(page: Page, viewer: Viewer = ADMIN) {
   await page.addInitScript((user) => {
-    sessionStorage.setItem("ogera_access_token", "test-token");
-    sessionStorage.setItem("ogera_user", JSON.stringify({ id: user.id, name: user.name, email: user.email, role: user.role, phone: null }));
+    // AuthContext reads from localStorage (switched from sessionStorage; keep in sync with AuthContext.tsx).
+    localStorage.setItem("ogera_access_token", "test-token");
+    localStorage.setItem("ogera_user", JSON.stringify({ id: user.id, name: user.name, email: user.email, role: user.role, phone: null, company: { name: "Ogera" } }));
   }, viewer);
 }
 
@@ -89,11 +109,12 @@ const isHiddenFrom = (viewer: Viewer, employee: MockEmployee) => {
   return hidden.includes(employee.role);
 };
 
-export async function mockApi(page: Page, options: { employees?: MockEmployee[]; contacts?: MockContact[]; viewer?: Viewer } = {}): Promise<MockApi> {
+export async function mockApi(page: Page, options: { employees?: MockEmployee[]; contacts?: MockContact[]; sales?: Record<number, MockSaleItem[]>; viewer?: Viewer } = {}): Promise<MockApi> {
   const viewer = options.viewer ?? ADMIN;
   const state: MockApi = {
     employees: options.employees ?? seedEmployees(),
     contacts: options.contacts ?? [],
+    sales: options.sales ?? {},
     calls: [],
     failList: () => {},
     failRequest: () => {},
@@ -111,11 +132,14 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
   // The dev-only terminal relay would just add noise to the Next dev server output.
   await page.route("**/api/dev-log", (route) => route.fulfill({ status: 204 }));
 
-  await page.route(`${API_ORIGIN}/**`, async (route) => {
+  // Intercept all backend API calls regardless of the host the app was built with.
+  await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
 
     const url = new URL(request.url());
+    // The app calls the backend under /api/v1; the mocks below are written without the prefix.
+    url.pathname = url.pathname.replace(/^\/api\/v1/, "");
     const method = request.method();
     const body = request.postDataJSON() as Record<string, unknown> | null;
     state.calls.push({ method, path: url.pathname, search: url.search, body });
@@ -128,7 +152,7 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
 
     if (url.pathname === "/auth/login" && method === "POST") {
       if (body?.password !== "correct-password") return json(route, 401, { detail: "Incorrect email or password" });
-      return json(route, 200, { access_token: "test-token", token_type: "bearer", employee: ADMIN });
+      return json(route, 200, { access_token: "test-token", token_type: "bearer", employee: ADMIN, company: { id: 1, name: "Ogera", logo_url: null, status: "active" } });
     }
 
     const idMatch = url.pathname.match(/^\/employees\/(\d+)$/);
@@ -155,6 +179,25 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
       if (method === "DELETE") { target.deleted_at = "2026-10-01T10:00:00"; target.is_active = false; return route.fulfill({ status: 204, headers: CORS }); }
     }
 
+    if (url.pathname === "/roles" && method === "GET") return json(route, 200, { items: ROLES, total: ROLES.length });
+
+    // Tasks page and follow-up settings: empty lists and the backend defaults.
+    if (url.pathname === "/lead-tasks" && method === "GET") {
+      return json(route, 200, {
+        items: [], total: 0, skip: 0, limit: 30, bucket: url.searchParams.get("bucket") ?? "today",
+        summary: { today: 0, overdue: 0, upcoming: 0, completed: 0 },
+      });
+    }
+    if (url.pathname === "/settings/followups" && method === "GET") {
+      return json(route, 200, {
+        default_due_time: "09:00", morning_time: "10:00", afternoon_time: "14:00", evening_time: "17:00",
+        reminders_enabled: true, reminder_mode: "due_day_only", reminder_max_days: 7, due_today_reminder_hour: 9,
+        due_now_reminder_enabled: true, due_now_window_minutes: 10, overdue_reminder_after_hours: 24,
+        retry_followup_days: 3, auto_followup_hours: 48, allow_staff_reschedule: true, allow_staff_create_followup: true,
+        status_colors: { todo: "gray", inprogress: "blue", completed: "teal" }, updated_by: null, updated_at: null, stored: false,
+      });
+    }
+
     // Contacts routes
     if (url.pathname === "/lead-sources" && method === "GET") return json(route, 200, LEAD_SOURCES);
     if (url.pathname === "/contacts/partner-types" && method === "GET") return json(route, 200, PROFESSION_TYPES);
@@ -166,6 +209,20 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
         dealer: state.contacts.filter((c) => c.contact_type === "dealer").length,
       });
     }
+    const contactSalesMatch = url.pathname.match(/^\/contacts\/(\d+)\/sales$/);
+    if (contactSalesMatch && method === "GET") {
+      const cid = Number(contactSalesMatch[1]);
+      const contact = state.contacts.find((c) => c.id === cid);
+      if (!contact) return json(route, 404, { detail: "Contact not found" });
+      const items = state.sales[cid] ?? [];
+      const lifeVal = items.reduce((s, i) => s + parseFloat(i.total_amount), 0);
+      const outstanding = items.reduce((s, i) => s + parseFloat(i.balance_due), 0);
+      return json(route, 200, {
+        summary: { total_count: items.length, lifetime_value: lifeVal.toFixed(2), outstanding_balance: outstanding.toFixed(2) },
+        items,
+      });
+    }
+
     const contactIdMatch = url.pathname.match(/^\/contacts\/(\d+)$/);
     if (url.pathname === "/contacts" && method === "GET") {
       const skip = Number(url.searchParams.get("skip") ?? 0);
@@ -184,7 +241,7 @@ export async function mockApi(page: Page, options: { employees?: MockEmployee[];
         profession_type: profType, lead_stage: null, lead_source: null,
         assigned_to: { id: viewer.id, name: viewer.name },
         created_by: { id: viewer.id, name: viewer.name },
-        created_at: new Date().toISOString(), is_verified: false, missing_fields: [],
+        created_at: new Date().toISOString(),
       };
       state.contacts.push(created);
       return json(route, 201, created);

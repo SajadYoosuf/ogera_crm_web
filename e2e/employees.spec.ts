@@ -32,7 +32,7 @@ test.describe("employees list", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Employees" })).toBeVisible();
     await expect(people(page)).toHaveCount(7); // Ada Admin is never listed for an admin
-    await expect(page.getByText("Showing 1 to 7 of 7 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–7 of 7 employees")).toBeVisible();
 
     expect(api.callsTo("GET", "/employees").length).toBeGreaterThan(0);
     expect(api.calls.filter((call) => call.path.startsWith("/contacts"))).toHaveLength(0);
@@ -62,7 +62,7 @@ test.describe("employees list", () => {
     await openDropdown(page, "Role");
 
     const options = page.getByRole("listbox", { name: "Role" }).getByRole("option");
-    await expect(options).toHaveCount(7); // the 7 API roles; no "All" entry
+    await expect(options).toHaveCount(8); // "All roles" + the 7 API roles
     for (const role of ["admin", "manager", "team lead", "sales executive", "tele caller", "field executive", "support"]) {
       await expect(options.filter({ hasText: new RegExp(`^${role}`, "i") })).toHaveCount(1);
     }
@@ -73,12 +73,11 @@ test.describe("employees list", () => {
     // (Sam Sales and Ian Inactive are the two sales executives visible to an admin.)
   });
 
-  test("the role dropdown shows only its label until chosen, and re-picking clears the choice", async ({ page }) => {
+  test("the role dropdown starts on All roles and picking All roles clears the filter", async ({ page }) => {
     await openEmployees(page);
-    await expect(page.getByRole("button", { name: /^Role$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Role: All roles" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Joined date/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Status/ })).toHaveCount(0);
-    await expect(page.getByText("All roles")).toHaveCount(0);
 
     await openDropdown(page, "Role");
     await page.getByRole("option", { name: /^sales executive/i }).click();
@@ -86,9 +85,9 @@ test.describe("employees list", () => {
     await expect(page.getByRole("button", { name: /^Role: sales executive/i })).toBeVisible();
 
     await openDropdown(page, "Role");
-    await page.getByRole("option", { name: /^sales executive/i }).click();
+    await page.getByRole("option", { name: "All roles" }).click();
     await expect(people(page)).toHaveCount(7);
-    await expect(page.getByRole("button", { name: /^Role$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Role: All roles" })).toBeVisible();
   });
 
   test("the role dropdown closes on Escape", async ({ page }) => {
@@ -250,15 +249,15 @@ test.describe("edge cases", () => {
     const pager = page.getByRole("navigation", { name: "Employees pagination" });
 
     // 25 accounts, one of them the admin's own (never listed for an admin): 24 are shown.
-    await expect(page.getByText("Showing 1 to 10 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–10 of 24 employees")).toBeVisible();
     await expect(people(page)).toHaveCount(10);
     await pager.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Showing 11 to 20 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 11–20 of 24 employees")).toBeVisible();
     await pager.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByText("Showing 21 to 24 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 21–24 of 24 employees")).toBeVisible();
     await expect(pager.getByRole("button", { name: "Next" })).toBeDisabled();
     await pager.getByRole("button", { name: "Previous" }).click();
-    await expect(page.getByText("Showing 11 to 20 of 24 employees")).toBeVisible();
+    await expect(page.getByText("Showing 11–20 of 24 employees")).toBeVisible();
   });
 
   test("returns to the first page when a search narrows the list", async ({ page }) => {
@@ -268,7 +267,7 @@ test.describe("edge cases", () => {
     await pager.getByRole("button", { name: "Next" }).click();
 
     await page.getByLabel("Search employees").fill("staff 1");
-    await expect(page.getByText("Showing 1 to 8 of 8 employees")).toBeVisible();
+    await expect(page.getByText("Showing 1–8 of 8 employees")).toBeVisible();
     await expect(people(page)).toHaveCount(8);
   });
 

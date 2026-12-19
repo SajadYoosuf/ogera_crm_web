@@ -1,13 +1,14 @@
 "use client";
 
-import Image from "next/image";
+import { Check, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import OtpInput from "@/components/auth/OtpInput";
+import { Button, Input, buttonClass, cn } from "@/components/ui";
+import { AuthShell } from "@/features/auth/components/AuthShell";
+import OtpInput from "@/features/auth/components/OtpInput";
 import { ApiError } from "@/lib/api/auth";
 import { requestResetCode, resetPassword, verifyResetCode } from "@/lib/api/password-reset";
-import { dmSans, notoMalayalam, sora } from "@/lib/auth-fonts";
-import { validateNewPassword } from "@/lib/password-rules";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, validateNewPassword } from "@/lib/password-rules";
 
 type Step = "email" | "sending" | "send_failed" | "otp" | "reset" | "done";
 
@@ -70,7 +71,12 @@ export default function ForgotPasswordPage() {
 
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email.trim() || busy) return;
+    if (busy) return;
+    if (!email.trim()) {
+      setMessage("Enter the email address on your account to get a code.");
+      document.getElementById("reset-email")?.focus();
+      return;
+    }
     await startSending();
   }
 
@@ -103,7 +109,11 @@ export default function ForgotPasswordPage() {
     setSubmitted(true);
     const errors = validateNewPassword(password, confirm);
     if (!confirm && !errors.password) errors.confirm = "Re-enter your new password.";
-    if (errors.password || errors.confirm) return;
+    if (errors.password || errors.confirm) {
+      // Focus the first field with an error so the user can correct it.
+      document.getElementById(errors.password ? "new-password" : "confirm-password")?.focus();
+      return;
+    }
 
     setBusy(true);
     setMessage("");
@@ -126,241 +136,139 @@ export default function ForgotPasswordPage() {
   const confirmError = (submitted || confirm.length > 0) ? (rules.confirm ?? (submitted && !confirm ? "Re-enter your new password." : undefined)) : undefined;
   const codeComplete = digits.every(Boolean);
 
+  // Which of the three things the person is doing: asking for a code, entering it, or choosing a password.
+  const at = step === "done" ? 3 : step === "reset" ? 2 : step === "otp" ? 1 : 0;
+
+  const panel = (
+    <>
+      <h2 className="text-[28px] font-semibold leading-snug tracking-[-0.02em]">Let&rsquo;s get you back in.</h2>
+      <p lang="ml" className="mt-2 text-sm text-white/70">പാസ്‌വേഡ് മാറ്റാം, സുരക്ഷിതമായി.</p>
+      <ol aria-label="Reset steps" className="mt-8 space-y-6">
+        {STEPS.map(([title, detail], index) => (
+          <li key={title} aria-current={index === at ? "step" : undefined} className="relative flex gap-4">
+            {index < STEPS.length - 1 && <span aria-hidden="true" className="absolute -bottom-6 left-[21px] top-11 w-px bg-white/25" />}
+            <span aria-hidden="true" className={cn("grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-semibold",
+              index < at ? "bg-brand-300 text-navy-900" : index === at ? "bg-white text-navy-900" : "bg-white/10 text-white/70 ring-1 ring-white/25")}>
+              {index < at ? <Check className="size-5" /> : index + 1}
+            </span>
+            <span className={cn("min-w-0 pt-0.5", index > at && "opacity-60")}>
+              <span className="block text-[15px] font-semibold">{title}</span>
+              <span className="block text-sm text-white/70">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+
+  const back = <Link href="/" className={cn(LINK, "tap mt-5 inline-flex items-center self-center text-sm")}>Back to Login</Link>;
+  const heading = (title: string, note: React.ReactNode) => (
+    <div className="mb-6">
+      {/* Phones have no side panel, so the progress shows as three bars here. */}
+      <div aria-hidden="true" className="mb-4 flex gap-1.5 lg:hidden">
+        {STEPS.map(([label], index) => <span key={label} className={cn("h-1 flex-1 rounded-full", index <= at ? "bg-brand-600" : "bg-navy-100")} />)}
+      </div>
+      <h1 id="reset-title" className="text-[26px] font-semibold tracking-[-0.02em] text-navy-900">{title}</h1>
+      {note && <p className="mt-1.5 break-words text-sm text-navy-500">{note}</p>}
+    </div>
+  );
+  const eye = (shown: boolean, toggle: () => void) => (
+    <button type="button" onClick={toggle} aria-label={shown ? "Hide password" : "Show password"}
+      className="tap-square grid size-10 place-items-center rounded-control hover:text-navy-800 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
+      {shown ? <Eye className="size-5" aria-hidden="true" /> : <EyeOff className="size-5" aria-hidden="true" />}
+    </button>
+  );
+
   return (
-    <main className={`login-page ${sora.variable} ${dmSans.variable} ${notoMalayalam.variable}`} aria-labelledby="reset-title">
-      <section className="login-brand">
-        <svg className="login-art" aria-hidden="true" viewBox="0 0 800 900" preserveAspectRatio="xMinYMid slice" fill="none" stroke="#FFFFFF" strokeOpacity="0.1" strokeWidth="1.2">
-          <path d="M-120 900 C 40 520, 220 260, 330 80" />
-          <path d="M-80 900 C 90 540, 290 300, 400 120" />
-          <path d="M-40 900 C 140 560, 360 340, 470 160" />
-          <path d="M0 900 C 190 580, 430 380, 540 200" />
-          <path d="M40 900 C 240 600, 500 420, 610 240" />
-          <path d="M80 900 C 290 620, 570 460, 680 280" />
-        </svg>
+    <AuthShell titleId="reset-title" panel={panel} copyright="© 2026 Ogera Ventures Pvt. Ltd. · Made in Kerala">
+      {step === "email" && (
+        <form className="flex flex-col" onSubmit={handleEmailSubmit} noValidate>
+          {heading("Reset Your Password", "Enter your account email and we’ll send you a 6-digit verification code.")}
+          <Input
+            id="reset-email" type="email" autoComplete="email" label="Email address" placeholder="you@ogera.com" autoFocus
+            leading={<Mail className="size-4" aria-hidden="true" />} className={FIELD} value={email}
+            onChange={(event) => { setEmail(event.target.value); setMessage(""); }} error={message || undefined}
+          />
+          <Button variant="primary" size="lg" type="submit" loading={busy} className={cn(SUBMIT, "mt-5")}>{busy ? "Sending…" : "Send Code"}</Button>
+          {back}
+        </form>
+      )}
 
-        <div className="login-brand-inner">
-          <div className="login-logo-chip">
-            <Image src="/images/ogera-login-logo.png" alt="Ogera logo" width={108} height={82} priority />
-          </div>
-
-          <div className="login-headline-block">
-            <h1 className="login-headline">Let&rsquo;s get you back in.</h1>
-            <p lang="ml" className="login-malayalam">പാസ്‌വേഡ് മാറ്റാം, സുരക്ഷിതമായി.</p>
-            <p className="login-lede">Your customers and leads are safe — just verify it&rsquo;s you and set a new password.</p>
-          </div>
+      {step === "sending" && (
+        <div className="flex flex-col" role="status">
+          {heading("Sending Your Code…", "We’re sending a 6-digit verification code to your email. This usually takes just a few seconds.")}
+          <span aria-hidden="true" className="size-10 self-center rounded-full border-[3px] border-navy-100 border-t-brand-600 motion-safe:animate-spin" />
+          {back}
         </div>
+      )}
 
-        <p className="login-copyright">© 2026 Ogera Ventures Pvt. Ltd. · Made in Kerala</p>
-      </section>
-
-      <section className="login-side">
-        <div className="login-card">
-          <div className="login-topbar">
-            <div className="login-brandname">Ogera CRM</div>
-          </div>
-
-          {step === "email" && (
-            <form className="login-form" onSubmit={handleEmailSubmit} noValidate>
-              <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Reset your password</h2>
-                <p className="login-note">Enter your account email and we&rsquo;ll send you a 6-digit verification code.</p>
-              </div>
-
-              <div className="login-field">
-                <label htmlFor="reset-email">Email address</label>
-                <input
-                  id="reset-email"
-                  className="login-input"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@ogera.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoFocus
-                />
-              </div>
-
-              <button className="login-submit" type="submit" disabled={busy || !email.trim()}>
-                Send code
-              </button>
-
-              <div className="login-links"><Link href="/">← Back to Login</Link></div>
-            </form>
-          )}
-
-          {step === "sending" && (
-            <div className="login-sending">
-              <Link href="/" className="login-back">← Back to Login</Link>
-
-              <div className="login-sending-body">
-                <div className="login-ring" aria-hidden="true">
-                  <span className="login-ping login-ping-1" />
-                  <span className="login-ping login-ping-2" />
-                  <svg className="login-ring-spin" viewBox="0 0 108 108" fill="none">
-                    <circle cx="54" cy="54" r="47" stroke="#E3E6E9" strokeWidth="5" />
-                    <circle cx="54" cy="54" r="47" stroke="#7EE2A8" strokeWidth="5" strokeLinecap="round" strokeDasharray="84 300" />
-                  </svg>
-                  <span className="login-ring-core">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0E4D3A" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 7l9 6 9-6" />
-                      <rect x="3" y="5" width="18" height="14" rx="2" />
-                    </svg>
-                  </span>
-                </div>
-
-                <div className="login-form-stack">
-                  <h2 id="reset-title" className="login-form-title">Sending your code…</h2>
-                  <p className="login-note">
-                    We&rsquo;re sending a 6-digit verification code to <strong>{maskedEmail || "the admin email"}</strong>. This usually takes just a few seconds.
-                  </p>
-                </div>
-
-                <div className="login-secure-pill">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0E4D3A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="5" y="11" width="14" height="9" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
-                  <span>Your account stays secure the whole time</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {step === "send_failed" && (
-            <div className="login-form">
-              <h2 id="reset-title" className="login-form-title">Check your email</h2>
-              <p className="login-message" role="alert">{message}</p>
-              <button className="login-submit" type="button" onClick={() => void startSending()} disabled={busy}>
-                {busy ? "Sending..." : "Try again"}
-              </button>
-              <div className="login-links"><Link href="/">Back to Login</Link></div>
-            </div>
-          )}
-
-          {step === "otp" && (
-            <form className="login-form" onSubmit={handleVerify} noValidate>
-              <Link href="/" className="login-back">← Back to Login</Link>
-              <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Check your email</h2>
-                <p className="login-note">
-                  We&rsquo;ve sent a 6-digit code to <strong>{maskedEmail}</strong>. Enter it below to continue.
-                </p>
-              </div>
-
-              <div className="login-field">
-                <span className="login-field-title">Verification code</span>
-                <OtpInput digits={digits} onChange={setDigits} disabled={busy} />
-              </div>
-
-              {message && <p className="login-message" role="alert">{message}</p>}
-
-              <button className="login-submit" type="submit" disabled={busy || !codeComplete}>
-                {busy ? "Verifying..." : "Verify Code"}
-              </button>
-
-              <p className="login-links-line">
-                Didn&rsquo;t get it?{" "}
-                {resendIn > 0 ? (
-                  <span>Resend in {resendIn}s</span>
-                ) : (
-                  <button type="button" className="login-text-button" onClick={() => void sendCode()} disabled={busy}>
-                    Resend code
-                  </button>
-                )}
-                {needsNewCode && resendIn <= 0 && <span> (request a new code)</span>}
-              </p>
-            </form>
-          )}
-
-          {step === "reset" && (
-            <form className="login-form" onSubmit={handleReset} noValidate>
-              <Link href="/" className="login-back">← Back to Login</Link>
-              <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Create a new password</h2>
-                <p className="login-note">Use 6 to 10 characters. You&rsquo;ll use this to log in next time.</p>
-              </div>
-
-              <div className="login-field">
-                <label htmlFor="new-password">New password</label>
-                <div className="login-input-row">
-                  <input
-                    id="new-password"
-                    className="login-input has-toggle"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Enter new password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    aria-invalid={passwordError ? true : undefined}
-                    aria-describedby={passwordError ? "new-password-error" : undefined}
-                  />
-                  <button className="login-eye" type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Hide password" : "Show password"}>
-                    <EyeIcon />
-                  </button>
-                </div>
-                {passwordError && <p id="new-password-error" className="login-field-error">{passwordError}</p>}
-              </div>
-
-              <div className="login-field">
-                <label htmlFor="confirm-password">Confirm new password</label>
-                <div className="login-input-row">
-                  <input
-                    id="confirm-password"
-                    className="login-input has-toggle"
-                    type={showConfirm ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Re-enter new password"
-                    value={confirm}
-                    onChange={(event) => setConfirm(event.target.value)}
-                    aria-invalid={confirmError ? true : undefined}
-                    aria-describedby={confirmError ? "confirm-password-error" : undefined}
-                  />
-                  <button className="login-eye" type="button" onClick={() => setShowConfirm((v) => !v)} aria-label={showConfirm ? "Hide password" : "Show password"}>
-                    <EyeIcon />
-                  </button>
-                </div>
-                {confirmError && <p id="confirm-password-error" className="login-field-error">{confirmError}</p>}
-              </div>
-
-              {message && <p className="login-message" role="alert">{message}</p>}
-
-              <button className="login-submit" type="submit" disabled={busy}>
-                {busy ? "Resetting..." : "Reset Password"}
-              </button>
-
-              {needsNewCode && (
-                <p className="login-links-line">
-                  <button type="button" className="login-text-button" onClick={() => { setNeedsNewCode(false); void startSending(); }}>
-                    Start again
-                  </button>
-                </p>
-              )}
-            </form>
-          )}
-
-          {step === "done" && (
-            <div className="login-form login-success">
-              <span className="login-success-icon" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#17703F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-              </span>
-              <div className="login-form-stack">
-                <h2 id="reset-title" className="login-form-title">Password updated</h2>
-                <p className="login-note">You can now log in with your new password.</p>
-              </div>
-              <Link href="/" className="login-submit login-submit-link">Back to Login</Link>
-            </div>
-          )}
+      {step === "send_failed" && (
+        <div className="flex flex-col">
+          {heading("Check Your Email", null)}
+          <p role="alert" className={cn(NOTICE, "mb-4")}>{message}</p>
+          <Button variant="primary" size="lg" loading={busy} className={SUBMIT} onClick={() => void startSending()}>{busy ? "Sending…" : "Try Again"}</Button>
+          {back}
         </div>
-      </section>
-    </main>
+      )}
+
+      {step === "otp" && (
+        <form className="flex flex-col" onSubmit={handleVerify} noValidate>
+          {heading("Check Your Email", <>We’ve sent a 6-digit code to <strong className="font-semibold text-navy-800">{maskedEmail}</strong>. Enter it below to continue.</>)}
+          <OtpInput digits={digits} onChange={setDigits} disabled={busy} />
+          {message && <p role="alert" className={cn(NOTICE, "mt-4")}>{message}</p>}
+          <Button variant="primary" size="lg" type="submit" loading={busy} disabled={!codeComplete} className={cn(SUBMIT, "mt-5")}>{busy ? "Verifying…" : "Verify Code"}</Button>
+          <p className="mt-4 text-center text-sm text-navy-500">
+            Didn’t get it?{" "}
+            {resendIn > 0 ? (
+              <span className="tabular-nums">Resend in {resendIn}s</span>
+            ) : (
+              <button type="button" className={cn(LINK, "tap")} onClick={() => void sendCode()} disabled={busy}>Resend Code</button>
+            )}
+            {needsNewCode && resendIn <= 0 && <span> (request a new code)</span>}
+          </p>
+          {back}
+        </form>
+      )}
+
+      {step === "reset" && (
+        <form className="flex flex-col gap-4" onSubmit={handleReset} noValidate>
+          <div className="-mb-4">{heading("Create a New Password", `Use ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters. You’ll use this to log in next time.`)}</div>
+          <Input
+            id="new-password" type={showPassword ? "text" : "password"} autoComplete="new-password" label="New password" placeholder="Enter new password"
+            leading={<Lock className="size-4" aria-hidden="true" />} className={cn(FIELD, "pr-12")} trailing={eye(showPassword, () => setShowPassword((v) => !v))}
+            value={password} onChange={(event) => setPassword(event.target.value)} error={passwordError}
+          />
+          <Input
+            id="confirm-password" type={showConfirm ? "text" : "password"} autoComplete="new-password" label="Confirm new password" placeholder="Re-enter new password"
+            leading={<Lock className="size-4" aria-hidden="true" />} className={cn(FIELD, "pr-12")} trailing={eye(showConfirm, () => setShowConfirm((v) => !v))}
+            value={confirm} onChange={(event) => setConfirm(event.target.value)} error={confirmError}
+          />
+          {message && <p role="alert" className={NOTICE}>{message}</p>}
+          <Button variant="primary" size="lg" type="submit" loading={busy} className={SUBMIT}>{busy ? "Resetting…" : "Reset Password"}</Button>
+          {needsNewCode && (
+            <button type="button" className={cn(LINK, "tap self-center text-sm")} onClick={() => { setNeedsNewCode(false); void startSending(); }}>Start Again</button>
+          )}
+          <div className="-mt-4 flex flex-col">{back}</div>
+        </form>
+      )}
+
+      {step === "done" && (
+        <div className="flex flex-col">
+          <span aria-hidden="true" className="mb-4 grid size-14 place-items-center rounded-full bg-success-50 text-success-600 ring-1 ring-success-200"><Check className="size-7" /></span>
+          {heading("Password Updated", "You can now log in with your new password.")}
+          <Link href="/" className={buttonClass("primary", "lg", SUBMIT)}>Back to Login</Link>
+        </div>
+      )}
+    </AuthShell>
   );
 }
 
-function EyeIcon() {
-  return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
+const STEPS = [
+  ["Your email", "We send a 6-digit code to it"],
+  ["The code", "Enter it to show it is really you"],
+  ["New password", "Set it and sign in again"],
+] as const;
+const LINK = "rounded font-semibold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35";
+const NOTICE = "rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-700";
+const FIELD = "min-h-12 sm:min-h-12";
+const SUBMIT = "min-h-12 w-full text-[15px]";

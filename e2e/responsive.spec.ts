@@ -31,7 +31,6 @@ const PAGES = [
   { path: "/", signedIn: false },
   { path: "/dashboard", signedIn: true },
   { path: "/dashboard/employees", signedIn: true },
-  { path: "/dashboard/followups", signedIn: true },
   { path: "/dashboard/professionals", signedIn: true },
   { path: "/dashboard/tasks", signedIn: true },
   { path: "/dashboard/settings", signedIn: true },
@@ -52,20 +51,18 @@ const seedContacts = Array.from({ length: 12 }, (_, i) => ({
   assigned_to: { id: 4, name: "Sam Sales" },
   created_by: { id: 1, name: "Ada Admin" },
   created_at: "2026-09-30T08:40:00",
-  is_verified: i % 2 === 0,
-  missing_fields: i % 2 === 0 ? [] : ["address", "location", "house_stage"],
 }));
 
 async function stubBackends(page: Page) {
   await mockApi(page);
-  await page.route("http://localhost:8000/contacts**", (route) => {
+  await page.route("http://localhost:8000/api/v1/contacts**", (route) => {
     const path = new URL(route.request().url()).pathname;
     const cors = { "access-control-allow-origin": "*" };
     if (path === "/contacts") return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ items: seedContacts, total: 40, skip: 0, limit: 12 }) });
     if (path === "/contacts/profession-types") return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify([{ value: "plumber", label: "Plumber" }]) });
     return route.fallback();
   });
-  await page.route("http://localhost:8000/lead-sources", (route) =>
+  await page.route("http://localhost:8000/api/v1/lead-sources", (route) =>
     route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify([{ id: 1, name: "Facebook Campaign", slug: "facebook" }]) }),
   );
   // Next route handlers under /api talk to MySQL, which isn't available in e2e: answer with empty data.

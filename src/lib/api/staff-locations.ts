@@ -1,37 +1,37 @@
-import { ApiError, request } from "./auth";
+import { apiCall } from "./auth";
 
-export type StaffState = "moving" | "stuck" | "location_disabled" | "connection_lost" | "signed_out";
+export type StaffState = "moving" | "idle" | "connection_lost";
 
-export type StaffLocation = {
+export type LiveStaff = {
   userId: number;
   name: string;
   phone: string | null;
   latitude: number | null;
   longitude: number | null;
-  address: string | null;
   recordedAt: string | null;
   state: StaffState;
   colorIndex: number;
+  onDuty?: boolean;
+  /** Set when a checked-in person's location stopped arriving (UTC). */
+  missingSince?: string | null;
 };
 
-export type RoutePoint = { latitude: number; longitude: number; address: string | null; recordedAt: string; state: string };
-export type StaffRoute = { points: RoutePoint[]; stops?: { address: string | null; arrivedAt: string; leftAt: string }[]; distanceMeters: number; firstSeen?: string | null; lastSeen?: string | null };
+export type RoutePoint = { latitude: number; longitude: number; recordedAt: string; state: string };
 
-function authed<T>(path: string, accessToken: string) {
-  return request<T>(path, { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
-}
+export type TimelineEvent = {
+  type: "contact_added" | "lead_added" | "field_visit" | "activity";
+  timestamp: string;
+  label: string;
+  lat: number | null;
+  lng: number | null;
+  entity_id: number;
+  entity_type: "contact" | "lead";
+};
 
-export async function listLiveStaff(accessToken: string) {
-  try {
-    const result = await authed<StaffLocation[] | { staff: StaffLocation[] }>("/staff/locations/live", accessToken);
-    return Array.isArray(result) ? result : result.staff ?? [];
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) throw new ApiError("invalid_credentials", "Your session has expired. Please sign in again.", 401);
-    if (error instanceof ApiError && error.status === 403) throw new ApiError("forbidden", "Only admins and managers can view the field map.", 403);
-    throw error;
-  }
-}
+export type DayTimeline = { route: RoutePoint[]; events: TimelineEvent[] };
 
-export async function getStaffRoute(accessToken: string, userId: number, date: string) {
-  return authed<StaffRoute>(`/staff/locations/history?userId=${userId}&date=${encodeURIComponent(date)}`, accessToken);
-}
+export const listLiveStaff = (token: string) =>
+  apiCall<LiveStaff[]>(token, "GET", "/staff/locations/live");
+
+export const getDayTimeline = (token: string, userId: number, date: string) =>
+  apiCall<DayTimeline>(token, "GET", `/staff/locations/day-timeline?userId=${userId}&date=${encodeURIComponent(date)}`);

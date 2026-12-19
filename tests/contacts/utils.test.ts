@@ -5,18 +5,12 @@ import type { Contact } from "@/features/contacts/utils";
 const baseContact = (overrides: Partial<Contact> = {}): Contact => ({
   id: 1, kind: "consumer", name: "Test Contact", phone: "+919000000001",
   source: "Meta", address: undefined, district: "Kozhikode",
-  assignedTo: "Sam Sales", assignedToId: 4, createdAt: "2026-10-01T09:00:00",
-  isVerified: true, missingFields: [], ...overrides,
+  assignedTo: "Sam Sales", assignedToId: 4, createdAt: "2026-10-01T09:00:00", ...overrides,
 });
 
 describe("blankContact", () => {
   it("defaults to consumer type", () => {
     expect(blankContact.contactType).toBe("consumer");
-  });
-
-  it("has empty dealer fields", () => {
-    expect(blankContact.dealerOwnerName).toBe("");
-    expect(blankContact.dealerEmail).toBe("");
   });
 
   it("has empty partner type and house stage", () => {
@@ -36,15 +30,8 @@ describe("toForm", () => {
     expect(form.contactType).toBe("consumer");
   });
 
-  it("always initialises dealer fields to empty strings (dealer detail is loaded async)", () => {
-    const form = toForm(baseContact({ kind: "dealer" }));
-    expect(form.contactType).toBe("dealer");
-    expect(form.dealerOwnerName).toBe("");
-    expect(form.dealerEmail).toBe("");
-  });
-
   it("maps a partner contact and preserves partner type from the list row", () => {
-    const form = toForm(baseContact({ kind: "partner", profession: "plumber" }));
+    const form = toForm(baseContact({ kind: "partner", partnerType: "plumber" }));
     expect(form.contactType).toBe("partner");
     expect(form.partnerType).toBe("plumber");
   });
@@ -81,14 +68,12 @@ describe("TYPE_TABS", () => {
     expect(labels).toContain("All Contacts");
     expect(labels).toContain("Consumer");
     expect(labels).toContain("Partner");
-    expect(labels).toContain("Dealer");
   });
 });
 
 describe("KIND_LABELS", () => {
-  it("names all three contact types", () => {
+  it("names both contact types", () => {
     expect(KIND_LABELS.consumer).toBe("Consumer");
     expect(KIND_LABELS.partner).toBe("Partner");
-    expect(KIND_LABELS.dealer).toBe("Dealer");
   });
 });

@@ -1,23 +1,22 @@
-import { ApiError, request, type Employee } from "./auth";
+import { apiCall, ApiError, type Employee } from "./auth";
 
 export type { Employee };
 
-/** Mirrors the Employees section of the parent API.md. */
-export const EMPLOYEE_ROLES = ["admin", "manager", "sales_executive"] as const;
-export type EmployeeRole = (typeof EMPLOYEE_ROLES)[number];
-
 export type EmployeeList = { items: Employee[]; total: number; skip: number; limit: number };
 
-export const EMPLOYEE_BRANCHES = ["malappuram", "perinthalmanna", "kottakkal"] as const;
-export type EmployeeBranch = (typeof EMPLOYEE_BRANCHES)[number];
+/** A branch code from GET /branches (Settings → Branches). The list is per company, so it is not hardcoded here. */
+export type EmployeeBranch = string;
 
 export type EmployeeCreate = {
   name: string;
   email: string;
   phone?: string;
-  role?: EmployeeRole;
+  /** A role slug from GET /roles; the backend checks it exists. */
+  role?: string;
   branch?: EmployeeBranch | null;
   is_field_staff?: boolean;
+  /** The manager this employee reports to. Affects "team" data scope visibility. */
+  manager_id?: number | null;
   password: string;
 };
 
@@ -26,6 +25,7 @@ export type EmployeeUpdate = Partial<Omit<EmployeeCreate, "phone">> & {
   phone?: string | null;
   branch?: EmployeeBranch | null;
   is_active?: boolean;
+  manager_id?: number | null;
 };
 
 const PAGE_SIZE = 100; // API maximum
@@ -35,6 +35,7 @@ const LOG_ENABLED = process.env.NODE_ENV !== "production";
 
 /** Prints to the browser console and, via /api/dev-log, to the `next dev` terminal. */
 function trace(level: "log" | "error", label: string, data?: unknown) {
+  // eslint-disable-next-line no-console -- development only: callers check LOG_ENABLED
   console[level](label, data);
   const payload = data instanceof Error ? { ...data, name: data.name, message: data.message } : data;
   void fetch("/api/dev-log", {
@@ -67,36 +68,35 @@ async function logged<T>(method: string, path: string, body: unknown, call: () =
   }
 }
 
-/** auth.ts maps statuses for the login form; on protected routes 403/404 mean something else. */
-function mapError(error: unknown): unknown {
-  if (!(error instanceof ApiError)) return error;
-  if (error.status === 401) return new ApiError("invalid_credentials", "Your session has expired. Please sign in again.", 401);
-  if (error.status === 403) return new ApiError("forbidden", "You don't have permission to do that.", 403);
-  if (error.status === 404) return new ApiError("unknown", "That employee no longer exists.", 404);
-  return error;
-}
-
 function call<T>(accessToken: string, method: string, path: string, body?: unknown, timeoutMs?: number): Promise<T> {
   return logged(method, path, body, async () => {
     try {
-      return await request<T>(path, {
-        method,
-        headers: { Authorization: `Bearer ${accessToken}`, ...(body ? { "Content-Type": "application/json" } : {}) },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      }, timeoutMs);
+      return await apiCall<T>(accessToken, method, path, body, timeoutMs);
     } catch (error) {
-      throw mapError(error);
+      if (error instanceof ApiError && error.status === 404) {
+        throw new ApiError("unknown", "That employee no longer exists.", 404);
+      }
+      throw error;
     }
   });
 }
 
 /** GET /employees — one page. */
-export function listEmployees(accessToken: string, params: { skip?: number; limit?: number; role?: string; is_active?: boolean; search?: string } = {}) {
+/**
+ * Adds `role` from the backend's `role_slug`, so every screen gets a string, and turns `is_active`
+ * into a boolean: the server sends 1 or 0, which `=== false` and `!==` comparisons get wrong.
+ */
+function withRole(employee: Employee & { role_slug?: string | null }): Employee {
+  return { ...employee, role: employee.role ?? employee.role_slug ?? "", is_active: Boolean(employee.is_active) };
+}
+
+export async function listEmployees(accessToken: string, params: { skip?: number; limit?: number; role?: string; is_active?: boolean; search?: string } = {}) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries({ skip: 0, limit: PAGE_SIZE, ...params })) {
     if (value !== undefined && value !== "") query.set(key, String(value));
   }
-  return call<EmployeeList>(accessToken, "GET", `/employees?${query}`);
+  const list = await call<EmployeeList>(accessToken, "GET", `/employees?${query}`);
+  return { ...list, items: list.items.map(withRole) };
 }
 
 /** Walks every page of GET /employees. The team is small, so filtering is done client-side. */
@@ -113,13 +113,33 @@ export async function listAllEmployees(accessToken: string): Promise<{ employees
 }
 
 /** GET /employees/{id} */
-export const getEmployee = (accessToken: string, id: number) => call<Employee>(accessToken, "GET", `/employees/${id}`);
+export const getEmployee = (accessToken: string, id: number) => call<Employee>(accessToken, "GET", `/employees/${id}`).then(withRole);
 
 /** POST /employees */
-export const createEmployee = (accessToken: string, input: EmployeeCreate) => call<Employee>(accessToken, "POST", "/employees", input);
+export const createEmployee = (accessToken: string, input: EmployeeCreate) => call<Employee>(accessToken, "POST", "/employees", input).then(withRole);
 
 /** PUT /employees/{id} — longer timeout because the backend sends a notification email synchronously. */
-export const updateEmployee = (accessToken: string, id: number, input: EmployeeUpdate) => call<Employee>(accessToken, "PUT", `/employees/${id}`, input, 25_000);
+export const updateEmployee = (accessToken: string, id: number, input: EmployeeUpdate) => call<Employee>(accessToken, "PUT", `/employees/${id}`, input, 25_000).then(withRole);
 
 /** DELETE /employees/{id} — soft delete, 204. */
 export const deleteEmployee = (accessToken: string, id: number) => call<void>(accessToken, "DELETE", `/employees/${id}`);
+
+export type DirectoryEmployee = {
+  id: number;
+  name: string;
+  /** Role slug, e.g. "sales_executive". */
+  role: string;
+  /** Not sent by GET /employees/directory today; use roleLabel(). */
+  role_name?: string;
+  phone: string | null;
+  /** Not sent by GET /employees/directory today. */
+  open_lead_count?: number;
+};
+
+/** "sales_executive" → "Sales Executive". */
+export const roleLabel = (employee: Pick<DirectoryEmployee, "role" | "role_name">): string =>
+  employee.role_name || (employee.role ?? "").split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+/** GET /employees/directory — staff whose role has leads read access, with open lead counts. */
+export const getEmployeeDirectory = (accessToken: string) =>
+  call<DirectoryEmployee[]>(accessToken, "GET", "/employees/directory");

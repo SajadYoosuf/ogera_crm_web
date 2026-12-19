@@ -12,18 +12,32 @@
  * The API modules are mocked, so no network call is made.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { pickDate } from "../helpers/pickDate";
+import { pickOption } from "../helpers/pickOption";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ExpensesPage from "@/app/dashboard/expenses/page";
 import { listAllEmployees } from "@/lib/api/employees";
-import { approveExpense, listExpenses, rejectExpense, type Expense, type ExpenseListResponse } from "@/lib/api/expenses";
+import { approveExpense, listExpenses, rejectExpense, type Expense, type ExpenseListResponse } from "@/features/expenses/api/expenses";
 
-vi.mock("@/lib/api/expenses", () => ({
+vi.mock("@/features/expenses/api/expenses", () => ({
   listExpenses: vi.fn(),
   approveExpense: vi.fn(),
   rejectExpense: vi.fn(),
+  getExpenseSummary: vi.fn(() =>
+    Promise.resolve({
+      pending_count: 3, pending_amount: "1250.00", pending_people: 2, oldest_pending_at: null,
+      approved_month_count: 4, approved_month_amount: "9000.00", rejected_month_count: 1, rejected_month_amount: "300.00",
+    }),
+  ),
 }));
 vi.mock("@/lib/api/employees", () => ({
   listAllEmployees: vi.fn(),
+}));
+vi.mock("@/context/AuthContext", () => ({
+  useAuth: () => ({ user: { role: "manager" }, token: "test-token", isLoading: false }),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 
 const EXPENSE: Expense = {
@@ -67,23 +81,48 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/**
+ * The page draws claims twice: cards for phones and a table from md up (CSS picks one). jsdom applies no
+ * CSS, so both are in the DOM; the tests read and click inside the table.
+ */
+async function claimsTable() {
+  const table = await screen.findByRole("table");
+  await within(table).findByText("Anu Sales");
+  return table;
+}
+
 describe("ExpensesPage", () => {
+  it("shows the waiting claims in the summary, and choosing it filters to pending", async () => {
+    vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
+    render(<ExpensesPage />);
+    await claimsTable();
+
+    const waiting = await screen.findByRole("button", { name: /Waiting for you: 3 claims worth ₹1,250/ });
+    expect(screen.getByText("3 claims from 2 people")).toBeTruthy();
+    expect(screen.getByText("₹9,000")).toBeTruthy();
+
+    fireEvent.click(waiting);
+    await waitFor(() => expect(vi.mocked(listExpenses).mock.lastCall?.[1]).toMatchObject({ status: "pending" }));
+    expect(waiting.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("shows the employee, category and price for each claim", async () => {
     vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
 
     render(<ExpensesPage />);
 
-    expect(await screen.findByText("Anu Sales")).toBeTruthy();
-    expect(screen.getByText("Petrol / Fuel")).toBeTruthy();
-    expect(screen.getByText(/850/)).toBeTruthy();
+    const table = await claimsTable();
+    expect(within(table).getByText("Petrol / Fuel")).toBeTruthy();
+    expect(within(table).getByText(/850/)).toBeTruthy();
   });
 
   it("sends the status tab to the API", async () => {
     vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
     render(<ExpensesPage />);
-    await screen.findByText("Anu Sales");
+    await claimsTable();
 
-    fireEvent.click(screen.getByRole("button", { name: "Rejected" }));
+    // The status filter is a segmented control: one radio per status.
+    fireEvent.click(screen.getByRole("radio", { name: "Rejected" }));
 
     await waitFor(() => {
       expect(vi.mocked(listExpenses).mock.lastCall?.[1]).toMatchObject({ status: "rejected", skip: 0 });
@@ -97,12 +136,11 @@ describe("ExpensesPage", () => {
       total: 1,
     });
     render(<ExpensesPage />);
-    await screen.findByText("Anu Sales");
+    await claimsTable();
 
-    fireEvent.change(await screen.findByRole("combobox"), { target: { value: "3" } });
-    const dateInputs = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
-    fireEvent.change(dateInputs[0], { target: { value: "2026-10-01" } });
-    fireEvent.change(dateInputs[1], { target: { value: "2026-10-24" } });
+    await pickOption("Employee", "Anu Sales");
+    await pickDate("From", "2026-10-01");
+    await pickDate("To", "2026-10-24");
 
     await waitFor(() => {
       expect(vi.mocked(listExpenses).mock.lastCall?.[1]).toMatchObject({
@@ -118,10 +156,10 @@ describe("ExpensesPage", () => {
     vi.mocked(approveExpense).mockResolvedValue({ ...EXPENSE, status: "approved" });
     const confirmSpy = vi.spyOn(window, "confirm");
     render(<ExpensesPage />);
-    await screen.findByText("Anu Sales");
+    const table = await claimsTable();
     const callsBefore = vi.mocked(listExpenses).mock.calls.length;
 
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(table).getByRole("button", { name: "Approve" }));
 
     await waitFor(() => expect(approveExpense).toHaveBeenCalledWith("test-token", 7));
     await waitFor(() => expect(vi.mocked(listExpenses).mock.calls.length).toBeGreaterThan(callsBefore));
@@ -131,9 +169,9 @@ describe("ExpensesPage", () => {
   it("refuses a blank rejection note and sends nothing", async () => {
     vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
     render(<ExpensesPage />);
-    await screen.findByText("Anu Sales");
+    const table = await claimsTable();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(within(table).getByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Reject claim" }));
 
@@ -145,9 +183,9 @@ describe("ExpensesPage", () => {
     vi.mocked(listExpenses).mockResolvedValue(page([EXPENSE]));
     vi.mocked(rejectExpense).mockResolvedValue({ ...EXPENSE, status: "rejected", rejection_reason: "Bill unreadable" });
     render(<ExpensesPage />);
-    await screen.findByText("Anu Sales");
+    const table = await claimsTable();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(within(table).getByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByLabelText(/Rejection note/), { target: { value: "  Bill unreadable  " } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Reject claim" }));

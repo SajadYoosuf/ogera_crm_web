@@ -1,5 +1,68 @@
 @import "tailwindcss";
 
+/* ── Design tokens (Theme 1: navy neutrals + Ogera green action) ─────────────────────────────────
+   Navy is the structure colour: text, borders, sidebar, canvas. Green is only for actions, active
+   states and success. Contrast was checked for every text pair (see docs/ui-redesign-plan.md).
+   Use these utilities (bg-navy-50, text-navy-600, bg-brand-600 ...) in new code, not raw hex. */
+@theme static {
+  --color-navy-50: #f2f6fb;
+  --color-navy-100: #e1e8f0;
+  --color-navy-200: #c4d2e1;
+  --color-navy-300: #a1b2c4;
+  --color-navy-400: #7a8ca6; /* icons, disabled, dividers on navy. Not for text on white (3.4:1). */
+  --color-navy-500: #557392; /* muted text, placeholders: 4.9:1 on white, 4.5:1 on navy-50 */
+  --color-navy-600: #34506d; /* body text: 8.4:1 on white */
+  --color-navy-700: #1b3b5a;
+  --color-navy-800: #112a46; /* sidebar, headings */
+  --color-navy-900: #0a1b2e;
+
+  --color-brand-50: #eaf6f0;
+  --color-brand-100: #cde9db;
+  --color-brand-300: #34d399; /* active marker on the navy sidebar */
+  --color-brand-600: #0e7a4f; /* the action colour: white text 5.4:1 */
+  --color-brand-700: #0b6641; /* hover: 7.0:1 */
+  --color-brand-800: #094f33; /* pressed: 9.6:1 */
+
+  --color-danger-50: #fdecea;
+  --color-danger-200: #f6c6c1;
+  --color-danger-600: #b42318;
+  --color-danger-700: #912018;
+  --color-warning-50: #fdf3dc;
+  --color-warning-200: #f3d9a0;
+  --color-warning-600: #8a5200;
+  --color-info-50: #e8f0fc;
+  --color-info-600: #1d5bbf;
+  --color-success-50: #e6f5ec;
+  --color-success-200: #b6dfc6;
+  --color-success-600: #17703f;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-dialog: 1.25rem;
+
+  /* Shadows are tinted with navy, never grey, and layered: one tight edge plus one soft spread. */
+  --shadow-xs: 0 1px 2px rgb(10 27 46 / 6%);
+  --shadow-sm: 0 1px 3px rgb(10 27 46 / 8%), 0 1px 2px rgb(10 27 46 / 4%);
+  --shadow-md: 0 6px 16px -4px rgb(10 27 46 / 10%), 0 2px 4px rgb(10 27 46 / 5%);
+  --shadow-lg: 0 24px 56px -12px rgb(10 27 46 / 28%), 0 8px 16px -8px rgb(10 27 46 / 14%);
+
+  --animate-dialog-in: dialog-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-drawer-in: drawer-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+}
+
+/* Inter first, Noto Sans Malayalam for Malayalam text (Inter has no Malayalam glyphs). The two
+   variables are set on <html> in src/app/layout.tsx through next/font. */
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-malayalam), ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
 /* Tailwind v4 preflight resets buttons to cursor: default — restore pointer on interactive elements */
 @layer base {
   button:not(:disabled),
@@ -23,693 +86,232 @@
   [aria-disabled="true"] {
     cursor: not-allowed;
   }
+
+  /* Shared native <select> style (single-select dropdowns). Replaces the browser default look with the
+     same border, radius, text colour and focus ring as .crm-input. Lives in @layer base so any Tailwind
+     utility on a select (padding, width, colours) still wins. Multi-selects and listboxes keep their default. */
+  select:not([multiple]):not([size]) {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    min-height: 2.75rem; /* phones keep a comfortable tap target; see the 640px rule below */
+    width: 100%;
+    padding: 0.5rem 2.25rem 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background-color: var(--white);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23557392' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    box-shadow: var(--shadow-xs);
+    outline: none;
+    text-overflow: ellipsis;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  @media (min-width: 640px) {
+    select:not([multiple]):not([size]) { min-height: 2.25rem; }
+  }
+  select:not([multiple]):not([size]):hover:not(:disabled) {
+    border-color: var(--faint);
+  }
+  select:not([multiple]):not([size]):focus-visible {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-ring);
+  }
+  select:not([multiple]):not([size]):disabled {
+    cursor: not-allowed;
+    background-color: var(--subtle);
+    color: var(--muted);
+  }
+  /* Options inherit the field's font so the open list reads like the rest of the app */
+  select:not([multiple]):not([size]) option {
+    color: var(--ink);
+    background-color: var(--white);
+  }
 }
+/* ── Scrollbars ──────────────────────────────────────────────────────────────────────────────────
+   Slim, rounded and quiet until hovered. Chromium and Safari use the pseudo-elements; Firefox gets the
+   standard properties (Chromium ignores the pseudo-elements once those are set, hence the @supports). */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(17 42 70 / 22%); border: 3px solid transparent; border-radius: 999px; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(14 122 79 / 65%); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(17 42 70 / 28%) transparent; }
+}
+
+/* ── Ogera signature ─────────────────────────────────────────────────────────────────────────────
+   One recognisable accent used the same way everywhere: a deep emerald gradient with a thin top
+   highlight and a soft green glow. It marks the single most important thing on a screen (the primary
+   button, the active tab, a switch that is on, the filled part of a bar), never decoration.
+   Both ends keep white text above 4.5:1 contrast. */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #10855a 0%, #0b6641 100%);
+}
+@utility shadow-brand {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(11 102 65 / 35%), 0 8px 16px -8px rgb(14 122 79 / 55%);
+}
+/* Page background: the pale canvas with a faint emerald glow top right and a navy one bottom right.
+   The left edge stays the plain canvas colour so the sidebar notch blends in. */
+@utility bg-app-mesh {
+  background-color: var(--shell-canvas);
+  background-image:
+    radial-gradient(900px 520px at 100% -5%, rgb(16 133 90 / 13%), transparent 65%),
+    radial-gradient(760px 520px at 100% 105%, rgb(27 59 90 / 9%), transparent 65%),
+    radial-gradient(520px 380px at 62% 18%, rgb(16 133 90 / 5%), transparent 70%);
+  background-attachment: fixed;
+}
+/* Frosted glass: a translucent white surface that lets the page glow show through, lit from the top edge. */
+@utility bg-glass {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 72%));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+@utility shadow-glass {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 90%), 0 1px 2px rgb(17 42 70 / 6%), 0 10px 28px -12px rgb(17 42 70 / 22%);
+}
+@utility shadow-glass-lift {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 95%), 0 2px 4px rgb(17 42 70 / 6%), 0 18px 36px -14px rgb(11 102 65 / 35%);
+}
+@utility shadow-card {
+  box-shadow: 0 1px 2px rgb(17 42 70 / 5%), 0 6px 16px -10px rgb(17 42 70 / 14%);
+}
+
+/* ── App shell colours ───────────────────────────────────────────────────────────────────────────
+   EDIT HERE to restyle the sidebar and page frame. Everything in the sidebar, the active-item notch
+   and the page background reads these variables, so changing them changes the whole shell.
+
+   Preset A (default): deep navy sidebar, pale page.
+   Preset B (brand green): replace the values below with
+     --shell-bg: #0B3D2E;  --shell-hover: rgb(255 255 255 / 9%);  --shell-border: rgb(255 255 255 / 12%);
+     --shell-fg: #CFE7DA;  --shell-muted: #8DBBA5;  --shell-icon: #8DBBA5;
+   Preset C (light sidebar): replace with
+     --shell-bg: #FFFFFF;  --shell-hover: #F2F6FB;  --shell-border: #E1E8F0;  --shell-fg: #34506D;
+     --shell-fg-strong: #0A1B2E;  --shell-muted: #557392;  --shell-icon: #7A8CA6;  --shell-logo-bg: #112A46;
+   The notch takes --shell-canvas (the page colour), so it only reads well when the sidebar is clearly
+   darker or lighter than the page. */
+:root {
+  --shell-bg: #0b5c40;                        /* sidebar background (solid fallback) */
+  --shell-bg-image: linear-gradient(170deg, #107a53 0%, #0b5c40 48%, #07402d 100%); /* sidebar gradient; set to none for a flat colour */
+  --shell-canvas: #f1f6f3;                    /* page background, and the colour of the active-item notch */
+  --shell-fg: #d3eee0;                        /* inactive item text */
+  --shell-fg-strong: #ffffff;                 /* hovered item text, brand name, user name */
+  --shell-muted: #92cfb2;                     /* group titles, role under the user name */
+  --shell-icon: #92cfb2;                      /* inactive item icons */
+  --shell-hover: rgb(255 255 255 / 10%);      /* hovered item background */
+  --shell-border: rgb(255 255 255 / 13%);     /* dividers inside the sidebar */
+  --shell-logo-bg: rgb(255 255 255 / 14%);    /* tile behind the logo */
+  --shell-active-fg: var(--color-navy-900);   /* active item text (sits on the canvas colour) */
+  --shell-active-icon: var(--color-brand-600);/* active item icon */
+}
+
 :root {
   /* Light theme only. Pinned so native form controls stay light even when the OS is in dark mode. */
   color-scheme: light;
 
-  /* Two-colour system: blue + white. Everything else is neutral structure. */
-  --blue: #1d7ac4;
-  --blue-hover: #17669f;
-  --blue-dark: #09152b;
-  --blue-soft: #eff6fc;
-  --blue-ring: rgb(29 122 196 / 14%);
-
+  /* Older variable names, now pointing at the Theme 1 tokens. The names are kept so existing code
+     keeps working: --blue is the focus and action colour (now Ogera green). Do not use in new code;
+     use the navy-* and brand-* utilities instead. */
+  --blue: var(--color-brand-600);
+  --blue-hover: var(--color-brand-700);
+  --blue-dark: var(--color-navy-900);
+  --blue-soft: var(--color-brand-50);
+  --blue-ring: rgb(14 122 79 / 20%);
 
   --white: #ffffff;
-  --ink: #101828;
-  --text: #344054;
-  --muted: #667085;
-  --faint: #98a2b3;
-  --line: #e4e7ec;
-  --line-soft: #f0f2f5;
-  --subtle: #f9fafb;
+  --ink: var(--color-navy-800);
+  --text: var(--color-navy-600);
+  --muted: var(--color-navy-500);
+  --faint: var(--color-navy-300);
+  --line: var(--color-navy-200);
+  --line-soft: var(--color-navy-100);
+  --subtle: var(--color-navy-50);
 
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --danger-line: #fecdca;
+  --danger: var(--color-danger-600);
+  --danger-soft: var(--color-danger-50);
+  --danger-line: var(--color-danger-200);
 
   --radius-sm: 8px;
   --radius: 10px;
   --radius-lg: 12px;
-  --shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
-  --shadow-sm: 0 1px 3px rgb(16 24 40 / 8%);
-  --shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
-  --shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--white); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
-button, input, select, textarea { font: inherit; }
+/* One knob for the whole app's scale: every rem-based size (text-sm, text-base, spacing, control heights) follows it.
+   15px keeps Inter crisp and dense enough for tables, while px-based sizes (text-[13px]) stay as written. */
+html { font-size: 15px; }
+/* Touch screens (phones, tablets): back to 16px, so the kit's min-h-11 tap targets are a true 44px instead of 41px.
+   Mouse-driven desktops keep the denser 15px scale. */
+@media (pointer: coarse) {
+  html { font-size: 16px; }
+  /* iOS Safari zooms the whole page when a field with text under 16px gets focus. !important because the
+     kit and .crm-* classes set text-sm on fields; this only raises the size, on touch screens. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
+body { margin: 0; background: var(--white); color: var(--text); font-family: var(--font-sans); font-optical-sizing: auto; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+/* In @layer base, so text-* utilities on a field or button still set its size. */
+@layer base { button, input, select, textarea { font: inherit; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
+/* Legacy form classes, restyled to the Theme 1 tokens. New code should use the components in
+   src/components/ui (Input, Select, Textarea, Field), which add labels, hints and error wiring.
+   In @layer components so a utility on the same element wins: `crm-input pl-9` must really get the
+   36px left padding that leaves room for a search icon. Unlayered, these rules beat every utility. */
+@layer components {
 .crm-field-label {
-  @apply flex flex-col gap-1.5 text-xs font-semibold text-gray-700;
+  @apply flex flex-col gap-1.5 text-xs font-medium text-navy-700;
 }
 
 .crm-input {
-  @apply min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-select {
-  @apply min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply min-h-11 sm:min-h-9 w-full rounded-control border border-navy-200 bg-white px-3 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-textarea {
-  @apply w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 shadow-xs outline-none transition-colors placeholder:text-gray-400 hover:border-gray-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500;
+  @apply w-full rounded-control border border-navy-200 bg-white px-3 py-2.5 text-sm font-medium text-navy-800 shadow-xs outline-none transition-[border-color,box-shadow] duration-150 placeholder:font-normal placeholder:text-navy-500 hover:border-navy-300 focus:border-brand-600 focus:ring-[3px] focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-500;
 }
 
 .crm-section {
-  @apply rounded-xl border border-gray-200 bg-white p-4 shadow-xs;
+  @apply rounded-card border border-navy-200 bg-white p-4 shadow-xs;
 }
 
 .crm-section-title {
-  @apply text-sm font-bold text-[#0a192f];
+  @apply text-sm font-semibold text-navy-800;
 }
-
-/* ── Login (matches the Login — Desktop design) ───────────────────────── */
-.login-page {
-  display: flex;
-  flex-wrap: wrap;
-  min-height: 100vh;
-  min-height: 100dvh;
-  font-family: var(--font-dm-sans), system-ui, sans-serif;
-  color: #111418;
-  background: #ffffff;
-}
-/* Malayalam mode: every text role uses the Malayalam face, since Sora and DM Sans have no Malayalam glyphs */
-.login-page.is-ml {
-  --font-sora: var(--font-malayalam);
-  --font-dm-sans: var(--font-malayalam);
-}
-/* Malayalam script wraps to more lines, so tighten line heights and sizes to keep the page in one screen */
-.login-page.is-ml .login-headline {
-  font-size: clamp(30px, calc(var(--avail) * 0.06), 56px);
-  line-height: 1.16;
-}
-.login-page.is-ml .login-lede {
-  font-size: clamp(14px, 1.9vh, 17px);
-  line-height: 1.38;
-}
-.login-page.is-ml .login-malayalam {
-  font-size: clamp(16px, 2.3vh, 20px);
-  line-height: 1.3;
-}
-
-/* Brand panel */
-.login-brand {
-  position: relative;
-  flex: 1 1 560px;
-  min-width: 0;
-  --avail: calc(100dvh - var(--brand-top, 0px));
-  padding: var(--brand-top, clamp(20px, 6vh, 88px)) 112px clamp(40px, 11vh, 100px);
-  box-sizing: border-box;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(12px, calc(var(--avail) * 0.04), 40px);
-  background-color: #0e4d3a;
-  color: #ffffff;
-}
-.login-brand::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(255 255 255 / 6%) 0%, rgb(0 0 0 / 22%) 100%);
-  pointer-events: none;
-}
-.login-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.login-brand-inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(10px, calc(var(--avail) * 0.04), 40px);
-}
-.login-logo-chip {
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
-}
-.login-logo-chip img {
-  display: block;
-  width: auto;
-  height: clamp(48px, 8.5vh, 82px);
-  aspect-ratio: 108 / 82;
-  object-fit: contain;
-}
-.login-headline-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  max-width: 560px;
-}
-.login-headline {
-  margin: 0 0 clamp(16px, calc(var(--avail) * 0.058), 50px);
-  font-family: var(--font-sora), sans-serif;
-  font-size: clamp(34px, calc(var(--avail) * 0.071), 64px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-}
-.login-malayalam {
-  margin: 0 0 clamp(8px, calc(var(--avail) * 0.026), 24px);
-  font-family: var(--font-malayalam), sans-serif;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: #7ee2a8;
-}
-.login-lede {
-  margin: 0;
-  font-size: clamp(15px, 2.1vh, 19px);
-  line-height: 1.5;
-  color: rgb(255 255 255 / 88%);
-}
-.login-brand-bottom {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, calc(var(--avail) * 0.078), 50px);
-}
-.login-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(8px, 1.6vh, 12px);
-}
-.login-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: clamp(6px, 1.2vh, 10px) clamp(12px, 1.6vh, 16px);
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
-  font-size: 15px;
-  font-weight: 500;
-}
-.login-pill svg {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: #7ee2a8;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.login-copyright {
-  position: relative;
-  margin: 0;
-  font-size: 14px;
-  color: rgb(255 255 255 / 70%);
-}
-
-/* Form panel */
-.login-side {
-  flex: 1 1 480px;
-  min-width: 0;
-  padding: clamp(24px, 6vh, 56px) 72px;
-  box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #ffffff;
-}
-.login-card {
-  width: 100%;
-  max-width: 400px;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, 6vh, 56px);
-}
-.login-topbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-.login-brandname {
-  font-family: var(--font-sora), sans-serif;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.login-lang {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: #f1f3f4;
-}
-.login-lang button {
-  height: 36px;
-  min-width: 44px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  color: #5b616a;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 150ms, color 150ms;
-}
-.login-lang button[lang="ml"] {
-  font-family: var(--font-malayalam), sans-serif;
-}
-.login-lang button[aria-pressed="true"] {
-  background: #ffffff;
-  color: #111418;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
-}
-.login-lang button:focus-visible {
-  outline: 2px solid #111418;
-  outline-offset: 2px;
-}
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(18px, 3.4vh, 28px);
-}
-.login-form-title {
-  margin: 0;
-  font-family: var(--font-sora), sans-serif;
-  font-size: clamp(28px, 4.4vh, 34px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-.login-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.login-field label {
-  color: #3a3f46;
-  font-size: 14px;
-  font-weight: 600;
-}
-.login-input-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.login-input {
-  width: 100%;
-  height: clamp(42px, 6vh, 48px);
-  min-width: 0;
-  padding: 0 2px;
-  border: none;
-  border-bottom: 1.5px solid #d5d8dc;
-  border-radius: 0;
-  background: transparent;
-  color: #111418;
-  font: inherit;
-  font-size: 17px;
-}
-.login-input.has-toggle {
-  padding-right: 48px;
-}
-.login-input::placeholder {
-  color: #8a9099;
-}
-.login-input:focus {
-  outline: none;
-  border-bottom-color: #111418;
-}
-.login-input:-webkit-autofill {
-  -webkit-text-fill-color: #111418;
-  box-shadow: inset 0 0 0 100px #ffffff;
-}
-.login-eye {
-  position: absolute;
-  right: 0;
-  display: flex;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  color: #5b616a;
-  cursor: pointer;
-}
-.login-eye:focus-visible {
-  outline: 2px solid #111418;
-  outline-offset: 2px;
-}
-.login-message {
-  margin: 0;
-  padding: 11px 13px;
-  border: 1px solid var(--danger-line);
-  border-radius: var(--radius);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: 0.84rem;
-}
-.login-message-warn {
-  border-color: #f3d38a;
-  background: #fff8e6;
-  color: #8a5a00;
-}
-.login-submit {
-  height: clamp(44px, 6.4vh, 52px);
-  border: none;
-  border-radius: 10px;
-  background: #111418;
-  color: #ffffff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 150ms;
-}
-.login-submit:hover:not(:disabled) {
-  background: #2a2f36;
-}
-.login-submit:focus-visible {
-  outline: 2px solid #111418;
-  outline-offset: 2px;
-}
-.login-submit:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
-.login-links {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  color: #5b616a;
-  font-size: 15px;
-}
-.login-links p {
-  margin: 0;
-  text-align: center;
-}
-.login-links a {
-  color: #111418;
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-
-/* No-web-access panel — shown when a non-admin/manager tries to sign in on the website */
-.login-no-access {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 36px 28px 32px;
-  text-align: center;
-}
-.login-no-access-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: #eff6fc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--blue);
-  flex-shrink: 0;
-}
-.login-no-access-title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.3;
-}
-.login-no-access-body {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--muted);
-  line-height: 1.6;
-  max-width: 300px;
-}
-.login-no-access-back {
-  margin-top: 4px;
-  padding: 10px 24px;
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: 600;
-  transition: border-color 0.15s, background 0.15s;
-}
-.login-no-access-back:hover {
-  border-color: var(--blue);
-  background: var(--blue-soft);
-  color: var(--blue);
-}
-
-/* Forgot password (shares the login layout) */
-.login-back {
-  align-self: flex-start;
-  color: #5b616a;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.login-back:hover {
-  color: #0e4d3a;
-}
-.login-form-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.login-note {
-  margin: 0;
-  color: #5b616a;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.login-note strong {
-  color: #111418;
-}
-.login-field-title {
-  color: #3a3f46;
-  font-size: 14px;
-  font-weight: 600;
-}
-.login-field-error {
-  margin: 0;
-  color: #c0392b;
-  font-size: 13px;
-}
-.login-otp-row {
-  display: flex;
-  gap: 10px;
-}
-.login-otp-box {
-  width: 100%;
-  max-width: 52px;
-  height: 56px;
-  border: 1.5px solid #d5d8dc;
-  border-radius: 10px;
-  background: #fafafb;
-  color: #111418;
-  font: inherit;
-  font-size: 22px;
-  font-weight: 700;
-  text-align: center;
-}
-.login-otp-box:focus {
-  outline: none;
-  border-color: #0e4d3a;
-  background: #ffffff;
-}
-.login-otp-box:disabled {
-  opacity: 0.6;
-}
-.login-links-line {
-  margin: 0;
-  color: #5b616a;
-  font-size: 14px;
-  text-align: center;
-}
-.login-text-button {
-  padding: 0;
-  border: none;
-  background: none;
-  color: #111418;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.login-text-button:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-.login-success {
-  align-items: center;
-  gap: 18px;
-  padding: 20px 0;
-  text-align: center;
-}
-.login-success-icon {
-  display: flex;
-  width: 60px;
-  height: 60px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #eaf8ef;
-}
-.login-submit-link {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  text-decoration: none;
-}
-
-/* Sending-code screen */
-.login-sending {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  animation: login-fade 0.5s ease both;
-}
-.login-sending-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-  padding: 8px 0 4px;
-  text-align: center;
-}
-.login-sending-body .login-form-stack {
-  align-items: center;
-  max-width: 320px;
-}
-.login-ring {
-  position: relative;
-  display: flex;
-  width: 108px;
-  height: 108px;
-  align-items: center;
-  justify-content: center;
-}
-.login-ring-spin {
-  position: absolute;
-  inset: 0;
-  width: 108px;
-  height: 108px;
-  animation: login-spin 1.2s linear infinite;
-}
-.login-ping {
-  position: absolute;
-  border-radius: 50%;
-  background: #7ee2a8;
-  animation: login-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-.login-ping-1 {
-  inset: 0;
-  opacity: 0.18;
-}
-.login-ping-2 {
-  inset: 12px;
-  opacity: 0.26;
-  animation-delay: 0.35s;
-}
-.login-ring-core {
-  position: relative;
-  display: flex;
-  width: 58px;
-  height: 58px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 10px 24px rgb(17 18 20 / 14%);
-}
-.login-secure-pill {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: rgb(14 77 58 / 7%);
-  color: #0e4d3a;
-  font-size: 13px;
-  font-weight: 600;
-}
-@keyframes login-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes login-ping {
-  0% { transform: scale(1); }
-  75%, 100% { transform: scale(1.9); opacity: 0; }
-}
-@keyframes login-fade {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .login-ring-spin,
-  .login-ping,
-  .login-sending {
-    animation: none;
-  }
 }
 
 .eyebrow { margin: 0 0 10px; font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 
-/* Tablet and phone: stack the panels, keep the brand block short */
-@media (max-width: 900px) {
-  .login-brand,
-  .login-side {
-    min-height: auto;
-  }
-  .login-brand {
-    padding: 40px 24px 32px;
-  }
-  .login-side {
-    padding: 40px 24px;
-  }
-  .login-headline {
-    font-size: 44px;
-    margin-bottom: 20px;
-  }
-  .login-art {
-    display: none;
-  }
+/* Performance page: bars grow in once when the data first lands. Motion answers a load, not a hover. */
+@keyframes perf-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
-@media (max-width: 440px) {
-  .login-brand,
-  .login-side {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .login-headline {
-    font-size: 36px;
-  }
-  .login-lede {
-    font-size: 16px;
-  }
-  .login-malayalam {
-    font-size: 18px;
-  }
-  .login-card {
-    gap: 40px;
-  }
+.perf-grow {
+  transform-origin: left center;
+  animation: perf-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .perf-grow { animation: none; }
+}
+
+/* Touch screens: tablets get the same 44px tap targets as phones. The kit shrinks controls to 36px from the sm
+   breakpoint for mouse users; on a coarse pointer (a finger) that shrink is undone. .tap / .tap-square are hooks
+   set by the shared kit (Button, fields, menus, segmented control, pager, FilterSelect, top bar). Unlayered and
+   last in the file, so it wins over Tailwind's utilities and the .crm-* field classes above. */
+@media (pointer: coarse) {
+  .tap, .crm-input, .crm-select { min-height: 2.75rem; }
+  .tap-square { min-height: 2.75rem; min-width: 2.75rem; }
 }
