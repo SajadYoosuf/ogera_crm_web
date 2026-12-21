@@ -181,9 +181,15 @@ export default function LeadsView() {
     },
     // Staff only ever see their own leads, so filtering by assignee means nothing to them.
     ...(canManage
-      ? [{ key: "assigned_to", label: "Assigned to", value: list.filters.assigned_to, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) }]
+      ? [
+          { key: "assigned_to", label: "Assigned to", value: list.filters.assigned_to, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) },
+          { key: "created_by", label: "Created by", value: list.filters.created_by, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) },
+        ]
       : []),
   ];
+
+  // When the list is filtered by who added the lead, the count above the list says so ("23 leads created by Ahmed").
+  const createdByName = list.filters.created_by ? employees.find((emp) => String(emp.id) === list.filters.created_by)?.name ?? "" : "";
 
   function handleFilterMenuChange(key: string, value: string) {
     if (key === "source_id") list.changeFilter("source_id", value ? Number(value) : "");
@@ -253,6 +259,7 @@ export default function LeadsView() {
       status: f.status || undefined,
       source_id: f.source_id !== "" ? Number(f.source_id) : undefined,
       assigned_to: f.assigned_to ? Number(f.assigned_to) : undefined,
+      created_by: f.created_by ? Number(f.created_by) : undefined,
       date_from: f.date_from || undefined,
       date_to: f.date_to || undefined,
       search: list.submittedSearch.trim() || undefined,
@@ -329,7 +336,7 @@ export default function LeadsView() {
           <p className="text-sm text-navy-500">
             {list.isLoading && !list.total
               ? "Loading leads…"
-              : <><span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> {filtered ? "matching leads" : list.total === 1 ? "lead" : "leads"}</>}
+              : <><span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> {createdByName ? `${list.total === 1 ? "lead" : "leads"} created by ${createdByName}` : filtered ? "matching leads" : list.total === 1 ? "lead" : "leads"}</>}
           </p>
           <div className="ml-auto flex items-center gap-2">
             {/* Import, export and bulk assign: admin/manager + fine-grained permission. */}
@@ -575,11 +582,12 @@ export default function LeadsView() {
             status: list.filters.status || undefined,
             source_id: list.filters.source_id !== "" ? list.filters.source_id : undefined,
             assigned_to: list.filters.assigned_to ? Number(list.filters.assigned_to) : undefined,
+            created_by: list.filters.created_by ? Number(list.filters.created_by) : undefined,
             date_from: list.filters.date_from || undefined,
             date_to: list.filters.date_to || undefined,
             search: list.search || undefined,
           }}
-          extraFilterCount={[list.filters.assigned_to, list.search].filter(Boolean).length}
+          extraFilterCount={[list.filters.assigned_to, list.filters.created_by, list.search].filter(Boolean).length}
         />
       )}
     </div>

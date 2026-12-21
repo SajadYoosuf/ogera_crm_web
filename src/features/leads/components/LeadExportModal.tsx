@@ -35,7 +35,7 @@ export default function LeadExportModal({ initial, extraFilterCount, statuses, s
     if (!token) return;
     let cancelled = false;
     listLeads(token, {
-      limit: 1, status: filters.status, source_id: filters.source_id, assigned_to: filters.assigned_to,
+      limit: 1, status: filters.status, source_id: filters.source_id, assigned_to: filters.assigned_to, created_by: filters.created_by,
       search: filters.search, date_from: filters.date_from, date_to: filters.date_to,
     }).then((result) => { if (!cancelled) setCounted({ key: filterKey, total: result.total }); })
       .catch(() => { if (!cancelled) setCounted({ key: filterKey, total: null }); });

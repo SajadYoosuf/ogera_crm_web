@@ -24,12 +24,14 @@ export type LeadFilters = {
   status: LeadStatus | "";
   source_id: number | "";
   assigned_to: string;
+  /** Employee id (as text) of who added the lead. */
+  created_by: string;
   /** YYYY-MM-DD, or "" for open-ended — passed to GET /leads as created_from/created_to. */
   date_from: string;
   date_to: string;
 };
 
-export const NO_FILTERS: LeadFilters = { status: "", source_id: "", assigned_to: "", date_from: "", date_to: "" };
+export const NO_FILTERS: LeadFilters = { status: "", source_id: "", assigned_to: "", created_by: "", date_from: "", date_to: "" };
 
 /**
  * Where the user left the list (search, filters, page, scroll) is kept for this browser tab, so opening a lead
@@ -140,6 +142,7 @@ export function useLeadsList() {
         status: filters.status || undefined,
         source_id: filters.source_id !== "" ? filters.source_id : undefined,
         assigned_to: filters.assigned_to ? Number(filters.assigned_to) : undefined,
+        created_by: filters.created_by ? Number(filters.created_by) : undefined,
         date_from: filters.date_from || undefined,
         date_to: filters.date_to || undefined,
         search: submittedSearch || undefined,
