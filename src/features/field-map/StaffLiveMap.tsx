@@ -10,7 +10,9 @@ import { getDayTimeline, listLiveStaff, type DayTimeline, type LiveStaff } from 
 import { DayPanel, TeamPanel } from "./FieldMapPanels";
 import { buildDay, coordKey, hasPosition, stopNumbers, summarise, teamRows, todayIst, type TeamRow } from "./fieldMapModel";
 import { reverseGeocode, type Address } from "./geocode";
-import MapCanvas, { type FitRequest, type FocusRequest, type Insets, type LatLng } from "./MapCanvas";
+import MapCanvas, { type FitRequest, type FocusRequest, type Insets, type LatLng, type RouteLine } from "./MapCanvas";
+import { movePoints, sortRoute } from "./roadRoute";
+import { roadKey, useRoadRoutes } from "./useRoadRoutes";
 import { formatTime } from "./MissingLocationAlert";
 
 /*
@@ -203,8 +205,30 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   // Live positions belong to today only.
   const onMap = isToday ? staff : [];
   const selectedRow = rows.find((r) => r.userId === selectedId) ?? null;
-  const entries = useMemo(() => (timeline ? buildDay(timeline) : []), [timeline]);
-  const summary = useMemo(() => (timeline && timeline.route.length + timeline.events.length > 0 ? summarise(timeline, entries) : null), [timeline, entries]);
+  const dayEntries = useMemo(() => (timeline ? buildDay(timeline) : []), [timeline]);
+  // Journeys fitted to roads: the line follows the street and the km is the road length, not the straight line between pings.
+  const roads = useRoadRoutes(timeline?.route ?? [], dayEntries);
+  const entries = useMemo(
+    () => dayEntries.map((e) => (e.kind === "move" && roads.paths[roadKey(e)] ? { ...e, distance: roads.paths[roadKey(e)].distance } : e)),
+    [dayEntries, roads.paths],
+  );
+  const summary = useMemo(() => {
+    if (!timeline || timeline.route.length + timeline.events.length === 0) return null;
+    const base = summarise(timeline, entries);
+    // The day's km is the sum of its journeys. Pings while standing still are not travel, so they add nothing.
+    const onRoad = entries.some((e) => e.kind === "move" && roads.paths[roadKey(e)]);
+    return onRoad ? { ...base, distance: entries.reduce((sum, e) => sum + (e.kind === "move" ? e.distance : 0), 0) } : base;
+  }, [timeline, entries, roads.paths]);
+  const routeLines = useMemo<RouteLine[]>(() => {
+    const sorted = sortRoute(timeline?.route ?? []);
+    return dayEntries.flatMap((e): RouteLine[] => {
+      if (e.kind !== "move") return [];
+      const road = roads.paths[roadKey(e)];
+      if (road) return [{ id: e.id, positions: road.line, onRoad: true }];
+      // Not fitted yet (or the service is down): the straight line stays so the journey is never missing.
+      return [{ id: e.id, positions: movePoints(sorted, e.start, e.end).map((p) => [p.latitude, p.longitude] as LatLng), onRoad: false }];
+    });
+  }, [dayEntries, roads.paths, timeline]);
 
   const stops = useMemo(() => {
     const numbers = stopNumbers(entries);
@@ -302,6 +326,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
               selectedId={selectedId}
               onSelect={(id) => selectUser(id)}
               route={timeline?.route ?? []}
+              lines={routeLines}
               events={timeline?.events ?? []}
               stops={stops}
               activeId={activeId}
@@ -323,6 +348,17 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
           <span className="font-medium">Live</span>
           {updatedAt && <span className="text-navy-500">· {formatTime(updatedAt)}</span>}
         </div>}
+
+        {/* What the route line means, under the Live chip: fitting to roads, done, or the straight-line fallback */}
+        {selectedId !== null && roads.progress.total > 0 && (
+          <div role="status" className={`pointer-events-none absolute left-3 z-[2] max-w-[calc(100%-6rem)] rounded-2xl border border-navy-200/80 bg-white/95 px-3 py-1.5 text-[12px] leading-snug text-navy-600 shadow-card backdrop-blur ${isToday ? "top-14" : "top-3"}`}>
+            {roads.progress.done < roads.progress.total
+              ? `Fitting the route to roads… ${roads.progress.done} of ${roads.progress.total} trips`
+              : roads.progress.failed > 0
+                ? "Dotted lines are straight between GPS points: the road route could not be loaded"
+                : "Solid line follows roads. Km is the road distance, so it is approximate."}
+          </div>
+        )}
 
         {/* Zoom and fit, top right: 40px on a mouse, 44px on touch */}
         <div className="absolute right-3 top-3 z-[2] flex flex-col gap-2">

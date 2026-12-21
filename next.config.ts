@@ -55,7 +55,7 @@ const csp = [
   // The tile host is listed here as well as in img-src: the service worker (public/sw.js) fetches every
   // image itself, and a worker's fetch() is checked against connect-src, not img-src. Without it the
   // map shows no tiles in production, while in dev (no service worker) it looks fine.
-  `connect-src 'self' ${backendOrigin()} ${mediaOrigins()} https://nominatim.openstreetmap.org https://*.tile.openstreetmap.org https://*.googleapis.com https://www.gstatic.com${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self' ${backendOrigin()} ${mediaOrigins()} https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://*.tile.openstreetmap.org https://*.googleapis.com https://www.gstatic.com${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
