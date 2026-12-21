@@ -42,6 +42,9 @@ const timelinePoints = (data: DayTimeline): LatLng[] => [
 
 type Props = { initialUserId?: number | null; initialDate?: string | null };
 
+/** One shared empty list: a new [] on every render would restart the road-route effect in a loop. */
+const NO_ROUTE: import("@/lib/api/staff-locations").RoutePoint[] = [];
+
 export default function StaffLiveMap({ initialUserId = null, initialDate = null }: Props) {
   const { token } = useAuth();
   const large = useIsLarge();
@@ -207,7 +210,7 @@ export default function StaffLiveMap({ initialUserId = null, initialDate = null 
   const selectedRow = rows.find((r) => r.userId === selectedId) ?? null;
   const dayEntries = useMemo(() => (timeline ? buildDay(timeline) : []), [timeline]);
   // Journeys fitted to roads: the line follows the street and the km is the road length, not the straight line between pings.
-  const roads = useRoadRoutes(timeline?.route ?? [], dayEntries);
+  const roads = useRoadRoutes(timeline?.route ?? NO_ROUTE, dayEntries);
   const entries = useMemo(
     () => dayEntries.map((e) => (e.kind === "move" && roads.paths[roadKey(e)] ? { ...e, distance: roads.paths[roadKey(e)].distance } : e)),
     [dayEntries, roads.paths],
@@ -427,6 +430,11 @@ const MAP_CSS = `
 .fm-popup-kicker { font-size: 11.5px; font-weight: 600; margin: 0; }
 .fm-popup-title { font-size: 13.5px; font-weight: 600; color: #0a1b2e; margin: 2px 0 0; }
 .fm-popup-meta { font-size: 12px; color: #557392; margin: 2px 0 0; }
+.fm-popup-field { font-size: 12.5px; color: #112a46; margin: 8px 0 0; }
+.fm-popup-field-label { display: block; font-size: 11px; font-weight: 600; color: #557392; }
+.fm-popup-links { display: flex; gap: 14px; margin: 10px 0 0; font-size: 12.5px; font-weight: 600; }
+.fm-popup-links a { color: #0e7a4f; text-decoration: none; }
+.fm-popup-links a:hover { text-decoration: underline; }
 @keyframes fm-ring { 0% { opacity: 0.7; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .fm-pin.fm-moving::after { animation: none; opacity: 0.4; } .fm-pin { transition: none; } }
 `;
