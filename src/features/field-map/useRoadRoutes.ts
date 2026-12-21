@@ -29,8 +29,10 @@ export function useRoadRoutes(route: RoutePoint[], entries: DayEntry[]): RoadSta
     const controller = new AbortController();
     const sorted = sortRoute(route);
     const jobs = moves.map((move) => ({ key: roadKey(move), points: movePoints(sorted, move.start, move.end).map((p) => [p.latitude, p.longitude] as LatLng) }));
+    // Progress starts over for each new set of journeys. Returning the same object when nothing changed keeps an
+    // unchanged (for example empty) day from re-rendering, so this effect can never feed itself.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- progress starts over for each new set of journeys
-    setProgress({ total: jobs.length, done: 0, failed: 0 });
+    setProgress((prev) => (prev.total === jobs.length && prev.done === 0 && prev.failed === 0 ? prev : { total: jobs.length, done: 0, failed: 0 }));
     let next = 0;
     let done = 0;
     let failed = 0;
