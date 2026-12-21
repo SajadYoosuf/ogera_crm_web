@@ -26,6 +26,7 @@ import { clearLookupCache, request } from "@/lib/api/auth";
 import { store } from "@/store";
 import { resetLookups } from "@/store/lookupsSlice";
 import { invalidateEnumOptions } from "@/hooks/useEnumOptions";
+import { clearRoadCache } from "@/features/field-map/roadCache";
 import { getOrRequestPushToken } from "@/lib/firebase";
 import { getMe } from "@/lib/api/auth";
 import { clearPipelineBoardCache } from "@/features/contacts/pipelineBoardCache";
@@ -255,6 +256,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // starts with a clean store rather than the previous user's data.
     store.dispatch(resetLookups());
     invalidateEnumOptions();
+    clearRoadCache();
     clearLookupCache();
     clearPipelineBoardCache();
   }, []);
