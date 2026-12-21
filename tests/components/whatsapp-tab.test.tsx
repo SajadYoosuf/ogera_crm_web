@@ -97,6 +97,30 @@ describe("WhatsAppTab access that ends", () => {
   });
 });
 
+describe("WhatsAppTab warnings from Meta", () => {
+  const connected: WhatsAppConfig = { ...saved, status: "connected", display_phone_number: "+91 79946 99939", verified_name: "Crm test" };
+
+  it("shows Meta's warning in plain words while the number stays connected", async () => {
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, last_error: "Your WhatsApp number is flagged because customers are blocking or reporting it." });
+    render(<WhatsAppTab />);
+    expect((await screen.findByTestId("wa-warning")).textContent).toMatch(/flagged/);
+  });
+
+  it("warns about a low or medium quality rating even with no saved message", async () => {
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, quality_rating: "RED", last_error: null });
+    render(<WhatsAppTab />);
+    expect((await screen.findByTestId("wa-quality-warning")).textContent).toMatch(/quality is low/);
+  });
+
+  it("shows no warning for a green number", async () => {
+    vi.mocked(getWhatsAppConfig).mockResolvedValue({ ...connected, quality_rating: "GREEN", last_error: null });
+    render(<WhatsAppTab />);
+    await screen.findByTestId("wa-status");
+    expect(screen.queryByTestId("wa-warning")).toBeNull();
+    expect(screen.queryByTestId("wa-quality-warning")).toBeNull();
+  });
+});
+
 describe("WhatsAppTab Embedded Signup", () => {
   const ready = { enabled: true, app_id: "111", config_id: "222", api_version: "v25.0" };
 

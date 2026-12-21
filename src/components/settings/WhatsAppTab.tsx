@@ -271,6 +271,17 @@ export default function WhatsAppTab() {
         {config.last_error && config.status === "error" && (
           <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{config.last_error}</p>
         )}
+        {/* A warning from Meta (number flagged, limit lowered, account restricted). Sending still works. */}
+        {config.last_error && config.status === "connected" && (
+          <p role="alert" data-testid="wa-warning" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">{config.last_error}</p>
+        )}
+        {config.status === "connected" && !config.last_error && (config.quality_rating === "RED" || config.quality_rating === "YELLOW") && (
+          <p role="alert" data-testid="wa-quality-warning" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
+            {config.quality_rating === "RED"
+              ? "Your number quality is low. Customers are blocking or reporting your messages. Send fewer messages, only to people who want them."
+              : "Your number quality is medium. Keep messages useful and avoid sending too many, or Meta may lower your limit."}
+          </p>
+        )}
         {config.configured && canEdit && (
           <div className="flex flex-wrap items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
             <button type="button" className={waAccent} disabled={busy !== ""} onClick={() => void test()}>
