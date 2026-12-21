@@ -116,6 +116,16 @@ const PLUS_ICON = <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke
 // ── Component ─────────────────────────────────────────────────────────────────
 
 
+/** "1 Dec 2026 – 18 Dec 2026" from two YYYY-MM-DD keys; either side may be empty. */
+function dateRangeText(from: string, to: string) {
+  const show = (key: string) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  };
+  if (from && to) return from === to ? show(from) : `${show(from)} – ${show(to)}`;
+  return from ? `from ${show(from)}` : `until ${show(to)}`;
+}
+
 export default function LeadsView() {
   const { token, user } = useAuth();
   // Admin/manager see every lead and the bulk tools; staff see only their own leads.
@@ -188,10 +198,22 @@ export default function LeadsView() {
       : []),
   ];
 
+  // One chip per active filter, under the toolbar, so a filter that is on can never go unnoticed (the list
+  // also remembers its filters when you come back to it). Tap a chip to remove just that filter.
+  const filterChips = [
+    ...filterGroups
+      .filter((group) => group.value)
+      .map((group) => ({ key: group.key, label: group.label, value: group.options.find((option) => option.value === group.value)?.label ?? group.value })),
+    ...(list.filters.date_from || list.filters.date_to
+      ? [{ key: "date", label: "Created", value: dateRangeText(list.filters.date_from, list.filters.date_to) }]
+      : []),
+  ];
+
   // When the list is filtered by who added the lead, the count above the list says so ("23 leads created by Ahmed").
   const createdByName = list.filters.created_by ? employees.find((emp) => String(emp.id) === list.filters.created_by)?.name ?? "" : "";
 
   function handleFilterMenuChange(key: string, value: string) {
+    if (key === "date") { list.setDateRange("", ""); return; }
     if (key === "source_id") list.changeFilter("source_id", value ? Number(value) : "");
     else list.changeFilter(key as keyof LeadFilters, value);
   }
@@ -387,6 +409,20 @@ export default function LeadsView() {
               />
             </div>
           </div>
+
+          {filterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-navy-100 bg-navy-50/50 px-4 py-2.5" aria-label="Active filters">
+              {filterChips.map((chip) => (
+                <button key={chip.key} type="button" onClick={() => handleFilterMenuChange(chip.key, "")} aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                  <span className="text-brand-600">{chip.label}</span>
+                  {chip.value}
+                  <UiIcon name="close" className="size-3" />
+                </button>
+              ))}
+              <button type="button" onClick={list.clearFilters} className="px-2 text-xs font-medium text-navy-500 transition-colors hover:text-navy-900">Clear all</button>
+            </div>
+          )}
 
           <div className="min-w-0">
             {list.error ? (
