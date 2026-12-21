@@ -9,7 +9,7 @@
  *   - Debounces search input by 300ms so we don't hit the API on every keystroke.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -31,6 +31,33 @@ export type LeadFilters = {
 
 export const NO_FILTERS: LeadFilters = { status: "", source_id: "", assigned_to: "", date_from: "", date_to: "" };
 
+/**
+ * Where the user left the list (search, filters, page, scroll) is kept for this browser tab, so opening a lead
+ * and coming back — by the back link, the browser back button, or after a call — shows the same list, not a fresh one.
+ */
+const SAVED_KEY = "ogera.leads.list";
+type SavedList = { search: string; filters: LeadFilters; page: number; scrollTop: number };
+
+function readSaved(): SavedList | null {
+  try {
+    const raw = window.sessionStorage.getItem(SAVED_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Partial<SavedList>;
+    return {
+      search: typeof saved.search === "string" ? saved.search : "",
+      filters: { ...NO_FILTERS, ...(saved.filters ?? {}) },
+      page: Number.isInteger(saved.page) && (saved.page as number) > 0 ? (saved.page as number) : 1,
+      scrollTop: typeof saved.scrollTop === "number" ? saved.scrollTop : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeSaved(value: SavedList) {
+  try { window.sessionStorage.setItem(SAVED_KEY, JSON.stringify(value)); } catch { /* storage full or blocked: not important */ }
+}
+
 export function useLeadsList() {
   const { token } = useAuth();
   const [leads, setLeads] = useState<LeadListItem[]>([]);
@@ -41,11 +68,62 @@ export function useLeadsList() {
   const [filters, setFilters] = useState<LeadFilters>(NO_FILTERS);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  // False until the saved list state has been read, so the first fetch uses the restored values.
+  const [restored, setRestored] = useState(false);
+  const submittedRef = useRef("");
+  const scrollToRestore = useRef(0);
+
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- browser storage can only be read after the page has loaded (reading it during render would not match the server HTML) */
+    const saved = readSaved();
+    if (saved) {
+      submittedRef.current = saved.search.trim();
+      setSearch(saved.search);
+      setSubmittedSearch(saved.search.trim());
+      setFilters(saved.filters);
+      setPage(saved.page);
+      scrollToRestore.current = saved.scrollTop;
+    }
+    setRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  const scroller = () => document.getElementById("main-content");
+
+  // Save the list state whenever it changes, and the scroll position while the user scrolls.
+  useEffect(() => {
+    if (!restored) return;
+    writeSaved({ search, filters, page, scrollTop: scroller()?.scrollTop ?? 0 });
+  }, [restored, search, filters, page]);
+  useEffect(() => {
+    if (!restored) return;
+    const el = scroller();
+    if (!el) return;
+    let timer = 0;
+    const onScroll = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const saved = readSaved();
+        if (saved) writeSaved({ ...saved, scrollTop: el.scrollTop });
+      }, 150);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.clearTimeout(timer); el.removeEventListener("scroll", onScroll); };
+  }, [restored]);
+
+  // Once the restored rows are on screen, scroll back to where the user was.
+  useEffect(() => {
+    if (isLoading || !scrollToRestore.current) return;
+    const top = scrollToRestore.current;
+    scrollToRestore.current = 0;
+    window.requestAnimationFrame(() => scroller()?.scrollTo({ top }));
+  }, [isLoading, leads]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const hasFilters = Object.values(filters).some(Boolean);
 
   const loadLeads = useCallback(async () => {
+    if (!restored) return;
     if (!token) {
       setLeads([]);
       setTotal(0);
@@ -75,7 +153,7 @@ export function useLeadsList() {
     } finally {
       setIsLoading(false);
     }
-  }, [page, filters, submittedSearch, token]);
+  }, [page, filters, submittedSearch, token, restored]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadLeads(); }, 0);
@@ -85,7 +163,13 @@ export function useLeadsList() {
   // Debounce search
   useEffect(() => {
     const term = search.trim();
-    const timer = window.setTimeout(() => { setSubmittedSearch(term); setPage(1); }, 300);
+    const timer = window.setTimeout(() => {
+      // Only a real change of the search goes back to page 1 (not the restore on load).
+      if (term === submittedRef.current) return;
+      submittedRef.current = term;
+      setSubmittedSearch(term);
+      setPage(1);
+    }, 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
