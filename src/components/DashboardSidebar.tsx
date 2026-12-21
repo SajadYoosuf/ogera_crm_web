@@ -41,7 +41,7 @@ function setCollapsed(value: boolean) {
 
 /** `activeHref` lets the dev style guide pin an active item; in the app the current URL decides. */
 export default function DashboardSidebar({ activeHref }: { activeHref?: string } = {}) {
-  const { user, token, clearSession } = useAuth();
+  const { user, token, clearSession, canDo } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadWa, setUnreadWa] = useState(0);
   const [overdueTasks, setOverdueTasks] = useState(0);
@@ -93,7 +93,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
     };
   }, [token]);
 
-  const items = visibleNavItems(user);
+  const items = visibleNavItems(user, canDo);
 
   function logout() {
     clearSession();

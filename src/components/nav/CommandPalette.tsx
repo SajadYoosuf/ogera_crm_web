@@ -19,10 +19,10 @@ export function openCommandPalette() {
  * Typing filters as you go; arrow keys move, Enter opens, Escape closes.
  */
 export default function CommandPalette() {
-  const { user } = useAuth();
+  const { user, canDo } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const items = useMemo(() => visibleNavItems(user), [user]);
+  const items = useMemo(() => visibleNavItems(user, canDo), [user, canDo]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

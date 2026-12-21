@@ -245,6 +245,19 @@ function DayStrip({ entries, activeId, onFocus }: { entries: DayEntry[]; activeI
         <span>{at(from)}</span>
         <span>{at(to)}</span>
       </div>
+      {/* What the colours mean, listing only what this day has. */}
+      <ul aria-label="Key" className="mt-1.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-navy-600">
+        {[...new Map(entries.map((entry) => (entry.kind === "event"
+          ? [EVENT_STYLE[entry.event.type].label, { color: EVENT_STYLE[entry.event.type].color, shape: "h-3 w-1" }]
+          : entry.kind === "stop"
+            ? ["Stop", { color: STATUS.idle.color, shape: "size-2.5 rounded-[3px]" }]
+            : ["Travel", { color: STATUS.moving.color, shape: "h-1.5 w-3.5 rounded-full" }]) as [string, { color: string; shape: string }]))].map(([label, mark]) => (
+          <li key={label} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={mark.shape} style={{ backgroundColor: mark.color }} />
+            {label}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

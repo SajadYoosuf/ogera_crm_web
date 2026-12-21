@@ -29,6 +29,7 @@ import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL, SALE_SOURCE_LABEL } from "./c
 import { PAYMENT_METHOD_LABEL } from "./components/paymentLabels";
 import RecordPaymentModal from "./components/RecordPaymentModal";
 import SaleBillDownload from "./components/SaleBillDownload";
+import SaleInvoiceCard from "@/features/invoices/components/SaleInvoiceCard";
 import StatusControl from "./components/StatusControl";
 import type { SaleDetail } from "./types";
 
@@ -265,6 +266,12 @@ function SaleBody({ sale, token, onUpdated, onRecordPayment }: { sale: SaleDetai
               <SaleBillDownload saleId={sale.id} saleNo={sale.sale_no} />
             </div>
           </section>
+
+          {token && (
+            <div className="min-w-0 lg:col-start-2">
+              <SaleInvoiceCard token={token} saleId={sale.id} orderStatus={sale.order_status} />
+            </div>
+          )}
         </aside>
       </div>
     </div>

@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LiveStaff, RoutePoint, TimelineEvent } from "@/lib/api/staff-locations";
 import { EVENT_STYLE, STATUS, hasPosition, initials, statusLine, statusOf } from "./fieldMapModel";
@@ -39,6 +39,9 @@ function eventIcon(event: TimelineEvent) {
     html: `<span class="fm-event" style="--c:${EVENT_STYLE[event.type].color}" role="img" aria-label="${escapeHtml(`${EVENT_STYLE[event.type].label}: ${event.label}`)}"></span>`,
   });
 }
+
+/** One journey to draw: a road path (solid) or, until it is fitted to roads, the straight line between pings (dashed). */
+export type RouteLine = { id: string; positions: LatLng[]; onRoad: boolean };
 
 export type StopPin = { id: string; number: number; point: LatLng; time: string };
 
@@ -122,6 +125,8 @@ type Props = {
   selectedId: number | null;
   onSelect: (userId: number) => void;
   route: RoutePoint[];
+  /** Journeys to draw. Without it, the pings are joined by one straight line. */
+  lines?: RouteLine[];
   events: TimelineEvent[];
   stops: StopPin[];
   activeId: string | null;
@@ -132,7 +137,7 @@ type Props = {
   onReady: (map: L.Map | null) => void;
 };
 
-export default function MapCanvas({ staff, selectedId, onSelect, route, events, stops, activeId, onStop, fit, focus, insets, onReady }: Props) {
+export default function MapCanvas({ staff, selectedId, onSelect, route, lines, events, stops, activeId, onStop, fit, focus, insets, onReady }: Props) {
   const routeLine = useMemo(() => route.map((p) => [p.latitude, p.longitude] as LatLng), [route]);
   const pinned = events.filter((e): e is TimelineEvent & { lat: number; lng: number } => e.lat !== null && e.lng !== null);
   // The selected person is drawn last, so their marker sits on top of anyone close by.
@@ -147,12 +152,22 @@ export default function MapCanvas({ staff, selectedId, onSelect, route, events, 
         <FitController request={fit} insets={insets} />
         <FocusController request={focus} insets={insets} />
 
-        {routeLine.length > 1 && (
+        {lines === undefined && routeLine.length > 1 && (
           <>
             <Polyline positions={routeLine} pathOptions={{ color: "#ffffff", weight: 8, opacity: 0.9, lineCap: "round", lineJoin: "round" }} interactive={false} />
             <Polyline positions={routeLine} pathOptions={{ color: "#0e7a4f", weight: 4, opacity: 0.9, lineCap: "round", lineJoin: "round" }} interactive={false} />
           </>
         )}
+        {/* Road paths: a white casing under a solid line, like a navigation route. Unfitted journeys are dashed and lighter. */}
+        {lines?.filter((line) => line.positions.length > 1).map((line) => (
+          // The state is in the key so the line is redrawn: Leaflet would keep the old dash style when updating in place.
+          <Fragment key={`${line.id}-${line.onRoad ? "road" : "straight"}`}>
+            <Polyline positions={line.positions} pathOptions={{ color: "#ffffff", weight: line.onRoad ? 9 : 7, opacity: 0.95, lineCap: "round", lineJoin: "round" }} interactive={false} />
+            <Polyline positions={line.positions} pathOptions={line.onRoad
+              ? { color: "#0e7a4f", weight: 5, opacity: 1, lineCap: "round", lineJoin: "round" }
+              : { color: "#0e7a4f", weight: 3, opacity: 0.7, dashArray: "2 8", lineCap: "round", lineJoin: "round" }} interactive={false} />
+          </Fragment>
+        ))}
         {route.length > 0 && (
           <CircleMarker center={routeLine[0]} radius={7} pathOptions={{ color: "#0e7a4f", weight: 3, fillColor: "#ffffff", fillOpacity: 1 }}>
             <Tooltip direction="top" offset={[0, -6]}>Start · {formatTime(route[0].recordedAt)}</Tooltip>

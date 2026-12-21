@@ -1,4 +1,4 @@
-import { CalendarCheck, ChartColumn, FileText, Handshake, LayoutDashboard, LifeBuoy, MapPin, MessageCircle, Package, Settings, ShoppingBag, SquareCheckBig, TrendingUp, UserCheck, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarCheck, ChartColumn, FileText, Receipt, Handshake, LayoutDashboard, LifeBuoy, MapPin, MessageCircle, Package, Settings, ShoppingBag, SquareCheckBig, TrendingUp, UserCheck, UserPlus, Users, Wallet, type LucideIcon } from "lucide-react";
 import { isLeadHead } from "@/lib/shared/roles";
 
 export type NavGroupKey = "overview" | "sales" | "work" | "team" | "footer";
@@ -9,6 +9,8 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   group: NavGroupKey;
+  /** Hidden unless the person has this (resource, action) permission. Admin always passes. */
+  permission?: [resource: string, action: string];
 }
 
 /** Group titles. "overview" and "footer" have no heading. */
@@ -35,6 +37,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "pipeline", label: "Deals", href: "/dashboard/pipeline", icon: Handshake, group: "sales" },
   { id: "quotations", label: "Quotations", href: "/dashboard/quotations", icon: FileText, group: "sales" },
   { id: "sales", label: "Sales", href: "/dashboard/sales", icon: ShoppingBag, group: "sales" },
+  { id: "invoices", label: "Invoices", href: "/dashboard/invoices", icon: Receipt, group: "sales", permission: ["invoices", "read"] },
   { id: "products", label: "Products", href: "/dashboard/products", icon: Package, group: "sales" },
   { id: "tasks", label: "Tasks", href: "/dashboard/tasks", icon: SquareCheckBig, group: "work" },
   { id: "whatsapp-inbox", label: "WhatsApp", href: "/dashboard/whatsapp-inbox", icon: MessageCircle, group: "work" },
@@ -49,11 +52,12 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "Settings", href: "/dashboard/settings", icon: Settings, group: "footer" },
 ];
 
-export function visibleNavItems(user: { role?: string } | null | undefined): NavItem[] {
+export function visibleNavItems(user: { role?: string } | null | undefined, canDo?: (resource: string, action: string) => boolean): NavItem[] {
   const head = isLeadHead(user);
   return NAV_ITEMS.filter((item) => {
     if (HEAD_ONLY.has(item.id) && !head) return false;
     if (STAFF_ONLY.has(item.id) && head) return false;
+    if (item.permission && canDo && !canDo(item.permission[0], item.permission[1])) return false;
     return true;
   });
 }
