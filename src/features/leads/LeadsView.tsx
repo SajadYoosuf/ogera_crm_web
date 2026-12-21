@@ -417,6 +417,10 @@ export default function LeadsView() {
                   className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
                   <span className="text-brand-600">{chip.label}</span>
                   {chip.value}
+                  {/* The total is for every filter together, so it only belongs on this chip when it is the only one. */}
+                  {chip.key === "created_by" && filterChips.length === 1 && !list.isLoading && !list.error && (
+                    <span className="rounded-full bg-white px-1.5 text-[11px] tabular-nums text-brand-700" aria-label={`${list.total} leads`}>{list.total.toLocaleString()}</span>
+                  )}
                   <UiIcon name="close" className="size-3" />
                 </button>
               ))}
