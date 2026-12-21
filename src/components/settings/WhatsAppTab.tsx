@@ -15,18 +15,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api/auth";
 import { isLeadHead } from "@/lib/shared/roles";
 import {
+  completeEmbeddedSignup,
   disconnectWhatsApp,
+  getEmbeddedSignupSettings,
   getWhatsAppConfig,
+  refreshWhatsAppToken,
   rotateWhatsAppVerifyToken,
   saveWhatsAppConfig,
   subscribeWhatsApp,
   testWhatsAppConnection,
+  type EmbeddedSignupSettings,
   type WhatsAppConfig,
   type WhatsAppStatus,
 } from "@/features/whatsapp/api/config";
+import { preloadSignupSdk, startEmbeddedSignup } from "@/features/whatsapp/embeddedSignup";
 import { ErrorBlock, Panel, Spinner, Toast, errorText, rowDangerButton, rowButton, rowPrimaryButton } from "./ui";
+import { AdvancedFold, BillingNote, ConnectGuide, type GuideLang } from "./WhatsAppGuide";
 import { waAccent, waInput, waSecondary } from "./waControls";
 
 const DIGITS = /^\d{5,50}$/;
@@ -59,7 +66,7 @@ const draftFrom = (c: WhatsAppConfig | null): Draft => ({
   wabaId: c?.waba_id ?? "",
   appId: c?.app_id ?? "",
   businessId: c?.business_id ?? "",
-  apiVersion: c?.api_version ?? "v21.0",
+  apiVersion: c?.api_version ?? "v25.0",
   accessToken: "",
   appSecret: "",
 });
@@ -75,8 +82,11 @@ export default function WhatsAppTab() {
   const [config, setConfig] = useState<WhatsAppConfig | null>(null);
   const [loadError, setLoadError] = useState("");
   const [draft, setDraft] = useState<Draft>(draftFrom(null));
-  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect">("");
+  const [busy, setBusy] = useState<"" | "save" | "test" | "subscribe" | "rotate" | "disconnect" | "signup" | "refresh">("");
+  const [signup, setSignup] = useState<EmbeddedSignupSettings | null>(null);
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideLang, setGuideLang] = useState<GuideLang>("en");
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
 
   const load = useCallback(async () => {
@@ -96,6 +106,14 @@ export default function WhatsAppTab() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  // Whether this server is set up for Meta's sign-up pop-up. If not (or on any error) the manual form below is used.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    getEmbeddedSignupSettings(token).then((s) => { if (!cancelled) setSignup(s); }).catch(() => { if (!cancelled) setSignup(null); });
+    return () => { cancelled = true; };
+  }, [token]);
+
   const set = (key: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
 
@@ -113,7 +131,7 @@ export default function WhatsAppTab() {
   const wabaError = draft.wabaId && !DIGITS.test(draft.wabaId.trim()) ? "Digits only, at least 5." : "";
   const appIdError = !OPTIONAL_DIGITS.test(draft.appId.trim()) ? "Digits only." : "";
   const businessIdError = !OPTIONAL_DIGITS.test(draft.businessId.trim()) ? "Digits only." : "";
-  const versionError = !API_VERSION.test(draft.apiVersion.trim()) ? "Use the form v21.0." : "";
+  const versionError = !API_VERSION.test(draft.apiVersion.trim()) ? "Use the form v25.0." : "";
   const tokenMissing = !config.has_access_token && !draft.accessToken.trim();
   const canSave =
     canEdit && busy === "" &&
@@ -142,10 +160,41 @@ export default function WhatsAppTab() {
     setNotice({ text: "Saved. Use Test connection to check it with Meta.", tone: "ok" });
   }, "The settings could not be saved.");
 
+  // Opens Meta's pop-up straight from the click, then sends what it returns to our server.
+  function openGuide() {
+    if (signup?.enabled && signup.app_id) preloadSignupSdk(signup.app_id, signup.api_version);
+    setGuideOpen(true);
+  }
+
+  async function connectWithMeta() {
+    if (!token || !signup?.enabled || !signup.app_id || !signup.config_id) return;
+    setGuideOpen(false);
+    setBusy("signup"); setNotice(null);
+    try {
+      const done = await startEmbeddedSignup({ appId: signup.app_id, configId: signup.config_id, version: signup.api_version });
+      const saved = await completeEmbeddedSignup(token, done);
+      setConfig(saved.config);
+      setDraft(draftFrom(saved.config));
+      setNotice(saved.warnings.length
+        ? { text: `Connected, but check this: ${saved.warnings.join(" ")}`, tone: "error" }
+        : { text: "WhatsApp connected.", tone: "ok" });
+    } catch (caught) {
+      // A plain Error here is one of our own sign-up messages ("cancelled", "took too long"), already worded for the user.
+      setNotice({ text: caught instanceof Error && !(caught instanceof ApiError) ? caught.message : errorText(caught, "WhatsApp could not be connected."), tone: "error" });
+    } finally {
+      setBusy("");
+    }
+  }
+
   const test = () => run("test", testWhatsAppConnection, (result) => {
     setConfig(result.config);
     setNotice({ text: result.ok ? "Connected to WhatsApp." : result.detail, tone: result.ok ? "ok" : "error" });
   }, "The connection could not be tested.");
+
+  const refreshAccess = () => run("refresh", refreshWhatsAppToken, (updated) => {
+    setConfig(updated);
+    setNotice({ text: "Access renewed for another 60 days.", tone: "ok" });
+  }, "The access could not be renewed.");
 
   const subscribe = () => run("subscribe", subscribeWhatsApp, (result) => {
     setNotice({ text: "Subscribed. Meta will now send messages and template updates to the webhook.", tone: result.ok ? "ok" : "error" });
@@ -163,6 +212,11 @@ export default function WhatsAppTab() {
   }, "WhatsApp could not be disconnected.");
 
   const badge = STATUS_BADGE[config.status] ?? STATUS_BADGE.disconnected;
+  // Meta's sign-up token lasts 60 days. The server renews it every night when 14 days or fewer are left;
+  // this warns, and lets a manager renew at once, or sign up again once it has ended.
+  const daysLeft = config.access_token_days_left ?? null;
+  const accessEnded = daysLeft !== null && daysLeft < 0;
+  const accessEnding = daysLeft !== null && daysLeft >= 0 && daysLeft <= 14;
 
   return (
     <div className="space-y-5">
@@ -184,12 +238,49 @@ export default function WhatsAppTab() {
             <div><dt className="text-xs text-navy-500">Verified name</dt><dd className="font-semibold text-navy-900">{config.verified_name ?? "—"}</dd></div>
             <div><dt className="text-xs text-navy-500">Quality rating</dt><dd className="font-semibold text-navy-900">{config.quality_rating ?? "—"}</dd></div>
             <div><dt className="text-xs text-navy-500">Last checked</dt><dd className="font-semibold text-navy-900">{formatWhen(config.last_checked_at)}</dd></div>
+            {config.access_token_expires_at && (
+              <div><dt className="text-xs text-navy-500">Access until</dt><dd data-testid="wa-access-until" className="font-semibold text-navy-900">{formatWhen(config.access_token_expires_at)}</dd></div>
+            )}
           </dl>
         ) : (
-          <p className="text-sm text-navy-600">Enter your WhatsApp Business details below and save to connect.</p>
+          <p className="text-sm text-navy-600">
+            {signup?.enabled ? "Connect your WhatsApp number with Meta in a few clicks, or enter the details by hand below." : "Enter your WhatsApp Business details below and save to connect."}
+          </p>
+        )}
+        {(accessEnding || accessEnded) && (
+          <p role="alert" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
+            {accessEnded
+              ? "Your WhatsApp access has ended, so messages cannot be sent. Connect with Meta again."
+              : `Your WhatsApp access ends in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}. It is renewed automatically each night, or you can renew it now.`}
+          </p>
+        )}
+        {accessEnding && canEdit && (
+          <div>
+            <button type="button" className={waSecondary} disabled={busy !== ""} onClick={() => void refreshAccess()}>
+              {busy === "refresh" ? "Renewing…" : "Renew access now"}
+            </button>
+          </div>
+        )}
+        {signup?.enabled && canEdit && (config.status !== "connected" || accessEnded) && (
+          <div>
+            <button type="button" className={waAccent} disabled={busy !== ""} onClick={openGuide}>
+              {busy === "signup" ? "Waiting for Meta…" : "Connect with Meta"}
+            </button>
+          </div>
         )}
         {config.last_error && config.status === "error" && (
           <p role="alert" className="rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700">{config.last_error}</p>
+        )}
+        {/* A warning from Meta (number flagged, limit lowered, account restricted). Sending still works. */}
+        {config.last_error && config.status === "connected" && (
+          <p role="alert" data-testid="wa-warning" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">{config.last_error}</p>
+        )}
+        {config.status === "connected" && !config.last_error && (config.quality_rating === "RED" || config.quality_rating === "YELLOW") && (
+          <p role="alert" data-testid="wa-quality-warning" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-amber-900">
+            {config.quality_rating === "RED"
+              ? "Your number quality is low. Customers are blocking or reporting your messages. Send fewer messages, only to people who want them."
+              : "Your number quality is medium. Keep messages useful and avoid sending too many, or Meta may lower your limit."}
+          </p>
         )}
         {config.configured && canEdit && (
           <div className="flex flex-wrap items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
@@ -212,6 +303,13 @@ export default function WhatsAppTab() {
         )}
       </Panel>
 
+      {config.configured && (
+        <Panel title="Payment and billing" subtitle="Meta charges your WhatsApp account directly, not Ogera.">
+          <BillingNote lang={guideLang} onLang={setGuideLang} />
+        </Panel>
+      )}
+
+      <AdvancedFold enabled={!!signup?.enabled}>
       <Panel title="Credentials" subtitle="From the Meta developer console and Business Manager. Secrets are stored encrypted and are never shown again.">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -298,6 +396,9 @@ export default function WhatsAppTab() {
           <p className="text-sm text-navy-600">Save your credentials to get the callback URL and verify token.</p>
         )}
       </Panel>
+      </AdvancedFold>
+
+      <ConnectGuide open={guideOpen} onClose={() => setGuideOpen(false)} onContinue={() => void connectWithMeta()} lang={guideLang} onLang={setGuideLang} />
     </div>
   );
 }

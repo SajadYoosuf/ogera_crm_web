@@ -1,95 +1,200 @@
 "use client";
 
 /**
- * MessageThread — the centre panel: chat bubbles for one lead plus the reply composer.
+ * MessageThread — the centre column: who you are talking to, the conversation, and the reply box.
  *
- * Mount it with key={leadId} so switching conversation resets all state.
- * Polls every 10 s while the tab is visible. New inbound messages are marked read
- * as soon as they are shown, then onRead() lets the parent refresh badges.
- * Meta only allows free text within 24 hours of the customer's last message;
- * outside that window a pre-approved template must be used.
+ * Mount it with key={conversationId} so switching conversation resets all state.
+ * Reloads when the parent's `liveTick` changes (the server said this chat changed) and, as a safety net,
+ * every 60 s while the tab is visible. New inbound messages are marked read as soon as they are shown,
+ * then onRead() lets the parent refresh badges.
+ *
+ * Meta only allows free text within 24 hours of the customer's last message. Inside that window the reply
+ * box is a normal composer; outside it the box is replaced by one clear action: send an approved template.
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { listWhatsAppMessages, sendWhatsAppReply, type WhatsAppMessage } from "@/features/leads/api/leadSettings";
-import { listLeadStatuses, updateLead, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
-import { isHeadRole } from "@/lib/shared/roles";
-import { fetchEmployees, selectEmployees, selectEmployeesStatus } from "@/store/lookupsSlice";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { assignConversation, markConversationRead } from "./api";
+import { DropdownMenu, EmptyState, ErrorState, IconButton, PersonChip, SegmentedControl, SelectMenu, Skeleton, StatusPill, UiIcon, cn } from "@/components/ui";
+import {
+  addConversationNote,
+  listConversationMessages,
+  markConversationRead,
+  sendConversationFile,
+  sendConversationMessage,
+  setConversationStatus,
+  type ChatMessage,
+  type ConversationSummary,
+} from "./api";
+import Composer from "./Composer";
+import NoteBox from "./NoteBox";
+import MessageMedia from "./MessageMedia";
 import TemplatePicker from "./TemplatePicker";
 import type { WhatsAppTemplate } from "@/features/whatsapp/api/templates";
-import Spinner from "@/components/Spinner";
 
-const POLL_MS = 10_000;
-const WINDOW_MS = 24 * 60 * 60 * 1000;
+const POLL_MS = 60_000;
 
 function parseIso(iso: string): Date {
   return new Date(iso.endsWith("Z") || iso.includes("+") ? iso : `${iso}Z`);
 }
 
-/** Free text is only allowed within 24 hours of the customer's last message. */
-function isWindowOpen(rows: WhatsAppMessage[]): boolean {
-  const lastInbound = [...rows].reverse().find((m) => m.direction === "in");
-  return !!lastInbound && Date.now() - parseIso(lastInbound.created_at).getTime() < WINDOW_MS;
+/** Time left until the 24-hour window closes; zero or less means it has closed. */
+function windowLeft(expiresAt: string | null): number {
+  return expiresAt ? parseIso(expiresAt).getTime() - Date.now() : 0;
+}
+
+function formatLeft(ms: number): string {
+  const minutes = Math.max(1, Math.floor(ms / 60_000));
+  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m left` : `${minutes}m left`;
+}
+
+const TIME = { hour: "2-digit", minute: "2-digit" } as const;
+
+function dayLabel(d: Date): string {
+  const today = new Date();
+  const yesterday = new Date(Date.now() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+}
+
+/** "18 Dec, 10:54 am" for one step of a sent message. */
+function stepTime(iso: string): string {
+  return parseIso(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/** Sent / Delivered / Read times, only for the steps that really happened. */
+function stepsText(m: ChatMessage): string {
+  const steps: string[] = [];
+  if (m.sent_at) steps.push(`Sent ${stepTime(m.sent_at)}`);
+  if (m.delivered_at) steps.push(`Delivered ${stepTime(m.delivered_at)}`);
+  if (m.read_at) steps.push(`Read ${stepTime(m.read_at)}`);
+  return steps.join(" · ");
+}
+
+/** What happened to a message we sent, as a tick plus a word (the word is for screen readers and colour-blind users). Hover for the times. */
+function Ticks({ m }: { m: ChatMessage }) {
+  const status = m.status;
+  if (status === "failed") return <span className="font-medium text-danger-600">Not delivered</span>;
+  const read = status === "read";
+  const double = read || status === "delivered";
+  const times = stepsText(m);
+  return (
+    <span className={cn("inline-flex items-center gap-1", read ? "text-[#53BDEB]" : "text-[#667781]")} title={times || undefined}>
+      <UiIcon name="check" className={cn("size-3.5", double && "-mr-2.5")} />
+      {double && <UiIcon name="check" className="size-3.5" />}
+      <span className="sr-only">{times || status}</span>
+    </span>
+  );
+}
+
+/** A private note: full width, yellow, with who wrote it. The customer never gets it. */
+function NoteBubble({ m }: { m: ChatMessage }) {
+  return (
+    <div className="flex justify-center">
+      <div className="w-full max-w-[85%] rounded-xl bg-warning-50 px-3 py-2 text-[14.5px] leading-[1.35] text-navy-900 ring-1 ring-warning-600/25 sm:max-w-[65%]">
+        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-warning-600">
+          <UiIcon name="pencil" className="size-3.5 shrink-0" />
+          <span className="truncate">Private note · {m.sent_by_name ?? "Team"}</span>
+        </p>
+        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        <p className="mt-1 flex items-center justify-between gap-3 text-[11px] text-navy-500"><span>Only your team can see this</span><span>{parseIso(m.created_at).toLocaleTimeString("en-IN", TIME)}</span></p>
+      </div>
+    </div>
+  );
+}
+
+function Bubble({ m }: { m: ChatMessage }) {
+  if (m.direction === "note") return <NoteBubble m={m} />;
+  const out = m.direction === "out";
+  const failed = m.status === "failed";
+  return (
+    <div className={cn("flex", out ? "justify-end" : "justify-start")}>
+      <div
+        className={cn(
+          "max-w-[85%] rounded-xl px-2.5 py-1.5 text-[14.5px] leading-[1.35] shadow-[0_1px_0.5px_rgb(11_20_26/13%)] sm:max-w-[65%]",
+          out ? "rounded-tr-none bg-[#D9FDD3] text-[#111B21]" : "rounded-tl-none bg-white text-[#111B21]",
+          failed && "bg-danger-50 ring-1 ring-danger-200",
+        )}
+      >
+        {m.reply_to && (
+          <p className="mb-1.5 truncate rounded-md border-l-2 border-brand-600/50 bg-black/[0.04] px-2 py-1 text-xs text-navy-600">{m.reply_to.text}</p>
+        )}
+        {m.content_type === "template" && (
+          <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-navy-500">
+            <UiIcon name="bag" className="size-3.5 shrink-0" />
+            <span className="truncate">Template · {m.template_name}</span>
+          </p>
+        )}
+        {m.has_media && <MessageMedia message={m} />}
+        {m.body && !(m.has_media && /^\[.*\]$/.test(m.body)) ? (
+          <p className="whitespace-pre-wrap break-words">{m.body}</p>
+        ) : m.has_media ? null : (
+          <p className="italic text-navy-500">[{m.content_type}]</p>
+        )}
+        {failed && (
+          <p role="alert" className="mt-1.5 text-xs text-danger-600">
+            Not delivered{m.error_message ? `: ${m.error_message}` : m.error_code ? ` (error ${m.error_code})` : ""}
+          </p>
+        )}
+        <p className="-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#667781]">
+          {parseIso(m.created_at).toLocaleTimeString("en-IN", TIME)}
+          {out && <Ticks m={m} />}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export default function MessageThread({
-  leadId,
-  leadName,
-  phone,
-  hasPhone,
-  status,
-  assignedTo,
-  assignedName,
+  conversation,
+  conversationId,
+  liveTick,
   onRead,
   onSent,
   onChanged,
+  onBack,
   onToggleInfo,
   detailsOpen,
 }: {
-  leadId: number;
-  leadName: string;
-  phone: string | null;
-  hasPhone: boolean;
-  status: string;
-  assignedTo: number | null;
-  assignedName: string | null;
+  conversation: ConversationSummary | null;
+  conversationId: number;
+  liveTick: number;
   onRead: () => void;
   onSent: () => void;
   onChanged: () => void;
+  onBack?: () => void;
   onToggleInfo?: () => void;
   detailsOpen: boolean;
 }) {
-  const { token, user } = useAuth();
-  const dispatch = useAppDispatch();
-  const employees = useAppSelector(selectEmployees);
-  const employeesStatus = useAppSelector(selectEmployeesStatus);
-  const head = isHeadRole(user?.role);
-  const [statusOptions, setStatusOptions] = useState<LeadStatusOption[]>([]);
-  const [headerBusy, setHeaderBusy] = useState(false);
+  const { token } = useAuth();
+  const leadName = conversation?.name ?? "Unknown";
+  const phone = conversation?.wa_phone && !conversation.wa_phone.includes(".") ? `+${conversation.wa_phone}` : null;
+  const assignedName = conversation?.owner_name ?? null;
   const [headerError, setHeaderError] = useState("");
-  const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [windowOpen, setWindowOpen] = useState(true);
-  const [text, setText] = useState("");
+  const [, setClock] = useState(0);
+  const left = windowLeft(conversation?.window_expires_at ?? null);
+  const windowOpen = left > 0;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [mode, setMode] = useState<"reply" | "note">("reply");
+  const [noting, setNoting] = useState(false);
+  const [noteError, setNoteError] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const rows = await listWhatsAppMessages(token, leadId);
+      const page = await listConversationMessages(token, conversationId);
+      const rows = page.items;
       setMessages(rows);
-      setWindowOpen(isWindowOpen(rows));
       setLoadError("");
       if (rows.some((m) => m.direction === "in" && !m.is_read)) {
-        await markConversationRead(token, leadId);
+        await markConversationRead(token, conversationId);
         onRead();
       }
     } catch (caught) {
@@ -97,304 +202,180 @@ export default function MessageThread({
     } finally {
       setLoading(false);
     }
-  }, [token, leadId, onRead]);
+  }, [token, conversationId, onRead]);
 
+  // Load now, again whenever the server says this chat changed, and slowly as a safety net.
   useEffect(() => {
     const first = window.setTimeout(() => { void load(); }, 0);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
     }, POLL_MS);
     return () => { window.clearTimeout(first); window.clearInterval(timer); };
-  }, [load]);
+  }, [load, liveTick]);
+
+  // Keep the "time left" text and the Open/Closed badge honest while the page stays open.
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock((n) => n + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "end" });
   }, [messages.length]);
 
-  useEffect(() => {
+  async function changeChatStatus(next: string) {
     if (!token) return;
-    listLeadStatuses(token).then(setStatusOptions).catch(() => setStatusOptions([]));
-  }, [token]);
-
-  useEffect(() => {
-    if (head && token && employeesStatus === "idle") void dispatch(fetchEmployees(token));
-  }, [head, token, employeesStatus, dispatch]);
-
-  async function changeStatus(next: LeadStatus) {
-    if (!token) return;
-    setHeaderBusy(true); setHeaderError("");
+    setHeaderError("");
     try {
-      await updateLead(token, leadId, { status: next });
+      await setConversationStatus(token, conversationId, next as ConversationSummary["status"]);
       onChanged();
     } catch (caught) {
-      setHeaderError(caught instanceof ApiError ? caught.message : "Could not change status.");
-    } finally {
-      setHeaderBusy(false);
+      setHeaderError(caught instanceof ApiError ? caught.message : "Could not change the chat status.");
     }
   }
 
-  async function changeAssignee(employeeId: number) {
-    if (!token) return;
-    setHeaderBusy(true); setHeaderError("");
-    try {
-      await assignConversation(token, leadId, employeeId);
-      onChanged();
-    } catch (caught) {
-      setHeaderError(caught instanceof ApiError ? caught.message : "Could not assign. Please try again.");
-    } finally {
-      setHeaderBusy(false);
-    }
-  }
-
-  const assignable = employees.filter((e) => e.is_active && !e.deleted_at && !isHeadRole(e.role));
-
-  const canSend = hasPhone && !sending && text.trim().length > 0;
-
-  async function send() {
-    if (!token || !canSend) return;
+  async function send(text: string): Promise<boolean> {
+    if (!token || sending) return false;
     setSending(true); setSendError("");
     try {
-      const sent = await sendWhatsAppReply(token, leadId, { message: text.trim() });
+      const sent = await sendConversationMessage(token, conversationId, { message: text });
       setMessages((cur) => [...cur, sent]);
-      setText("");
       onSent();
+      return true;
     } catch (caught) {
       setSendError(caught instanceof ApiError ? caught.message : "Message not sent. Please try again.");
+      return false;
     } finally {
       setSending(false);
+    }
+  }
+
+  async function addNote(text: string): Promise<boolean> {
+    if (!token || noting) return false;
+    setNoting(true); setNoteError("");
+    try {
+      const note = await addConversationNote(token, conversationId, text);
+      setMessages((cur) => [...cur, note]);
+      return true;
+    } catch (caught) {
+      setNoteError(caught instanceof ApiError ? caught.message : "The note was not saved. Please try again.");
+      return false;
+    } finally {
+      setNoting(false);
+    }
+  }
+
+  async function sendFile(file: File, caption: string): Promise<boolean> {
+    if (!token) return false;
+    setSendError("");
+    try {
+      const sent = await sendConversationFile(token, conversationId, file, caption);
+      setMessages((cur) => [...cur, sent]);
+      onSent();
+      return true;
+    } catch (caught) {
+      setSendError(caught instanceof ApiError ? caught.message : "File not sent. Please try again.");
+      return false;
     }
   }
 
   async function sendTemplate(template: WhatsAppTemplate, values: string[]) {
     if (!token) return;
     setSendError("");
-    const sent = await sendWhatsAppReply(token, leadId, { template_name: template.name, template_params: values });
+    const sent = await sendConversationMessage(token, conversationId, { template_name: template.name, template_params: values });
     setMessages((cur) => [...cur, sent]);
     onSent();
   }
 
+  // Messages grouped under a day heading
+  const rows: ({ kind: "day"; key: string; label: string } | { kind: "msg"; key: string; m: ChatMessage })[] = [];
+  let lastDay = "";
+  for (const m of messages) {
+    const d = parseIso(m.created_at);
+    const day = d.toDateString();
+    if (day !== lastDay) { rows.push({ kind: "day", key: `d-${day}`, label: dayLabel(d) }); lastDay = day; }
+    rows.push({ kind: "msg", key: `m-${m.id}`, m });
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Chat panel header */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#EFEFF2] bg-white px-4 py-2.5">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0F2F5] text-sm font-semibold text-[#54656F]">
-          {leadName.charAt(0).toUpperCase()}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-navy-100 bg-[#F0F2F5] px-3 py-2.5 sm:px-4">
+        {onBack && (
+          <IconButton label="Back to conversations" icon="arrow" size="sm" onClick={onBack} className="rotate-180 lg:hidden" />
+        )}
+        <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-sm font-semibold text-[#54656F]">
+          {leadName.replace(/^\+/, "").charAt(0).toUpperCase()}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-[#1A1C21]">{leadName}</p>
-          {phone && <p className="truncate text-xs text-[#6B7080]">{phone}</p>}
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="truncate text-[15px] font-semibold text-navy-900">{leadName}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-navy-500">
+            {phone && <span>{phone}</span>}
+            {!loading && (windowOpen
+              ? <StatusPill tone="success" size="sm">Open · {formatLeft(left)}</StatusPill>
+              : <StatusPill tone="neutral" size="sm">Window closed</StatusPill>)}
+          </p>
         </div>
-        {!loading && (windowOpen ? (
-          <span className="shrink-0 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-xs font-medium text-[#15803D]">Open</span>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FECACA] px-2.5 py-0.5 text-xs font-medium text-[#DC2626]">
-            <Icon d={CLOCK_ICON} className="h-3.5 w-3.5" />
-            Expired
-          </span>
-        ))}
-        {onToggleInfo && (
-          <IconButton label="Show or hide lead details" onClick={onToggleInfo} pressed={detailsOpen} className="text-[#7C3AED] hover:bg-[#F5F3FF]">
-            <Icon d={PANEL_ICON} className="h-4 w-4" />
-          </IconButton>
-        )}
-        <IconButton label="Refresh messages" onClick={() => void load()}>
-          <Icon d={REFRESH_ICON} className="h-4 w-4" />
-        </IconButton>
-        <div className="relative shrink-0">
-          <select
-            aria-label="Lead status"
-            value={status}
-            disabled={headerBusy || statusOptions.length === 0}
-            onChange={(e) => void changeStatus(e.target.value as LeadStatus)}
-            className="h-7 min-h-0 w-auto appearance-none rounded-md border-0 bg-none bg-transparent py-0 pl-2 pr-6 text-xs font-semibold capitalize text-[#B7791F] shadow-none hover:bg-[#F0F2F5] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
-          >
-            {!statusOptions.some((s) => s.value === status) && <option value={status}>{status.replaceAll("_", " ")}</option>}
-            {statusOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
-          <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[#B7791F]"><Icon d={CHEVRON_ICON} className="h-3 w-3" /></span>
+        <div className="flex items-center gap-2">
+          <PersonChip name={assignedName} className="hidden sm:inline-flex" />
+          <SelectMenu
+            aria-label="Chat status"
+            value={conversation?.status ?? "open"}
+            onValueChange={(v) => void changeChatStatus(v)}
+            className="h-9 min-h-9 w-32"
+            options={[
+              { value: "open", label: "Open", description: "Needs a reply or is being handled" },
+              { value: "pending", label: "Pending", description: "Waiting for the customer" },
+              { value: "closed", label: "Closed", description: "Done. Reopens if they write again" },
+            ]}
+          />
+          <DropdownMenu
+            label="Chat actions"
+            trigger={<IconButton label="More actions" icon="dots" size="sm" />}
+            items={[
+              { key: "refresh", label: "Refresh messages", icon: <UiIcon name="refresh" className="size-4" />, onSelect: () => void load() },
+              ...(onToggleInfo ? [{ key: "info", label: detailsOpen ? "Hide customer details" : "Show customer details", icon: <UiIcon name="user" className="size-4" />, onSelect: onToggleInfo }] : []),
+            ]}
+          />
         </div>
-        {head ? (
-          <div className="relative shrink-0">
-            <select
-              aria-label="Assigned to"
-              value={assignedTo ?? ""}
-              disabled={headerBusy || employeesStatus === "loading"}
-              onChange={(e) => { if (e.target.value) void changeAssignee(Number(e.target.value)); }}
-              className="h-7 min-h-0 w-auto max-w-[180px] appearance-none truncate rounded-md border-0 bg-none bg-transparent py-0 pl-7 pr-6 text-xs font-semibold text-[#7C3AED] shadow-none hover:bg-[#F0F2F5] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-60"
-            >
-              {assignedTo === null && <option value="">Unassigned</option>}
-              {assignable.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              {assignedTo !== null && !assignable.some((e) => e.id === assignedTo) && (
-                <option value={assignedTo}>{assignedName ?? `Employee ${assignedTo}`}</option>
-              )}
-            </select>
-            <span className="pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={USER_PLUS_ICON} className="h-3 w-3" /></span>
-            <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[#7C3AED]"><Icon d={CHEVRON_ICON} className="h-3 w-3" /></span>
-          </div>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[#7C3AED]">
-            <Icon d={USER_PLUS_ICON} className="h-4 w-4" />
-            {assignedName ?? "Unassigned"}
-          </span>
-        )}
-        {headerError && <p role="alert" className="w-full text-xs text-red-700">{headerError}</p>}
+        {headerError && <p role="alert" className="w-full text-xs text-danger-600">{headerError}</p>}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#F7F8FA] bg-[url('/inbox-doodle.svg')] bg-repeat px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#EFEAE2] bg-[radial-gradient(rgb(11_20_26/4%)_1px,transparent_1px)] [background-size:18px_18px] px-3 py-4 sm:px-[7%]">
         {loading && messages.length === 0 && (
-          <div className="flex items-center justify-center gap-2 py-4">
-            <Spinner size="sm" /><span className="text-sm text-gray-500">Loading messages…</span>
+          <div aria-label="Loading messages" className="space-y-3">
+            <Skeleton className="h-10 w-1/2 rounded-2xl" />
+            <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
+            <Skeleton className="h-10 w-3/5 rounded-2xl" />
           </div>
         )}
-        {loadError && (
-          <div role="alert" className="mx-auto max-w-xs rounded-lg bg-white/90 px-4 py-3 text-center text-sm text-red-600">
-            {loadError}
-            <button type="button" onClick={() => void load()} className="ml-2 font-semibold underline">Retry</button>
-          </div>
-        )}
+        {loadError && <ErrorState title="Couldn't load messages" description={loadError} onRetry={() => void load()} className="mx-auto max-w-sm bg-white py-8" />}
         {!loading && !loadError && messages.length === 0 && (
-          <p className="mx-auto mt-10 max-w-[260px] rounded-lg bg-white/80 px-4 py-3 text-center text-sm text-[#4B5060]">
-            No WhatsApp messages with this lead yet. Type a message below to start the conversation.
-          </p>
+          <EmptyState icon="inbox" title="No messages in this chat yet." className="py-10" />
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={`flex ${m.direction === "out" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm sm:max-w-[75%] ${m.direction === "out" ? "bg-[#D9FDD3]" : "bg-white"}`}>
-              {m.content_type === "template"
-                ? <p className="italic text-[#3A3E4A]">Template: {m.template_name}</p>
-                : m.body
-                  ? <p className="whitespace-pre-wrap break-words text-[#111B21]">{m.body}</p>
-                  : <p className="italic text-[#667781]">[{m.content_type}]</p>}
-              <p className="mt-1 text-right text-[11px] text-[#667781]">
-                {parseIso(m.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                {m.direction === "out" && ` · ${m.status}`}
-              </p>
-            </div>
+        {rows.map((row) => row.kind === "day" ? (
+          <div key={row.key} className="flex justify-center py-1">
+            <span className="rounded-lg bg-white/95 px-3 py-1 text-[12px] font-medium uppercase text-[#54656F] shadow-[0_1px_0.5px_rgb(11_20_26/13%)]">{row.label}</span>
           </div>
-        ))}
+        ) : <Bubble key={row.key} m={row.m} />)}
         <div ref={bottom} />
       </div>
 
-      <div className="space-y-2 border-t border-[#EFEFF2] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {!hasPhone && <p role="note" className="text-xs text-amber-800">This lead has no phone number, so WhatsApp messages cannot be sent.</p>}
-        {hasPhone && !loading && !windowOpen && (
-          <p role="note" className="text-xs text-amber-800">More than 24 hours since the customer last wrote. Use the template button to message them.</p>
+      <div className="shrink-0 bg-[#F0F2F5] p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
+        {loading && messages.length === 0 ? null : (
+          <div className="space-y-2">
+            <SegmentedControl
+              label="Reply or private note"
+              value={mode}
+              onValueChange={(v) => setMode(v as "reply" | "note")}
+              options={[{ value: "reply", label: "Reply to customer" }, { value: "note", label: "Private note" }]}
+            />
+            {mode === "note"
+              ? <NoteBox saving={noting} error={noteError} onAdd={addNote} />
+              : <Composer windowOpen={windowOpen} sending={sending} error={sendError} onSend={send} onSendFile={sendFile} onTemplate={() => setPickerOpen(true)} />}
+          </div>
         )}
-        {sendError && <p role="alert" className="text-xs text-red-700">{sendError}</p>}
-        <div className="flex items-center gap-1">
-          <div className="flex shrink-0 items-center">
-            <ComposerMenu label="Attach" icon={["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"]}
-              items={[
-                { label: "Photo", icon: ["M3 3h18v18H3z", "M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M21 15l-5-5L5 21"] },
-                { label: "Video", icon: ["M23 7l-7 5 7 5V7z", "M1 5h15v14H1z"] },
-                { label: "Document", icon: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6"] },
-                { label: "Voice note", icon: ["M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 19v4"] },
-              ]} />
-            <ComposerMenu label="More actions" icon={["M5 12h14", "M12 5v14"]}
-              items={[
-                { label: "Interactive message", icon: ["M4 4h16v12H5.2L4 17.2z", "M8 9h8", "M8 12h5"] },
-                { label: "Quick replies", icon: ["M13 2L3 14h9l-1 8 10-12h-9z"] },
-              ]} />
-            <IconButton label="Use a template" onClick={() => setPickerOpen(true)}>
-              <Icon d={["M3 3h18v7H3z", "M3 14h9v7H3z", "M16 14h5v7h-5z"]} />
-            </IconButton>
-            <IconButton label="Draft with AI (not available yet)" disabled><Icon d={["M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"]} /></IconButton>
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <textarea aria-label="WhatsApp message" rows={2} value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(); } }}
-              placeholder="Type a message"
-              className="w-full resize-none rounded-2xl border border-[#DEE1E5] bg-white px-4 py-2 text-base outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] md:text-sm" />
-          </div>
-
-          <button type="button" onClick={() => void send()} disabled={!canSend} aria-label="Send message" title="Send message"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0E7A4B] text-white hover:bg-[#0B6A41] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:opacity-50">
-            {sending ? <Spinner size="xs" className="border-white/40 border-t-white" /> : <Icon d={["m22 2-7 20-4-9-9-4Z", "M22 2 11 13"]} />}
-          </button>
-        </div>
-        <p className="hidden text-[11px] text-[#6B7080] md:block">Ctrl+Enter to send</p>
       </div>
       <TemplatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} onSend={sendTemplate} />
     </div>
-  );
-}
-
-const CLOCK_ICON = ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 6v6l4 2"];
-const PANEL_ICON = ["M3 3h18v18H3z", "M15 3v18"];
-const REFRESH_ICON = ["M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5"];
-const CHEVRON_ICON = ["m6 9 6 6 6-6"];
-const USER_PLUS_ICON = ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M19 8v6", "M22 11h-6"];
-
-function Icon({ d, className = "h-5 w-5" }: { d: string[]; className?: string }) {
-  return (
-    <svg className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-      {d.map((path) => <path key={path} d={path} />)}
-    </svg>
-  );
-}
-
-type MenuItem = { label: string; icon: string[] };
-
-/** Icon button that opens a small menu above it. Items are disabled until the backend supports them. */
-function ComposerMenu({ label, icon, items }: { label: string; icon: string[]; items: MenuItem[] }) {
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(e: MouseEvent) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onPointer); document.removeEventListener("keydown", onKey); };
-  }, [open]);
-
-  return (
-    <div ref={wrapRef} className="relative shrink-0">
-      <IconButton label={label} pressed={open} onClick={() => setOpen((v) => !v)}>
-        <Icon d={icon} />
-      </IconButton>
-      {open && (
-        <div role="menu" aria-label={label} className="absolute bottom-11 left-0 z-20 w-52 rounded-xl border border-[#EFEFF2] bg-white py-1 shadow-lg">
-          {items.map((item) => (
-            <button key={item.label} type="button" role="menuitem" disabled
-              title="Not available yet"
-              className="flex w-full cursor-not-allowed items-center gap-3 px-3 py-2 text-left text-sm text-[#8A8F99]">
-              <Icon d={item.icon} className="h-4 w-4" />
-              <span className="flex-1">{item.label}</span>
-              <span className="text-[10px] uppercase tracking-wide text-[#AEB3BD]">Soon</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function IconButton({ label, onClick, disabled, pressed, className = "", children }: {
-  label: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  pressed?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#54656F] hover:bg-[#F0F2F5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${pressed ? "bg-[#E7F5EE] text-[#0E4D3A]" : ""} ${className}`}
-    >
-      {children}
-    </button>
   );
 }

@@ -183,7 +183,8 @@ export function errorFromResponse(status: number, body: unknown): ApiError {
   }
   if (status === 422) return new ApiError("validation", detail ?? "Please check the email and password you entered.", status);
   // 503 is used for "the server cannot do this right now" (for example, email is not configured), so its message is shown.
-  if (status === 503 && detail) return new ApiError("server", detail, status);
+  // 502 is used when WhatsApp refused a message; its reason (for example an expired access token) is shown too.
+  if ((status === 503 || status === 502) && detail) return new ApiError("server", detail, status);
   if (status >= 500) return new ApiError("server", "The server ran into a problem. Please try again in a moment.", status);
   return new ApiError("unknown", detail ?? "Something went wrong. Please try again.", status);
 }

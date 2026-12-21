@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { fillSamples, listTemplates, variableIndices, type WhatsAppTemplate } from "@/features/whatsapp/api/templates";
+import { Button, EmptyState, Modal, Skeleton, StatusPill, UiIcon } from "@/components/ui";
 
 export default function TemplatePicker({
   open,
@@ -72,78 +73,75 @@ export default function TemplatePicker({
     }
   }
 
-  if (!open) return null;
+  const title = selected ? selected.name : "Send a template";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !sending) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Send a template" className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-white shadow-xl">
-        <div className="flex items-center gap-2 border-b border-[#EFEFF2] px-5 py-4">
-          {selected && (
-            <button type="button" onClick={() => { setSelected(null); setError(""); }} disabled={sending} className="rounded-md px-2 py-1 text-sm font-medium text-[#0E4D3A] hover:bg-[#F0F2F5] disabled:opacity-50">Back</button>
-          )}
-          <h2 className="min-w-0 flex-1 truncate text-base font-bold text-[#1A1C21]">{selected ? selected.name : "Send a template"}</h2>
-          <button type="button" onClick={onClose} disabled={sending} aria-label="Close" className="rounded-md p-1 text-[#6B7080] hover:bg-[#F0F2F5] disabled:opacity-50">✕</button>
-        </div>
-
-        {!selected ? (
-          <div className="flex min-h-0 flex-1 flex-col gap-3 p-5">
-            <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates"
-              className="h-10 w-full rounded-xl border border-[#DEE1E5] bg-white px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]" />
-            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-              {loading && <p className="py-6 text-center text-sm text-[#6B7080]">Loading templates…</p>}
-              {!loading && error && <p role="alert" className="py-6 text-center text-sm text-red-700">{error}</p>}
-              {!loading && !error && templates.length === 0 && (
-                <div className="rounded-xl border border-[#EFEFF2] p-6 text-center">
-                  <p className="text-sm font-medium text-[#1A1C21]">No approved templates yet</p>
-                  <p className="mt-1 text-xs text-[#6B7080]">Templates must be approved by Meta before they can be sent. Check Settings → WhatsApp Templates.</p>
-                </div>
-              )}
-              {!loading && !error && templates.length > 0 && filtered.length === 0 && (
-                <p className="py-6 text-center text-sm text-[#6B7080]">No templates match “{search}”.</p>
-              )}
-              {filtered.map((t) => (
-                <button key={t.id} type="button" onClick={() => pick(t)}
-                  className="w-full rounded-xl border border-[#EFEFF2] p-3 text-left transition-colors hover:border-[#0E4D3A]/40 hover:bg-[#F7F8FA]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-[#1A1C21]">{t.name}</span>
-                    <span className="rounded-full bg-[#F0F2F5] px-2 py-0.5 text-[10px] font-medium text-[#54656F]">{t.category}</span>
-                    <span className="text-[10px] uppercase text-[#6B7080]">{t.language}</span>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-[#6B7080]">{t.body_text}</p>
-                </button>
-              ))}
-            </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      busy={sending}
+      title={title}
+      description={selected ? undefined : "Only templates approved by Meta can be sent."}
+      footer={selected ? (
+        <>
+          <Button onClick={() => { setSelected(null); setError(""); }} disabled={sending}>Back</Button>
+          <Button variant="primary" onClick={() => void send()} disabled={!canSend} loading={sending}>
+            {sending ? "Sending…" : "Send template"}
+          </Button>
+        </>
+      ) : undefined}
+    >
+      {!selected ? (
+        <div className="flex min-h-0 flex-col gap-3">
+          <div className="relative">
+            <UiIcon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-navy-500" />
+            <input aria-label="Search templates" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search templates" className="crm-input pl-9" />
           </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-            <div className="rounded-xl bg-[#F7F8FA] p-4">
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#6B7080]">Preview</p>
-              <p className="whitespace-pre-wrap text-sm text-[#1A1C21]">{fillSamples(selected.body_text, values)}</p>
-              {selected.footer_text && <p className="mt-2 text-xs italic text-[#6B7080]">{selected.footer_text}</p>}
-            </div>
-            {variables.map((n, i) => (
-              <label key={n} className="block space-y-1">
-                <span className="text-xs font-medium text-[#1A1C21]">Value for {`{{${n}}}`}</span>
-                <input value={values[i] ?? ""} disabled={sending}
-                  onChange={(e) => setValues((cur) => cur.map((v, idx) => (idx === i ? e.target.value : v)))}
-                  placeholder={`Value for {{${n}}}`}
-                  className="h-10 w-full rounded-xl border border-[#DEE1E5] bg-white px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E4D3A]" />
-              </label>
+          <div className="space-y-2">
+            {loading && (
+              <div aria-label="Loading templates" className="space-y-2">
+                <Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" />
+              </div>
+            )}
+            {!loading && error && <p role="alert" className="py-6 text-center text-sm text-danger-600">{error}</p>}
+            {!loading && !error && templates.length === 0 && (
+              <EmptyState icon="bag" title="No approved templates yet" description="Templates must be approved by Meta before they can be sent. Check Settings → WhatsApp Templates." className="py-8" />
+            )}
+            {!loading && !error && templates.length > 0 && filtered.length === 0 && (
+              <p className="py-6 text-center text-sm text-navy-500">No templates match “{search}”.</p>
+            )}
+            {filtered.map((t) => (
+              <button key={t.id} type="button" onClick={() => pick(t)}
+                className="w-full rounded-xl border border-navy-200 bg-white p-3 text-left transition-colors hover:border-brand-600/50 hover:bg-brand-50/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="truncate text-sm font-semibold text-navy-900">{t.name}</span>
+                  <StatusPill tone="neutral" size="sm" dot={false}>{t.category}</StatusPill>
+                  <span className="text-[11px] uppercase text-navy-500">{t.language}</span>
+                </span>
+                <span className="mt-1 line-clamp-2 block text-[13px] text-navy-500">{t.body_text}</span>
+              </button>
             ))}
-            {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
           </div>
-        )}
-
-        {selected && (
-          <div className="flex justify-end gap-2 border-t border-[#EFEFF2] px-5 py-3">
-            <button type="button" onClick={onClose} disabled={sending} className="h-9 rounded-full px-4 text-sm font-medium text-[#1A1C21] hover:bg-[#F0F2F5] disabled:opacity-50">Cancel</button>
-            <button type="button" onClick={() => void send()} disabled={!canSend}
-              className="h-9 rounded-full bg-[#0E7A4B] px-5 text-sm font-semibold text-white hover:bg-[#0B6A41] disabled:opacity-50">
-              {sending ? "Sending…" : "Send template"}
-            </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-brand-600/15 bg-brand-50 p-4">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-navy-500">Preview</p>
+            <p className="whitespace-pre-wrap text-sm text-navy-900">{fillSamples(selected.body_text, values)}</p>
+            {selected.footer_text && <p className="mt-2 text-xs italic text-navy-500">{selected.footer_text}</p>}
           </div>
-        )}
-      </div>
-    </div>
+          {variables.map((n, i) => (
+            <label key={n} className="block space-y-1">
+              <span className="crm-field-label">Value for {`{{${n}}}`}</span>
+              <input value={values[i] ?? ""} disabled={sending}
+                onChange={(e) => setValues((cur) => cur.map((v, idx) => (idx === i ? e.target.value : v)))}
+                placeholder={`Value for {{${n}}}`}
+                className="crm-input" />
+            </label>
+          ))}
+          {error && <p role="alert" className="text-xs text-danger-600">{error}</p>}
+        </div>
+      )}
+    </Modal>
   );
 }

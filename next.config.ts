@@ -48,14 +48,19 @@ function mediaOrigins(): string {
  */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // connect.facebook.net is Meta's sign-up script (Settings → WhatsApp → Connect with Meta).
+  `script-src 'self' 'unsafe-inline' https://connect.facebook.net${isDev ? " 'unsafe-eval'" : ""}`,
+  "frame-src https://www.facebook.com https://web.facebook.com https://staticxx.facebook.com",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${backendOrigin()} ${mediaOrigins()} https://*.tile.openstreetmap.org`,
+  // Voice notes and videos in the WhatsApp inbox play from a temporary blob: URL. Without this line the
+  // browser blocks them (default-src does not allow blob:), while photos still show through img-src.
+  "media-src 'self' blob:",
   "font-src 'self' data:",
   // The tile host is listed here as well as in img-src: the service worker (public/sw.js) fetches every
   // image itself, and a worker's fetch() is checked against connect-src, not img-src. Without it the
   // map shows no tiles in production, while in dev (no service worker) it looks fine.
-  `connect-src 'self' ${backendOrigin()} ${mediaOrigins()} https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://*.tile.openstreetmap.org https://*.googleapis.com https://www.gstatic.com${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self' ${backendOrigin()} ${mediaOrigins()} https://nominatim.openstreetmap.org https://*.tile.openstreetmap.org https://*.googleapis.com https://www.gstatic.com https://graph.facebook.com https://www.facebook.com https://web.facebook.com${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
