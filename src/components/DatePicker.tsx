@@ -143,7 +143,7 @@ export default function DatePicker({ value, onChange, max, min }: Props) {
       {open && (
         <>
           <div className="fixed inset-0 z-[1290] bg-slate-900/30 sm:hidden" aria-hidden="true" />
-          <div role="dialog" aria-label="Choose date" className="fixed inset-x-0 bottom-0 z-[1300] rounded-t-2xl border border-gray-200 bg-white p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:w-72 sm:rounded-2xl sm:p-3">
+          <div role="dialog" aria-label="Choose date" className="fixed inset-x-0 bottom-0 z-[1300] rounded-t-2xl border border-gray-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:w-72 sm:rounded-2xl sm:p-3">
             <div className="mb-2 flex items-center justify-between">
               <button type="button" onClick={() => moveView(-1)} aria-label="Previous month" className="grid h-8 w-8 place-items-center rounded-lg text-gray-600 hover:bg-gray-100"><Chevron dir="left" /></button>
               <p className="text-sm font-semibold text-gray-900">{MONTHS[view.m]} {view.y}</p>

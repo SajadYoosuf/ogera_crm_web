@@ -18,7 +18,7 @@ export function AuthShell({ children, panel, corner, copyright, logoAlt = "Ogera
   titleId: string;
 }) {
   return (
-    <main lang={lang} aria-labelledby={titleId} className="grid min-h-dvh shrink-0 grid-cols-1 bg-gradient-to-br from-navy-900 via-navy-800 to-brand-800 lg:grid-cols-2 lg:bg-none lg:bg-white">
+    <main lang={lang} aria-labelledby={titleId} className="grid min-h-dvh shrink-0 pt-[env(safe-area-inset-top)] grid-cols-1 bg-gradient-to-br from-navy-900 via-navy-800 to-brand-800 lg:grid-cols-2 lg:bg-none lg:bg-white">
       <div className="flex min-w-0 flex-col px-5 py-5 sm:px-10">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3">
           <p translate="no" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[17px] font-semibold text-white lg:text-navy-900">

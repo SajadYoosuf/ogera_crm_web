@@ -306,7 +306,7 @@ export default function GeneralTab() {
           </div>
         </aside>
       </div>
-      <div className="sticky bottom-0 -mx-4 border-t border-navy-200 bg-white/95 p-3 backdrop-blur sm:-mx-7 lg:hidden">{save}</div>
+      <div className="sticky bottom-0 -mx-4 border-t border-navy-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 lg:hidden">{save}</div>
     </div>
   );
 }
