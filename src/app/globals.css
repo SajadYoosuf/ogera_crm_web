@@ -147,6 +147,12 @@
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: rgb(17 42 70 / 28%) transparent; }
 }
+/* On a phone there is no scrollbar (the page just scrolls), so a phone-sized window, or the browser's phone preview,
+   should not draw one either. */
+@media (max-width: 767px), (pointer: coarse) {
+  * { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+}
 
 /* ── Ogera signature ─────────────────────────────────────────────────────────────────────────────
    One recognisable accent used the same way everywhere: a deep emerald gradient with a thin top
