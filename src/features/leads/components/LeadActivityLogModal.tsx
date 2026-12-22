@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Modal } from "@/components/ui";
+import { Button, Modal, toast } from "@/components/ui";
 
 /**
  * LeadActivityLogModal — log a past activity on a lead or a contact.
@@ -68,6 +68,7 @@ export default function LeadActivityLogModal(props: Props) {
       };
       if (props.contactId !== undefined) await logContactActivity(token, props.contactId, input);
       else await logLeadActivity(token, props.leadId, input);
+      toast.success("Activity logged.");
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save. Please try again.");

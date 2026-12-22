@@ -14,6 +14,7 @@
  */
 
 import { useState } from "react";
+import { toast } from "@/components/ui";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -121,6 +122,7 @@ export function useLeadConvert(onSuccess: () => void) {
     try {
       const res = await convertLead(token, pendingId, body);
       setResult(res);
+      toast.success("Lead converted to a contact.");
       onSuccess();
     } catch (err) {
       setConvertError(err instanceof ApiError ? err.message : "Conversion failed. Please try again.");

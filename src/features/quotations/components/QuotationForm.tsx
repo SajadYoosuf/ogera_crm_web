@@ -11,7 +11,7 @@
 
 import { useMarkFormSaved } from "@/components/FreshForm";
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Button, DateField, Skeleton, cn } from "@/components/ui";
+import { Button, DateField, Skeleton, cn, toast } from "@/components/ui";
 import { addDays, formatDateKey, todayIst } from "@/components/ui/Calendar";
 import { RECORD_BAND } from "@/components/ui/Record";
 import { useAuth } from "@/context/AuthContext";
@@ -124,6 +124,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
         : await createQuotation(token, { contact_id: contactId, lead_id: leadId ?? null, ...body });
       setDirty(false);
       markSaved();
+      toast.success(existing ? "Quotation updated." : "Quotation created.");
       onSaved(result);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not save the quote. Try again.");

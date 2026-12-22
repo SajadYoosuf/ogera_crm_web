@@ -23,6 +23,7 @@
 
 import RowActionMenu from "@/components/RowActionMenu";
 import { canConvertLead, type LeadListItem } from "@/features/leads/api/leads";
+import { leadDisplayName } from "@/features/leads/leadDisplay";
 
 type Props = {
   lead: LeadListItem;
@@ -39,6 +40,8 @@ export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup
     <RowActionMenu
       label="Lead actions"
       deleteQuestion="Delete this lead?"
+      deleteDescription={`${leadDisplayName(lead, lead.id)} will be removed from your lists.`}
+      deleteConfirmLabel="Delete lead"
       onEdit={onEdit}
       onActivityLog={onActivityLog}
       onFollowup={onFollowup}

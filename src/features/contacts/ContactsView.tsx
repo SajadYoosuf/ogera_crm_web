@@ -96,6 +96,7 @@ export default function ContactsView() {
   const rowMenu = (contact: Contact) => (
     <ContactRowMenu
       label={contact.name || contact.phone}
+      name={contact.name || contact.phone}
       onEdit={() => openEditor(contact)}
       onActivityLog={() => setActivityContact(contact)}
       onFollowup={canCreateFollowup ? () => setFollowupContact(contact) : undefined}

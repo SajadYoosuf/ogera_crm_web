@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input, Modal, Select } from "@/components/ui";
+import { Button, Input, Modal, Select, toast } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { createExpense, type ExpenseCategory } from "../api/expenses";
@@ -50,6 +50,7 @@ export default function NewExpenseModal({ initial, onClose, onCreated }: Props) 
         category,
         amount: parsedAmount,
       });
+      toast.success("Claim submitted.");
       onCreated();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not submit the claim. Please try again.");

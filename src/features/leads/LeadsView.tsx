@@ -262,6 +262,7 @@ export default function LeadsView() {
     if (!token) return;
     try {
       await deleteLead(token, leadId);
+      toast.success("Lead deleted.");
       void list.loadLeads();
     } catch {
       showToast("Delete failed. Please try again.");
@@ -332,6 +333,7 @@ export default function LeadsView() {
         onClose={() => setBulkDeleteOpen(false)}
         busy={bulkDeleting}
         size="sm"
+        placement="center"
         title={`Delete ${bulkDeleteCount.toLocaleString()} ${bulkDeleteCount === 1 ? "lead" : "leads"}?`}
         description="This removes every lead that matches the current filters and search. The leads are hidden from the list. This cannot be undone from this page."
         footer={<>

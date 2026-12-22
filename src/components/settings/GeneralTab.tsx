@@ -14,6 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getCompany, updateCompany, uploadLogo, uploadSignature, type Company } from "@/lib/api/settings";
 import { MEDIA_ORIGIN } from "@/lib/api/auth";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 function absoluteUrl(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -89,7 +90,7 @@ export default function GeneralTab() {
   const [gstShowErrors, setGstShowErrors] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [sigBusy, setSigBusy] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view settings."); return; }

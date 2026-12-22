@@ -8,6 +8,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { toast } from "@/components/ui";
 import { ApiError } from "@/lib/api/auth";
 import { formatRupees, todayIso } from "@/lib/shared/format";
 import Modal from "@/features/sales/components/Modal";
@@ -73,6 +74,7 @@ export function EditDraftModal({ token, invoice, onClose, onDone }: ModalProps) 
         customer_address: address.trim() || null,
         notes: notes.trim() || null,
       });
+      toast.success("Draft updated.");
       onDone(updated);
       onClose();
     } catch (err) {
@@ -132,7 +134,9 @@ export function IssueInvoiceModal({ token, invoice, onClose, onDone }: ModalProp
     setSaving(true);
     setError(null);
     try {
-      onDone(await issueInvoice(token, invoice.id, { due_date: due || null }));
+      const issued = await issueInvoice(token, invoice.id, { due_date: due || null });
+      toast.success(issued.invoice_no ? `Invoice ${issued.invoice_no} issued.` : "Invoice issued.");
+      onDone(issued);
       onClose();
     } catch (err) {
       setError(fail(err, "Could not issue the invoice. Please try again."));
@@ -172,6 +176,7 @@ export function DiscardDraftModal({ token, invoice, onClose }: Omit<ModalProps, 
     setError(null);
     try {
       await discardInvoice(token, invoice.id);
+      toast.success("Draft discarded.");
       router.replace(`/dashboard/sales/${invoice.sale.id}`);
     } catch (err) {
       setError(fail(err, "Could not discard the draft. Please try again."));
@@ -180,7 +185,7 @@ export function DiscardDraftModal({ token, invoice, onClose }: Omit<ModalProps, 
   }
 
   return (
-    <Modal title="Discard this draft?" onClose={onClose}>
+    <Modal title="Discard this draft?" placement="center" onClose={onClose}>
       <div className="flex flex-col gap-3">
         <p className={HELP}>The draft has no invoice number yet, so nothing is lost. You can raise a new one from the sale at any time.</p>
         <FormError error={error} />
@@ -217,6 +222,7 @@ export function InvoicePaymentModal({ token, invoice, onClose, onDone }: ModalPr
         other_note: method === "other" ? otherNote.trim() : null,
         reference: reference.trim() || null,
       });
+      toast.success(`Payment of ${formatRupees(amount)} recorded.`);
       onDone(updated);
       onClose();
     } catch (err) {
@@ -277,6 +283,7 @@ export function VoidInvoiceModal({ token, invoice, onClose, onDone }: ModalProps
     setError(null);
     try {
       onDone(await voidInvoice(token, invoice.id, trimmed));
+      toast.success("Invoice voided.");
       onClose();
     } catch (err) {
       setError(fail(err, "Could not void the invoice. Please try again."));
@@ -286,7 +293,7 @@ export function VoidInvoiceModal({ token, invoice, onClose, onDone }: ModalProps
   }
 
   return (
-    <Modal title={`Void ${invoice.invoice_no ?? "invoice"}?`} onClose={onClose}>
+    <Modal title={`Void ${invoice.invoice_no ?? "invoice"}?`} placement="center" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
         <p className={HELP}>The number stays on record as void and cannot be reused. The sale is freed, so you can raise a corrected invoice for it.</p>
         <label className={LABEL}>

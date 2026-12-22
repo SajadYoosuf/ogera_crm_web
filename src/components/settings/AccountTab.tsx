@@ -6,11 +6,11 @@ import { changePassword, updateMe, type MyProfile } from "@/lib/api/settings";
 import { Button, Input } from "@/components/ui";
 import { RecordPanel } from "@/components/ui/Record";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 // Same rule as the server: 6 to 15 characters with at least one letter and one digit.
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{6,15}$/;
 
-type Notice = { text: string; tone: "ok" | "error" };
 
 export default function AccountTab({ profile, onSaved }: { profile: MyProfile; onSaved?: (next: MyProfile) => void }) {
   const { token, user, setSession } = useAuth();
@@ -19,13 +19,13 @@ export default function AccountTab({ profile, onSaved }: { profile: MyProfile; o
   const [emailEditing, setEmailEditing] = useState(false);
   const [emailPassword, setEmailPassword] = useState("");
   const [detailsSaving, setDetailsSaving] = useState(false);
-  const [detailsNotice, setDetailsNotice] = useState<Notice | null>(null);
+  const [detailsNotice, setDetailsNotice] = useNotice();
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
-  const [passwordNotice, setPasswordNotice] = useState<Notice | null>(null);
+  const [passwordNotice, setPasswordNotice] = useNotice();
 
   const nameTrim = name.trim();
   const emailTrim = email.trim().toLowerCase();

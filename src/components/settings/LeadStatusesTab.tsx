@@ -28,6 +28,7 @@ import { RecordPanel } from "@/components/ui/Record";
 import SettingsColumns from "./SettingsColumns";
 import StageList from "./StageList";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 export default function LeadStatusesTab() {
   const { token } = useAuth();
@@ -35,7 +36,7 @@ export default function LeadStatusesTab() {
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view lead statuses."); return; }

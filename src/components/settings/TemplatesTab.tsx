@@ -27,6 +27,7 @@ import {
 import TemplateEditor from "./TemplateEditor";
 import { ErrorBlock, Spinner, Toast, errorText, rowDangerButton, rowButton } from "./ui";
 import { waAccent, waInput, waPrimary, waSecondary } from "./waControls";
+import { useNotice } from "./useNotice";
 
 const STATUS_STYLE: Record<TemplateStatus, { label: string; className: string }> = {
   DRAFT: { label: "Draft", className: "bg-navy-100 text-navy-600 border-navy-200" },
@@ -61,7 +62,7 @@ export default function TemplatesTab() {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view templates."); return; }

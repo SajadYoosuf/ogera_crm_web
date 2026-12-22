@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
-import { Button, EmptyState, IconButton, Input, Modal, Textarea, UiIcon } from "@/components/ui";
+import { Button, EmptyState, IconButton, Input, Modal, Textarea, UiIcon, toast } from "@/components/ui";
 import { createQuickReply, deleteQuickReply, updateQuickReply, type QuickReply } from "./api";
 
 export default function QuickRepliesModal({ open, onClose, replies, onChanged }: { open: boolean; onClose: () => void; replies: QuickReply[]; onChanged: () => void }) {
@@ -37,6 +37,7 @@ export default function QuickRepliesModal({ open, onClose, replies, onChanged }:
     try {
       if (editing === "new") await createQuickReply(token, input);
       else await updateQuickReply(token, editing.id, input);
+      toast.success("Quick reply saved.");
       setEditing(null);
       onChanged();
     } catch (caught) {
@@ -51,6 +52,7 @@ export default function QuickRepliesModal({ open, onClose, replies, onChanged }:
     setBusy(true); setError("");
     try {
       await deleteQuickReply(token, reply.id);
+      toast.success("Quick reply deleted.");
       onChanged();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not delete. Please try again.");

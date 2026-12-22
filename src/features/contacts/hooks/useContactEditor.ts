@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { toast } from "@/components/ui";
 import { type PickerItem } from "@/components/SearchPicker";
 import { validatePhone } from "@/components/PhoneField";
 import { ApiError } from "@/lib/api/auth";
@@ -160,6 +161,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
         const failed = await attachStagedProducts(createdContactId);
         if (failed.length > 0) { setFormError(`Contact saved, but these products were not attached: ${failed.map((p) => p.product_name).join(", ")}. Press Save to try again.`); return; }
         setEditor(null);
+        toast.success("Contact saved.");
         if (returnTo) { router.push(returnTo); return; }
         await onSaved();
       } finally { setIsSaving(false); }
@@ -265,7 +267,9 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
     try {
       if (editor.contact) {
         await updateContact(token, editor.contact.id, body);
-        setEditor(null); await onSaved();
+        setEditor(null);
+        toast.success("Contact updated.");
+        await onSaved();
       } else {
         const created = await createContact(token, body);
         setCreatedContactId(created.id);
@@ -276,6 +280,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
           return;
         }
         setEditor(null);
+        toast.success("Contact added.");
         if (returnTo) { router.push(returnTo); return; }
         await onSaved();
       }
@@ -291,7 +296,9 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
     setIsSaving(true); setFormError("");
     try {
       await deleteContactApi(token, deleteTarget.id);
-      setDeleteTarget(null); await onSaved();
+      setDeleteTarget(null);
+      toast.success("Contact deleted.");
+      await onSaved();
     } catch (caught) {
       if (caught instanceof ApiError && caught.kind === "invalid_credentials") { router.push("/"); return; }
       setFormError(caught instanceof ApiError ? caught.message : "Contact could not be deleted. Please try again.");
@@ -304,6 +311,7 @@ export function useContactEditor({ leadSources, onSaved, consumerFields = [], pa
     if (!token) { setFormError("Sign in again before deleting this contact."); setDeleteTarget(contact); return; }
     try {
       await deleteContactApi(token, contact.id);
+      toast.success(`${contact.name || contact.phone} deleted.`);
       await onSaved();
     } catch (caught) {
       if (caught instanceof ApiError && caught.kind === "invalid_credentials") { router.push("/"); return; }

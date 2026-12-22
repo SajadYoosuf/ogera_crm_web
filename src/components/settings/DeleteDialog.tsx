@@ -20,7 +20,7 @@ export default function DeleteDialog({ name, busy, onDelete, onHide, hideLabel =
   const [blocked, setBlocked] = useState<string | null>(null);
 
   return (
-    <Modal open onClose={onClose} busy={busy} size="sm" title={`Delete ${name}?`} description="This cannot be undone."
+    <Modal open onClose={onClose} busy={busy} size="sm" placement="center" title={`Delete ${name}?`} description="This cannot be undone."
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>Cancel</Button>

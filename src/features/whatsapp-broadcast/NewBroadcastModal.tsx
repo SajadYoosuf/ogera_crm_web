@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Input, Modal, SegmentedControl, SelectMenu, Textarea } from "@/components/ui";
+import { Button, Input, Modal, SegmentedControl, SelectMenu, Textarea, toast } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listLeadStatuses, type LeadStatusOption } from "@/features/leads/api/leads";
@@ -108,6 +108,7 @@ export default function NewBroadcastModal({ open, onClose, onCreated }: { open: 
         scheduled_at: timing === "later" && startDate ? startDate.toISOString() : null,
       });
       reset();
+      toast.success(timing === "later" ? "Broadcast scheduled." : "Broadcast started.");
       onCreated(made);
     } catch (caught) {
       setConfirming(false);

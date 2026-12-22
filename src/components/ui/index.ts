@@ -4,6 +4,7 @@ export { Calendar, formatDateKey, todayIst, addDays, type CalendarProps } from "
 export { Card, CardHeader } from "./Card";
 export { DateField, type DateFieldProps } from "./DateField";
 export { Checkbox, SegmentedControl, Switch, Tabs, type SegmentOption, type TabItem } from "./Controls";
+export { ConfirmDialog } from "./ConfirmDialog";
 export { Drawer, type DrawerProps } from "./Drawer";
 export { Field, CONTROL_BASE, controlState, useFieldIds, type FieldProps } from "./Field";
 export { UiIcon, type UiIconName } from "./icons";

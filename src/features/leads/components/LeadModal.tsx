@@ -1,6 +1,7 @@
 "use client";
 
-import { buttonClass } from "@/components/ui";
+import { ConfirmDialog, buttonClass, toast } from "@/components/ui";
+import { leadDisplayName } from "@/features/leads/leadDisplay";
 import { useDialog } from "@/features/leads/hooks/useDialog";
 
 /**
@@ -122,6 +123,7 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
     setIsDeleting(true);
     try {
       await deleteLead(token, lead.id);
+      toast.success("Lead deleted.");
       onDeleted();
       onClose();
     } catch (err) {
@@ -210,32 +212,27 @@ function LeadModalDialog({ leadId, statuses, branches, leadSources, employees = 
                       Convert
                     </button>
                   )}
-                  {!editor.canManage ? null : confirmingDelete ? (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-navy-600">Delete?</span>
+                  {!editor.canManage ? null : (
+                    <>
                       <button
-                        type="button" onClick={() => void handleDeleteConfirmed()} disabled={isDeleting}
-                        className={buttonClass("danger", "sm")}
+                        type="button" onClick={() => setConfirmingDelete(true)} disabled={isDeleting}
+                        className="flex size-11 items-center justify-center rounded-control text-danger-600 transition-colors hover:bg-danger-50 disabled:opacity-50 sm:size-9"
+                        title="Delete lead" aria-label="Delete lead"
                       >
-                        {isDeleting ? "…" : "Yes"}
+                        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                        </svg>
                       </button>
-                      <button
-                        type="button" onClick={() => { setConfirmingDelete(false); setDeleteError(""); }}
-                        className={buttonClass("secondary", "sm")}
-                      >
-                        No
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button" onClick={() => setConfirmingDelete(true)} disabled={isDeleting}
-                      className="flex size-11 items-center justify-center rounded-control text-danger-600 transition-colors hover:bg-danger-50 disabled:opacity-50 sm:size-9"
-                      title="Delete lead" aria-label="Delete lead"
-                    >
-                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                      </svg>
-                    </button>
+                      <ConfirmDialog
+                        open={confirmingDelete}
+                        title="Delete this lead?"
+                        description={`${leadDisplayName(lead, lead.id)} will be removed from your lists.`}
+                        confirmLabel="Delete lead"
+                        busy={isDeleting}
+                        onConfirm={() => void handleDeleteConfirmed()}
+                        onClose={() => { setConfirmingDelete(false); setDeleteError(""); }}
+                      />
+                    </>
                   )}
                 </div>
               )}

@@ -33,6 +33,7 @@ import { RenameButton } from "./RowActions";
 import SettingsColumns from "./SettingsColumns";
 import SortableList from "./SortableList";
 import { Icon, Toast, errorText, icons, fieldInput, fieldLabel } from "./ui";
+import { useNotice } from "./useNotice";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
@@ -540,7 +541,7 @@ export default function ContactFieldsTab({ audience = "consumer" }: { audience?:
   const [fields, setFields] = useState<ContactFieldDefinition[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view field definitions."); return; }

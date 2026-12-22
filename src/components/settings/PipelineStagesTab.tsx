@@ -25,6 +25,7 @@ import { RecordPanel } from "@/components/ui/Record";
 import SettingsColumns from "./SettingsColumns";
 import StageList from "./StageList";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 const PIPELINE_LABELS: Record<PipelineContactType, string> = { consumer: "Consumer deals", partner: "Partner deals", dealer: "Dealer deals" };
 
@@ -107,7 +108,7 @@ export default function PipelineStagesTab() {
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pipeline, setPipeline] = useState<PipelineContactType>("consumer");
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view deal stages."); return; }

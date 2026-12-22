@@ -4,19 +4,24 @@
  * RowActionMenu — the kebab (⋮) dropdown shared by the lead and contact lists, so both
  * show the same actions in the same order.
  *
- *   Edit, Activity Log, Follow-up, Convert, then Delete (inline confirmation, no window.confirm).
+ *   Edit, Activity Log, Follow-up, Convert, then Delete (asks first in a centred dialog, no window.confirm).
  *
  * Follow-up, Convert and Delete appear only when their handler is given.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ConfirmDialog } from "@/components/ui";
 
 type Props = {
   /** Accessible name of the ⋮ button. */
   label: string;
   /** Question shown before deleting, e.g. "Delete this lead?". */
   deleteQuestion: string;
+  /** What will happen, e.g. "Asha Menon will be removed from your lists." */
+  deleteDescription?: string;
+  /** The confirm button, named after the action, e.g. "Delete lead". */
+  deleteConfirmLabel?: string;
   onEdit: () => void;
   onActivityLog: () => void;
   onFollowup?: () => void;
@@ -25,7 +30,7 @@ type Props = {
   onDelete?: () => Promise<void>;
 };
 
-export default function RowActionMenu({ label, deleteQuestion, onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
+export default function RowActionMenu({ label, deleteQuestion, deleteDescription, deleteConfirmLabel = "Delete", onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -85,7 +90,6 @@ export default function RowActionMenu({ label, deleteQuestion, onEdit, onActivit
       await onDelete();
     } finally {
       setDeleting(false);
-      setOpen(false);
       setConfirming(false);
     }
   }
@@ -108,44 +112,36 @@ export default function RowActionMenu({ label, deleteQuestion, onEdit, onActivit
       {open && pos && createPortal(
         // Portal clicks still bubble through React, so they are stopped before they reach a clickable row.
         <div ref={menuRef} onClick={(e) => e.stopPropagation()} style={{ top: pos.top, right: pos.right }} className="fixed z-50 min-w-[160px] rounded-xl border border-gray-100 bg-white text-left shadow-lg ring-1 ring-black/5">
-          {confirming ? (
-            /* Delete confirmation inline */
-            <div className="w-56 p-3">
-              <p className="mb-2 text-xs font-medium text-gray-700">{deleteQuestion}</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleDelete()}
-                  disabled={deleting}
-                  className="flex-1 whitespace-nowrap rounded-lg bg-red-600 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
-                >
-                  {deleting ? "Deleting…" : "Yes, delete"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  className="flex-1 whitespace-nowrap rounded-lg border border-gray-200 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          ) : (
-            <ul className="py-1" role="menu">
-              <MenuItem onClick={choose(onEdit)}>Edit</MenuItem>
-              <MenuItem onClick={choose(onActivityLog)}>Activity Log</MenuItem>
-              {onFollowup && <MenuItem onClick={choose(onFollowup)}>Follow-up</MenuItem>}
-              {onConvert && <MenuItem onClick={choose(onConvert)}>Convert</MenuItem>}
-              {onDelete && (
-                <>
-                  <li role="separator" className="my-1 border-t border-gray-100" />
-                  <MenuItem onClick={() => setConfirming(true)} danger>Delete</MenuItem>
-                </>
-              )}
-            </ul>
-          )}
+          <ul className="py-1" role="menu">
+            <MenuItem onClick={choose(onEdit)}>Edit</MenuItem>
+            <MenuItem onClick={choose(onActivityLog)}>Activity Log</MenuItem>
+            {onFollowup && <MenuItem onClick={choose(onFollowup)}>Follow-up</MenuItem>}
+            {onConvert && <MenuItem onClick={choose(onConvert)}>Convert</MenuItem>}
+            {onDelete && (
+              <>
+                <li role="separator" className="my-1 border-t border-gray-100" />
+                <MenuItem onClick={() => { setOpen(false); setConfirming(true); }} danger>Delete</MenuItem>
+              </>
+            )}
+          </ul>
         </div>,
         document.body,
+      )}
+
+      {/* The delete question is a centred dialog, not a small box on the button. The wrapper keeps clicks inside
+          it (they bubble through the React tree) from opening the row underneath. */}
+      {onDelete && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <ConfirmDialog
+            open={confirming}
+            title={deleteQuestion}
+            description={deleteDescription}
+            confirmLabel={deleteConfirmLabel}
+            busy={deleting}
+            onConfirm={() => void handleDelete()}
+            onClose={() => setConfirming(false)}
+          />
+        </div>
       )}
     </div>
   );

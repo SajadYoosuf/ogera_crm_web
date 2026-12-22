@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { DropdownMenu } from "@/components/ui";
+import { DropdownMenu, toast } from "@/components/ui";
 import { NAV_GROUPS, isActivePath, visibleNavItems, type NavItem } from "@/components/nav/navItems";
 import { useAuth } from "@/context/AuthContext";
 import { getInboxUnreadCount, INBOX_UNREAD_EVENT } from "@/features/whatsapp-inbox/api";
@@ -97,6 +97,7 @@ export default function DashboardSidebar({ activeHref }: { activeHref?: string }
 
   function logout() {
     clearSession();
+    toast.success("You have been logged out.");
     router.push("/");
   }
 
