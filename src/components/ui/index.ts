@@ -19,6 +19,7 @@ export { SelectMenu, type SelectMenuProps, type SelectOption } from "./SelectMen
 export { Table, TableWrap, Td, Th, THead, Tr } from "./Table";
 export { Toaster, toast } from "./Toaster";
 export { SummaryTile, SummaryChange, SummaryBar, SummarySkeleton, SUMMARY_GRID, type SummaryTone } from "./SummaryTile";
+export { SummaryChip, SummaryChipRow, SummaryChipsSkeleton } from "./SummaryChips";
 export { LineItemsTable, documentMoney, type LineItem, type LineItemsExtraRow } from "./LineItemsTable";
 export { PersonChip, initialsOf } from "./PersonChip";
 export { SummaryTileButton } from "./SummaryTileButton";
