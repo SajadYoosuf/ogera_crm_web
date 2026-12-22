@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { EmptyState, ErrorState, Input, SegmentedControl, Skeleton, UiIcon } from "@/components/ui";
+import { EmptyState, ErrorState, Input, SegmentedControl, Skeleton, UiIcon, toast } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import PipelineBoard from "./components/PipelineBoard";
@@ -185,7 +185,7 @@ export default function PipelineView() {
   const router = useRouter();
 
   // The card moves at once and the server is told afterwards. If the server refuses, the card goes back.
-  async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails) {
+  async function moveContact(contact: PipelineContact, stage: PipelineStageItem, details?: LossDetails, undo = false) {
     if (!token) return;
     const patch = (changes: Partial<PipelineContact>) => {
       const update = (list: PipelineContact[]) => list.map((item) => (item.id === contact.id ? { ...item, ...changes } : item));
@@ -204,9 +204,20 @@ export default function PipelineView() {
       // The card already shows the new stage. The one other field a move changes is "Sale pending": on at Won
       // (no sale is made after this move yet), off anywhere else. So no reload of thousands of contacts per drop.
       patch({ sale_pending: stage.slug === "won" });
+      // Say what happened. A stage can change by an accidental long-press, so offer Undo (back to the stage it left,
+      // unless that stage asks for a reason, like Lost).
+      const before = contact.lead_stage?.stage_id != null ? stages.find((s) => s.id === contact.lead_stage!.stage_id) : undefined;
+      const who = contact.name || contact.phone;
+      if (before && !REASON_SLUGS.has(before.slug) && !undo) {
+        toast.success(`${who} moved to ${stage.label}.`, { action: { label: "Undo", onClick: () => void moveContact({ ...contact, lead_stage: { ...contact.lead_stage!, stage_id: stage.id, stage_slug: stage.slug, stage_name: stage.label } }, before, undefined, true) } });
+      } else {
+        toast.success(`${who} moved to ${stage.label}.`);
+      }
     } catch (err) {
       patch({ lead_stage: contact.lead_stage, sale_pending: contact.sale_pending });
-      setMoveError(err instanceof ApiError ? err.message : "Could not move the contact. Try again.");
+      const message = err instanceof ApiError ? err.message : "Could not move the contact. Try again.";
+      setMoveError(message);
+      toast.error(message);
     } finally {
       setMoveBusy(false);
     }
@@ -267,9 +278,10 @@ export default function PipelineView() {
         <DealSummaryStrip summary={boardReady ? summary : null} focus={focus} onFocusChange={setFocus} />
 
         <div className="shrink-0 rounded-card border border-navy-200/70 bg-white shadow-card">
-          <div className="flex flex-col gap-3 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
-              <div className="max-w-full overflow-x-auto">
+          {/* Phone: type tabs, then search and Filter on one row, then the date range. From md up it is the wider toolbar. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:p-4 md:flex md:flex-col md:items-stretch md:gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="contents md:flex md:min-w-0 md:flex-row md:items-center md:gap-3">
+              <div className="col-span-2 row-start-1 max-w-full overflow-x-auto md:col-auto md:row-auto">
                 <SegmentedControl
                   label="Deal type"
                   value={tab}
@@ -278,10 +290,12 @@ export default function PipelineView() {
                     value: item.value,
                     label: (
                       <>
-                        {item.label}
-                        {counts[item.value] !== undefined && (
-                          <span aria-hidden="true" className={`ml-1.5 text-xs tabular-nums ${tab === item.value ? "text-brand-700" : "text-navy-400"}`}>{counts[item.value]!.toLocaleString("en-IN")}</span>
-                        )}
+                        <span className="flex flex-col items-center py-0.5 leading-tight sm:flex-row sm:py-0">
+                          {item.label}
+                          {counts[item.value] !== undefined && (
+                            <span aria-hidden="true" className={`text-xs tabular-nums sm:ml-1.5 ${tab === item.value ? "text-brand-700" : "text-navy-400"}`}>{counts[item.value]!.toLocaleString("en-IN")}</span>
+                          )}
+                        </span>
                       </>
                     ),
                   }))}
@@ -292,21 +306,23 @@ export default function PipelineView() {
                 type="search"
                 value={filters.search}
                 onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
-                placeholder="Search name or phone…"
+                placeholder="Search deals"
                 autoComplete="off"
                 enterKeyHint="search"
                 leading={<UiIcon name="search" className="size-4" />}
-                wrapperClassName="w-full md:w-64"
+                wrapperClassName="w-full min-w-0 row-start-2 md:row-auto md:w-64 md:shrink-0"
               />
             </div>
-            <div className="flex w-full items-center gap-2 xl:w-auto">
+            <div className="contents md:flex md:w-full md:items-center md:gap-2 xl:w-auto">
               {progress && (
-                <span role="status" className="text-sm text-navy-500 sm:mr-2">
+                <span role="status" className="col-span-2 row-start-4 text-sm text-navy-500 md:col-auto md:row-auto md:mr-2">
                   Loading <span className="font-medium tabular-nums text-navy-900">{progress.loaded.toLocaleString("en-IN")}</span> of {progress.total.toLocaleString("en-IN")}…
                 </span>
               )}
-              <DateRangePicker label="Created" bare from={filters.from} to={filters.to} onChange={(from, to) => setFilters((current) => ({ ...current, from, to }))} emptyLabel="Any date" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
-              <ContactsFilterMenu title="Filter deals" groups={filterGroups} onChange={setFilter} onClear={clearPanel} />
+              <div className="col-span-2 row-start-3 min-w-0 md:contents">
+                <DateRangePicker label="Created" bare from={filters.from} to={filters.to} onChange={(from, to) => setFilters((current) => ({ ...current, from, to }))} emptyLabel="Any date" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
+              </div>
+              <div className="col-start-2 row-start-2 md:col-auto md:row-auto"><ContactsFilterMenu title="Filter deals" groups={filterGroups} onChange={setFilter} onClear={clearPanel} /></div>
             </div>
           </div>
 
@@ -347,8 +363,6 @@ export default function PipelineView() {
           )}
 
           {!showSkeleton && error && <ErrorState title="Couldn't load deals" description={error} onRetry={() => void load(tab)} />}
-
-          {moveError && !pendingMove && <p role="alert" className="mb-2 text-center text-sm text-danger-600">{moveError}</p>}
 
           {!showSkeleton && !error && focus && visibleContacts.length === 0 && stages.length > 0 && (
             <p className="pb-2 text-center text-sm text-navy-500">

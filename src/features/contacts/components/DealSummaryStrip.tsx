@@ -8,7 +8,7 @@
  */
 
 import { Hourglass, ReceiptText, Trophy, Wallet } from "lucide-react";
-import { SUMMARY_GRID, SummarySkeleton, SummaryTile, SummaryTileButton } from "@/components/ui";
+import { SUMMARY_GRID, SummaryChip, SummaryChipRow, SummaryChipsSkeleton, SummarySkeleton, SummaryTile, SummaryTileButton, cn } from "@/components/ui";
 import { formatRupeesShort } from "@/lib/shared/format";
 import { STUCK_DAYS, type DealFocus, type DealSummary } from "../dealStages";
 
@@ -22,12 +22,26 @@ export function DealSummaryStrip({ summary, focus, onFocusChange }: {
   focus: DealFocus;
   onFocusChange: (focus: DealFocus) => void;
 }) {
-  if (!summary) return <SummarySkeleton />;
+  if (!summary) return <><SummaryChipsSkeleton /><div className="max-md:hidden"><SummarySkeleton /></div></>;
   const toggle = (next: Exclude<DealFocus, null>) => onFocusChange(focus === next ? null : next);
   const { stuckCount, salePendingCount } = summary;
 
   return (
-    <section aria-label="Deals summary" className={SUMMARY_GRID}>
+    <>
+    {/* Phone: one swipe row. Stuck and Sale pending still filter the board. */}
+    <SummaryChipRow label="Deals summary">
+      <SummaryChip tone="dark" label="Open pipeline" value={money(summary.openCents)} />
+      <SummaryChip label="Won this month" value={money(summary.wonMonthCents)} />
+      <SummaryChip
+        label={`Stuck ${STUCK_DAYS}+ days`} value={n(stuckCount)} tone={stuckCount > 0 ? "warning" : "default"} active={focus === "stuck"}
+        ariaLabel={`Stuck ${STUCK_DAYS} days or more: ${stuckCount}. ${focus === "stuck" ? "Show all deals." : "Show only stuck deals."}`} onClick={() => toggle("stuck")}
+      />
+      <SummaryChip
+        label="Sale pending" value={n(salePendingCount)} tone={salePendingCount > 0 ? "warning" : "default"} active={focus === "salePending"}
+        ariaLabel={`Won, sale not created: ${salePendingCount}. ${focus === "salePending" ? "Show all deals." : "Show only these deals."}`} onClick={() => toggle("salePending")}
+      />
+    </SummaryChipRow>
+    <section aria-label="Deals summary" className={cn(SUMMARY_GRID, "max-md:hidden")}>
       <SummaryTile tone="dark" icon={Wallet} label="Open pipeline" value={money(summary.openCents)} hint={`Across ${deals(summary.openCount)} still being worked`} />
       <SummaryTile
         icon={Trophy}
@@ -56,5 +70,6 @@ export function DealSummaryStrip({ summary, focus, onFocusChange }: {
         />
       </SummaryTileButton>
     </section>
+    </>
   );
 }

@@ -25,6 +25,8 @@ interface Props {
   /** Set on stage columns only; "No stage" leaves it out, so it does not accept drops. */
   onDropContact?: (contactId: number, stage: PipelineStageItem) => void;
   onCreateSale?: (contact: PipelineContact) => void;
+  /** Opens the phone "Move to stage" list for a card. */
+  onMove?: (contact: PipelineContact) => void;
 }
 
 /** Cards drawn at first, and added each time the list is scrolled near its end. */
@@ -40,7 +42,7 @@ const ACCENT: Record<ColumnKind, string> = {
 
 const plural = (count: number) => `${count.toLocaleString("en-IN")} ${count === 1 ? "deal" : "deals"}`;
 
-function PipelineColumn({ stage, kind, contacts, now, openCents, collapsed = false, onToggle, onCardClick, onDropContact, onCreateSale }: Props) {
+function PipelineColumn({ stage, kind, contacts, now, openCents, collapsed = false, onToggle, onCardClick, onDropContact, onCreateSale, onMove }: Props) {
   const cents = useMemo(() => contacts.reduce((sum, contact) => sum + dealCents(contact), 0), [contacts]);
   const { setNodeRef, isOver, active } = useDroppable({ id: stage.id, disabled: !onDropContact });
   const dragging = Boolean(active) && Boolean(onDropContact);
@@ -111,7 +113,7 @@ function PipelineColumn({ stage, kind, contacts, now, openCents, collapsed = fal
                 onClick={() => onToggle(stage.id)}
                 aria-label={`Fold ${stage.label}`}
                 title="Fold"
-                className="flex size-6 items-center justify-center rounded-md text-navy-400 transition-colors hover:bg-white hover:text-navy-800 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
+                className="hidden size-6 items-center justify-center rounded-md text-navy-400 sm:flex transition-colors hover:bg-white hover:text-navy-800 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
               >
                 <ChevronsRightLeft aria-hidden="true" className="size-3.5" />
               </button>
@@ -137,7 +139,7 @@ function PipelineColumn({ stage, kind, contacts, now, openCents, collapsed = fal
           </div>
         ) : (
           contacts.slice(0, shown).map((c) => (
-            <PipelineCard key={c.id} contact={c} now={now} showAge={kind === "open"} onOpen={onCardClick} onCreateSale={kind === "won" ? onCreateSale : undefined} />
+            <PipelineCard key={c.id} contact={c} now={now} showAge={kind === "open"} onOpen={onCardClick} onCreateSale={kind === "won" ? onCreateSale : undefined} onMove={onMove} />
           ))
         )}
         {hasMore && (
