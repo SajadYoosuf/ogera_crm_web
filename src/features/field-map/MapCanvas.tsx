@@ -5,6 +5,7 @@ import L from "leaflet";
 import { Fragment, useEffect, useMemo, useRef } from "react";
 import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LiveStaff, RoutePoint, TimelineEvent } from "@/lib/api/staff-locations";
+import EventPopup from "./EventPopup";
 import { EVENT_STYLE, STATUS, hasPosition, initials, statusLine, statusOf } from "./fieldMapModel";
 import { formatTime } from "./MissingLocationAlert";
 
@@ -181,10 +182,8 @@ export default function MapCanvas({ staff, selectedId, onSelect, route, lines, e
 
         {pinned.map((event, index) => (
           <Marker key={`${event.type}-${event.entity_id}-${index}`} position={[event.lat, event.lng]} icon={eventIcon(event)} keyboard>
-            <Popup autoPanPaddingTopLeft={[insets.left + 16, insets.top + 16]} autoPanPaddingBottomRight={[insets.right + 16, insets.bottom + 16]}>
-              <p className="fm-popup-kicker" style={{ color: EVENT_STYLE[event.type].color }}>{EVENT_STYLE[event.type].label}</p>
-              <p className="fm-popup-title">{event.label}</p>
-              <p className="fm-popup-meta">{formatTime(event.timestamp)}</p>
+            <Popup minWidth={220} maxWidth={280} autoPanPaddingTopLeft={[insets.left + 16, insets.top + 16]} autoPanPaddingBottomRight={[insets.right + 16, insets.bottom + 16]}>
+              <EventPopup event={event} />
             </Popup>
           </Marker>
         ))}
