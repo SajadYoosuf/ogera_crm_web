@@ -237,7 +237,7 @@ export function QuotationList({ contactId, newHref, status: controlledStatus, on
         </div>
       )}
     </Card>
-    <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} busy={converting} size="sm" title={`Create ${selected.size} ${selected.size === 1 ? "sale" : "sales"}?`} description="Each selected quote becomes a sale with the same items and prices. This cannot be undone in bulk."
+    <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} busy={converting} size="sm" placement="center" title={`Create ${selected.size} ${selected.size === 1 ? "sale" : "sales"}?`} description="Each selected quote becomes a sale with the same items and prices. This cannot be undone in bulk."
       footer={<><Button disabled={converting} onClick={() => setConfirmOpen(false)}>Cancel</Button><Button variant="primary" loading={converting} onClick={convertSelected}>{converting ? "Creating…" : "Create sales"}</Button></>}>
       <p className="text-sm text-navy-600">A quote that cannot be converted (for example, no branch on the contact) is skipped and reported. The rest still go through.</p>
     </Modal>

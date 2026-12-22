@@ -23,6 +23,7 @@
 
 import RowActionMenu from "@/components/RowActionMenu";
 import { canConvertLead, type LeadListItem } from "@/features/leads/api/leads";
+import { leadDisplayName } from "@/features/leads/leadDisplay";
 
 type Props = {
   lead: LeadListItem;
@@ -30,19 +31,24 @@ type Props = {
   onActivityLog: () => void;
   onFollowup: () => void;
   onConvert: () => void;
+  /** Admin/manager only. Opens the owner list; shown on phones, where the card has no assign dropdown. */
+  onAssign?: () => void;
   /** Omit for staff: only admin/manager may delete, so no Delete item is shown. */
   onDelete?: (leadId: number) => Promise<void>;
 };
 
-export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
+export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup, onConvert, onAssign, onDelete }: Props) {
   return (
     <RowActionMenu
       label="Lead actions"
       deleteQuestion="Delete this lead?"
+      deleteDescription={`${leadDisplayName(lead, lead.id)} will be removed from your lists.`}
+      deleteConfirmLabel="Delete lead"
       onEdit={onEdit}
       onActivityLog={onActivityLog}
       onFollowup={onFollowup}
       onConvert={canConvertLead(lead) ? onConvert : undefined}
+      onAssign={onAssign}
       onDelete={onDelete ? () => onDelete(lead.id) : undefined}
     />
   );

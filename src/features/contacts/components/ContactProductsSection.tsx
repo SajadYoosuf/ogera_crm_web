@@ -10,7 +10,7 @@
 
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, toast } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { formatRupees } from "@/lib/shared/format";
 import { SpinnerRow } from "@/components/Spinner";
@@ -150,6 +150,7 @@ function ProductLine({
     try {
       await updateContactProduct(token, contactId, line.product_id, { quantity: parsed, notes: notes.trim() || null });
       setEditing(false);
+      toast.success("Product updated.");
       onChanged();
     } catch (err) {
       setFormError(contactProductErrorMessage(err));

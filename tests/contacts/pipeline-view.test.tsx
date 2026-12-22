@@ -52,7 +52,8 @@ describe("PipelineView", () => {
     expect(screen.getAllByText("No contacts")).toHaveLength(2);
 
     for (const [tab, type] of [["Partner", "partner"], ["Dealer", "dealer"]]) {
-      await user.click(screen.getByRole("radio", { name: tab }));
+      await user.click(screen.getByRole("combobox", { name: "Deal type" }));
+      await user.click(await screen.findByRole("option", { name: tab }));
       expect(await screen.findByRole("heading", { name: `${type} first stage` })).toBeTruthy();
       expect(screen.getByRole("heading", { name: `${type} second stage` })).toBeTruthy();
     }

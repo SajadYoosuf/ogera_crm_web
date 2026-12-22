@@ -47,6 +47,7 @@ export default function CancelSaleModal({
   return (
     <Modal
       title={`Cancel ${sale.sale_no}?`}
+      placement="center"
       onClose={onClose}
       busy={saving}
       footer={<><Button disabled={saving} onClick={onClose}>Keep sale</Button><Button type="submit" form="cancel-sale-form" variant="danger" loading={saving} disabled={!trimmed}>{saving ? "Cancelling…" : "Cancel sale"}</Button></>}

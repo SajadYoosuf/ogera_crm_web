@@ -15,7 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getLeadTimeline, updateLead, isLeadConverted, canConvertLead, type Lead, type LeadStatus, type LeadStatusOption, type LeadTimelineItem } from "@/features/leads/api/leads";
 import { deleteLeadInteraction, listLeadInteractions, type Interaction } from "@/lib/api/interactions";
 import { isLeadHead } from "@/lib/shared/roles";
-import { Button, ON_DARK_BUTTON, PersonChip, RECORD_BAND, RecordFacts, RecordPanel, RecordTrack, Tabs, buttonClass, cn, type TabItem, type TrackStep } from "@/components/ui";
+import { Button, ON_DARK_BUTTON, PersonChip, RECORD_BAND, RecordFacts, RecordPanel, RecordTrack, Tabs, buttonClass, cn, toast, type TabItem, type TrackStep } from "@/components/ui";
 import WhatsAppButton from "./WhatsAppButton";
 import LeadActivityLogModal from "./LeadActivityLogModal";
 import LeadFollowupModal from "./LeadFollowupModal";
@@ -85,6 +85,7 @@ export default function LeadRecord({ lead, statuses, initialTab, onRefresh, onEd
     if (!token) return;
     try {
       await deleteLeadInteraction(token, leadId, ia.id);
+      toast.success("Activity deleted.");
       void loadInteractions();
     } catch (err) {
       setListsError(err instanceof ApiError ? err.message : "Could not delete the activity.");
@@ -97,6 +98,7 @@ export default function LeadRecord({ lead, statuses, initialTab, onRefresh, onEd
     setStatusError("");
     try {
       await updateLead(token, leadId, { status: value });
+      toast.success("Status updated.");
       await onRefresh();
     } catch (err) {
       setStatusError(err instanceof ApiError ? err.message : "Could not change the status. Try again.");

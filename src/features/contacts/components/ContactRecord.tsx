@@ -11,7 +11,7 @@ import { CalendarClock, CalendarPlus, NotebookPen, Pencil, Phone, Trash2 } from 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
-import { Button, ON_DARK_BUTTON, PersonChip, RECORD_BAND, RecordFacts, RecordPanel, Tabs, Tooltip, buttonClass, cn, type TabItem } from "@/components/ui";
+import { Button, toast, ON_DARK_BUTTON, PersonChip, RECORD_BAND, RecordFacts, RecordPanel, Tabs, Tooltip, buttonClass, cn, type TabItem } from "@/components/ui";
 import { KIND_LABELS, type Contact } from "@/features/contacts/utils";
 import { isLeadHead } from "@/lib/shared/roles";
 import { useFollowupSettings } from "@/features/settings/hooks/useFollowupSettings";
@@ -95,6 +95,7 @@ export default function ContactRecord({ contact, initialTab, onEdit, onDelete }:
     if (!token) return;
     try {
       await deleteContactInteraction(token, contact.id, ia.id);
+      toast.success("Activity deleted.");
       refreshAll();
     } catch (err) {
       setListsError(err instanceof ApiError ? err.message : "Could not delete the activity.");

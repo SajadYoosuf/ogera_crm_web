@@ -25,7 +25,7 @@ export type ImportResult = { created: number; skipped: number };
 
 export type LeadExportFormat = "csv" | "xlsx";
 export type LeadExportFilters = {
-  status?: string; source_id?: number; assigned_to?: number; search?: string;
+  status?: string; source_id?: number; assigned_to?: number; created_by?: number; search?: string;
   date_from?: string; date_to?: string;
 };
 

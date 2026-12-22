@@ -322,7 +322,7 @@ export function QuotationDetail({ quote, onReload, basePath }: Props) {
         </div>
       </Modal>
 
-      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} busy={loading} size="sm" title="Delete this draft quote?" description="This cannot be undone."
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} busy={loading} size="sm" placement="center" title="Delete this draft quote?" description="This cannot be undone."
         footer={<><Button disabled={loading} onClick={() => setDeleteOpen(false)}>Cancel</Button><Button variant="destructive" loading={loading} onClick={() => void confirmDelete()}>Delete draft</Button></>}>
         <span className="sr-only">Choose Delete draft to remove the quote.</span>
       </Modal>

@@ -17,7 +17,7 @@ import { AlarmClock, CalendarClock, CalendarDays, CheckCheck, Eye, Trash2, UserR
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
 import type { FilterGroup } from "@/components/FilterPanel";
-import { Button, Card, DateField, EmptyState, ErrorState, Input, Modal, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone, Select } from "@/components/ui";
+import { Button, Card, DateField, EmptyState, ErrorState, Input, Modal, SUMMARY_GRID, Skeleton, SummarySkeleton, SummaryTile, SummaryTileButton, toast, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type MenuItem, type StatusTone, Select } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
 import { listAllEmployees } from "@/lib/api/employees";
@@ -246,6 +246,7 @@ function TasksPage() {
     setStatusError("");
     try {
       await updateInteraction(token, task.id, { status });
+      toast.success("Status updated.");
       reload();
     } catch (caught) {
       setStatusError(caught instanceof ApiError ? caught.message : "Could not update the status. Try again.");

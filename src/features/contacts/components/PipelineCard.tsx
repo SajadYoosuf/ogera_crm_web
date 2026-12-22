@@ -1,8 +1,8 @@
 "use client";
 
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
-import { Clock, ReceiptText } from "lucide-react";
+import { ArrowRightLeft, Clock, ReceiptText } from "lucide-react";
 import { PersonChip } from "@/components/ui";
 import type { PipelineContact } from "@/features/contacts/api/contacts";
 import { formatRupees, formatRupeesShort } from "@/lib/shared/format";
@@ -16,11 +16,15 @@ interface ViewProps {
   showAge?: boolean;
   /** Won with no sale yet: shows a "Create sale" button on the card. */
   onCreateSale?: (contact: PipelineContact) => void;
+  /** Buttons on the phone line (Call, Move). Left out of the floating drag copy. */
+  actions?: ReactNode;
 }
 
-interface Props extends ViewProps {
+interface Props extends Omit<ViewProps, "actions"> {
   /** Opens the contact. Takes the contact, so one stable function serves every card and memo can skip them. */
   onOpen?: (contact: PipelineContact) => void;
+  /** Opens the phone "Move to stage" list. Left out where a card cannot change stage (the No stage column). */
+  onMove?: (contact: PipelineContact) => void;
 }
 
 const AGE_TONE = (days: number) =>
@@ -34,7 +38,7 @@ const keepFromDrag = {
 };
 
 /** The card as plain markup. The board draws it twice: in the column, and floating under the pointer while it is dragged. */
-export function PipelineCardView({ contact, now, showAge = false, onCreateSale }: ViewProps) {
+export function PipelineCardView({ contact, now, showAge = false, onCreateSale, actions }: ViewProps) {
   const rupees = Number(contact.products_total ?? "0") || 0;
   const count = contact.products_count ?? 0;
   const days = showAge ? daysSince(contact.lead_stage?.changed_at, now) : Number.NaN;
@@ -69,6 +73,8 @@ export function PipelineCardView({ contact, now, showAge = false, onCreateSale }
         )}
       </div>
 
+      {actions}
+
       {contact.sale_pending && (
         onCreateSale ? (
           <button
@@ -91,7 +97,7 @@ export function PipelineCardView({ contact, now, showAge = false, onCreateSale }
   );
 }
 
-function PipelineCard({ contact, now, showAge, onOpen, onCreateSale }: Props) {
+function PipelineCard({ contact, now, showAge, onOpen, onCreateSale, onMove }: Props) {
   const onClick = () => onOpen?.(contact);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: contact.id });
   return (
@@ -103,7 +109,21 @@ function PipelineCard({ contact, now, showAge, onOpen, onCreateSale }: Props) {
       onKeyDown={(e) => { if (e.key === "Enter") onClick?.(); else listeners?.onKeyDown?.(e); }}
       className={`cursor-grab touch-manipulation select-none rounded-control border border-navy-200/80 bg-white p-3 shadow-card transition-[border-color,box-shadow,opacity] duration-150 [contain:layout_paint] hover:border-brand-300 hover:shadow-glass focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 motion-reduce:transition-none ${isDragging ? "opacity-30" : ""}`}
     >
-      <PipelineCardView contact={contact} now={now} showAge={showAge} onCreateSale={onCreateSale} />
+      <PipelineCardView
+        contact={contact} now={now} showAge={showAge} onCreateSale={onCreateSale}
+        actions={onMove ? (
+          // Phone only: one quiet button. Dragging a card across a phone is a last resort. Calling is not
+          // a pipeline job (the contact's own page has it), so there is no big Call button here.
+          <button
+            type="button" aria-label={`Move ${contact.name || contact.phone} to another stage`}
+            {...keepFromDrag} onClick={(event) => { event.stopPropagation(); onMove(contact); }}
+            className="tap mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-navy-200 bg-white text-[13px] font-semibold text-navy-700 transition-colors hover:bg-navy-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:hidden"
+          >
+            <ArrowRightLeft aria-hidden="true" className="size-4" />
+            Move to stage
+          </button>
+        ) : undefined}
+      />
     </div>
   );
 }

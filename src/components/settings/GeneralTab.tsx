@@ -14,6 +14,7 @@ import { useAuth } from "@/context/AuthContext";
 import { getCompany, updateCompany, uploadLogo, uploadSignature, type Company } from "@/lib/api/settings";
 import { MEDIA_ORIGIN } from "@/lib/api/auth";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 function absoluteUrl(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -89,7 +90,7 @@ export default function GeneralTab() {
   const [gstShowErrors, setGstShowErrors] = useState(false);
   const [logoBusy, setLogoBusy] = useState(false);
   const [sigBusy, setSigBusy] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view settings."); return; }
@@ -306,7 +307,7 @@ export default function GeneralTab() {
           </div>
         </aside>
       </div>
-      <div className="sticky bottom-0 -mx-4 border-t border-navy-200 bg-white/95 p-3 backdrop-blur sm:-mx-7 lg:hidden">{save}</div>
+      <div className="sticky bottom-0 -mx-4 border-t border-navy-200 bg-white/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 lg:hidden">{save}</div>
     </div>
   );
 }

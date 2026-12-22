@@ -220,6 +220,8 @@ export function listLeads(
     status?: LeadStatus;
     source_id?: number;
     assigned_to?: number;
+    /** The employee who added the lead. */
+    created_by?: number;
     search?: string;
     /** Matches the backend's GET /leads query params exactly — date_from/date_to. */
     date_from?: string;
@@ -230,6 +232,7 @@ export function listLeads(
   if (params.status) q.set("status", params.status);
   if (params.source_id != null) q.set("source_id", String(params.source_id));
   if (params.assigned_to != null) q.set("assigned_to", String(params.assigned_to));
+  if (params.created_by != null) q.set("created_by", String(params.created_by));
   if (params.search) q.set("search", params.search);
   if (params.date_from) q.set("date_from", params.date_from);
   if (params.date_to) q.set("date_to", params.date_to);
@@ -267,6 +270,7 @@ export type BulkDeleteLeadsFilters = {
   status?: string;
   source_id?: number;
   assigned_to?: number;
+  created_by?: number;
   date_from?: string;
   date_to?: string;
   search?: string;

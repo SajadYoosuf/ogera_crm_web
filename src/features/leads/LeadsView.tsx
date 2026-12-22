@@ -52,6 +52,7 @@ import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
 import LeadActionMenu from "@/features/leads/components/LeadActionMenu";
+import AssignLeadModal from "@/features/leads/components/AssignLeadModal";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { listAllEmployees, type Employee } from "@/lib/api/employees";
@@ -116,6 +117,16 @@ const PLUS_ICON = <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke
 // ── Component ─────────────────────────────────────────────────────────────────
 
 
+/** "1 Dec 2026 – 18 Dec 2026" from two YYYY-MM-DD keys; either side may be empty. */
+function dateRangeText(from: string, to: string) {
+  const show = (key: string) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  };
+  if (from && to) return from === to ? show(from) : `${show(from)} – ${show(to)}`;
+  return from ? `from ${show(from)}` : `until ${show(to)}`;
+}
+
 export default function LeadsView() {
   const { token, user } = useAuth();
   // Admin/manager see every lead and the bulk tools; staff see only their own leads.
@@ -150,6 +161,8 @@ export default function LeadsView() {
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
   const [justUpdatedStatusId, setJustUpdatedStatusId] = useState<number | null>(null);
   const [updatingAssigneeId, setUpdatingAssigneeId] = useState<number | null>(null);
+  /** The lead whose "Assign to…" list is open (phones). */
+  const [assignLeadId, setAssignLeadId] = useState<number | null>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // App-wide toasts (sonner): failures show as errors, the bulk delete result as success.
@@ -181,11 +194,29 @@ export default function LeadsView() {
     },
     // Staff only ever see their own leads, so filtering by assignee means nothing to them.
     ...(canManage
-      ? [{ key: "assigned_to", label: "Assigned to", value: list.filters.assigned_to, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) }]
+      ? [
+          { key: "assigned_to", label: "Assigned to", value: list.filters.assigned_to, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) },
+          { key: "created_by", label: "Created by", value: list.filters.created_by, options: employees.map((emp) => ({ value: String(emp.id), label: emp.name })) },
+        ]
       : []),
   ];
 
+  // One chip per active filter, under the toolbar, so a filter that is on can never go unnoticed (the list
+  // also remembers its filters when you come back to it). Tap a chip to remove just that filter.
+  const filterChips = [
+    ...filterGroups
+      .filter((group) => group.value)
+      .map((group) => ({ key: group.key, label: group.label, value: group.options.find((option) => option.value === group.value)?.label ?? group.value })),
+    ...(list.filters.date_from || list.filters.date_to
+      ? [{ key: "date", label: "Created", value: dateRangeText(list.filters.date_from, list.filters.date_to) }]
+      : []),
+  ];
+
+  // When the list is filtered by who added the lead, the count above the list says so ("23 leads created by Ahmed").
+  const createdByName = list.filters.created_by ? employees.find((emp) => String(emp.id) === list.filters.created_by)?.name ?? "" : "";
+
   function handleFilterMenuChange(key: string, value: string) {
+    if (key === "date") { list.setDateRange("", ""); return; }
     if (key === "source_id") list.changeFilter("source_id", value ? Number(value) : "");
     else list.changeFilter(key as keyof LeadFilters, value);
   }
@@ -221,6 +252,7 @@ export default function LeadsView() {
     setUpdatingAssigneeId(leadId);
     try {
       await updateLead(token, leadId, { assigned_to });
+      toast.success(assigned_to == null ? "Lead unassigned." : "Lead assigned.");
       void list.loadLeads();
       setSummaryKey((k) => k + 1);
     } catch {
@@ -234,6 +266,7 @@ export default function LeadsView() {
     if (!token) return;
     try {
       await deleteLead(token, leadId);
+      toast.success("Lead deleted.");
       void list.loadLeads();
     } catch {
       showToast("Delete failed. Please try again.");
@@ -253,6 +286,7 @@ export default function LeadsView() {
       status: f.status || undefined,
       source_id: f.source_id !== "" ? Number(f.source_id) : undefined,
       assigned_to: f.assigned_to ? Number(f.assigned_to) : undefined,
+      created_by: f.created_by ? Number(f.created_by) : undefined,
       date_from: f.date_from || undefined,
       date_to: f.date_to || undefined,
       search: list.submittedSearch.trim() || undefined,
@@ -287,6 +321,7 @@ export default function LeadsView() {
       onActivityLog={() => setActivityLogLeadId(lead.id)}
       onFollowup={() => setFollowupLeadId(lead.id)}
       onConvert={() => converter.openModal(lead.id, lead)}
+      onAssign={canManage ? () => setAssignLeadId(lead.id) : undefined}
       onDelete={canManage ? handleDeleteLead : undefined}
     />
   );
@@ -298,11 +333,27 @@ export default function LeadsView() {
       {/* aria-live region — announces async feedback to screen readers */}
 
       {/* Bulk delete confirmation — shows the live count of leads the current filters match */}
+      {/* Phones: "Assign to…" in the ⋮ menu opens this list. */}
+      <AssignLeadModal
+        open={assignLeadId !== null}
+        leadName={(() => { const l = list.leads.find((x) => x.id === assignLeadId); return l ? leadDisplayName(l, l.id) : ""; })()}
+        currentId={list.leads.find((x) => x.id === assignLeadId)?.assigned_to ?? null}
+        employees={employees}
+        busy={assignLeadId !== null && updatingAssigneeId === assignLeadId}
+        onPick={(id) => {
+          const leadId = assignLeadId;
+          setAssignLeadId(null);
+          if (leadId !== null) void handleAssignChange(leadId, id == null ? "" : String(id));
+        }}
+        onClose={() => setAssignLeadId(null)}
+      />
+
       <Modal
         open={bulkDeleteOpen}
         onClose={() => setBulkDeleteOpen(false)}
         busy={bulkDeleting}
         size="sm"
+        placement="center"
         title={`Delete ${bulkDeleteCount.toLocaleString()} ${bulkDeleteCount === 1 ? "lead" : "leads"}?`}
         description="This removes every lead that matches the current filters and search. The leads are hidden from the list. This cannot be undone from this page."
         footer={<>
@@ -329,7 +380,7 @@ export default function LeadsView() {
           <p className="text-sm text-navy-500">
             {list.isLoading && !list.total
               ? "Loading leads…"
-              : <><span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> {filtered ? "matching leads" : list.total === 1 ? "lead" : "leads"}</>}
+              : <><span className="font-medium text-navy-800">{list.total.toLocaleString()}</span> {createdByName ? `${list.total === 1 ? "lead" : "leads"} created by ${createdByName}` : filtered ? "matching leads" : list.total === 1 ? "lead" : "leads"}</>}
           </p>
           <div className="ml-auto flex items-center gap-2">
             {/* Import, export and bulk assign: admin/manager + fine-grained permission. */}
@@ -353,17 +404,19 @@ export default function LeadsView() {
 
         <Card padded={false} accent aria-label="Lead list" className="flex min-w-0 flex-col overflow-visible">
           {/* Toolbar: search + filters — same row structure as the Contacts screen */}
-          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            <form onSubmit={(e) => e.preventDefault()} role="search" className="w-full sm:w-72">
+          {/* Phone and tablet: search and Filter share the first row, the Created range sits under them. From lg up it is one line. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-navy-100 p-3 sm:gap-3 sm:p-4 lg:flex lg:justify-between">
+            <form onSubmit={(e) => e.preventDefault()} role="search" className="min-w-0 lg:w-72">
               <Input
                 id="leads-search" type="search" aria-label="Search leads" autoComplete="off"
                 value={list.search} onChange={(e) => list.setSearch(e.target.value)}
-                placeholder="Search name or phone…"
+                placeholder="Search leads"
                 leading={<UiIcon name="search" className="size-4" />}
               />
             </form>
 
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap">
+            <div className="contents lg:flex lg:items-center lg:gap-2">
+              <div className="col-span-2 row-start-2 min-w-0 lg:col-auto lg:row-auto">
               <DateRangePicker
                 label="Created" bare
                 from={list.filters.date_from} to={list.filters.date_to}
@@ -371,6 +424,8 @@ export default function LeadsView() {
                 emptyLabel="All time"
                 className="w-auto"
               />
+              </div>
+              <div className="col-start-2 row-start-1 lg:col-auto lg:row-auto">
               <LeadsFilterMenu
                 groups={filterGroups}
                 onChange={handleFilterMenuChange}
@@ -378,8 +433,27 @@ export default function LeadsView() {
                 onDeleteMatching={canManage ? () => { setBulkDeleteError(""); setBulkDeleteOpen(true); } : undefined}
                 deleteDisabled={bulkDeleteDisabled}
               />
+              </div>
             </div>
           </div>
+
+          {filterChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-navy-100 bg-navy-50/50 px-4 py-2.5" aria-label="Active filters">
+              {filterChips.map((chip) => (
+                <button key={chip.key} type="button" onClick={() => handleFilterMenuChange(chip.key, "")} aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 pl-3 pr-2 text-xs font-medium text-brand-800 transition-colors hover:bg-brand-100">
+                  <span className="text-brand-600">{chip.label}</span>
+                  {chip.value}
+                  {/* The total is for every filter together, so it only belongs on this chip when it is the only one. */}
+                  {chip.key === "created_by" && filterChips.length === 1 && !list.isLoading && !list.error && (
+                    <span className="rounded-full bg-white px-1.5 text-[11px] tabular-nums text-brand-700" aria-label={`${list.total} leads`}>{list.total.toLocaleString()}</span>
+                  )}
+                  <UiIcon name="close" className="size-3" />
+                </button>
+              ))}
+              <button type="button" onClick={list.clearFilters} className="px-2 text-xs font-medium text-navy-500 transition-colors hover:text-navy-900">Clear all</button>
+            </div>
+          )}
 
           <div className="min-w-0">
             {list.error ? (
@@ -403,13 +477,11 @@ export default function LeadsView() {
                       lead={lead}
                       statuses={statuses}
                       canManage={canManage}
-                      employees={employees}
                       isStatusUpdating={updatingStatusId === lead.id}
                       statusJustUpdated={justUpdatedStatusId === lead.id}
                       isAssigneeUpdating={updatingAssigneeId === lead.id}
                       onOpen={() => void openLeadDetail(lead.id)}
                       onStatusChange={(value) => void handleStatusChange(lead.id, value)}
-                      onAssignChange={(value) => void handleAssignChange(lead.id, value)}
                       actionMenu={actionMenuFor(lead)}
                     />
                   ))}
@@ -575,11 +647,12 @@ export default function LeadsView() {
             status: list.filters.status || undefined,
             source_id: list.filters.source_id !== "" ? list.filters.source_id : undefined,
             assigned_to: list.filters.assigned_to ? Number(list.filters.assigned_to) : undefined,
+            created_by: list.filters.created_by ? Number(list.filters.created_by) : undefined,
             date_from: list.filters.date_from || undefined,
             date_to: list.filters.date_to || undefined,
             search: list.search || undefined,
           }}
-          extraFilterCount={[list.filters.assigned_to, list.search].filter(Boolean).length}
+          extraFilterCount={[list.filters.assigned_to, list.filters.created_by, list.search].filter(Boolean).length}
         />
       )}
     </div>

@@ -11,7 +11,7 @@ import { Handshake, Trophy, UserPlus, UserRoundX, Hourglass } from "lucide-react
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { SUMMARY_GRID, SummarySkeleton, SummaryTile } from "@/components/ui";
+import { SUMMARY_GRID, SummaryChip, SummaryChipRow, SummaryChipsSkeleton, SummarySkeleton, SummaryTile, cn } from "@/components/ui";
 import { getContactSummary, type ContactSummary } from "../api/contacts";
 
 const n = (value: number) => value.toLocaleString("en-IN");
@@ -31,10 +31,19 @@ export function ContactSummaryStrip({ reloadKey, showUnassigned }: { reloadKey: 
   }, [token, reloadKey]);
 
   if (failed && !data) return null;
-  if (!data) return <SummarySkeleton />;
+  if (!data) return <><SummaryChipsSkeleton /><div className="max-md:hidden"><SummarySkeleton /></div></>;
 
   return (
-    <section aria-label="Contacts summary" className={SUMMARY_GRID}>
+    <>
+    <SummaryChipRow label="Contacts summary">
+      <SummaryChip href="/dashboard/pipeline" tone="dark" label="In the pipeline" value={n(data.in_pipeline)} ariaLabel={`In the pipeline: ${n(data.in_pipeline)} contacts. Open the Deals board.`} />
+      <SummaryChip label="Won this month" value={n(data.won_month)} />
+      <SummaryChip label="Added this month" value={n(data.added_month)} />
+      {showUnassigned
+        ? <SummaryChip label="Unassigned" value={n(data.unassigned)} tone={data.unassigned > 0 ? "warning" : "default"} />
+        : <SummaryChip label="Not started" value={n(data.not_started)} />}
+    </SummaryChipRow>
+    <section aria-label="Contacts summary" className={cn(SUMMARY_GRID, "max-md:hidden")}>
       <Link
         href="/dashboard/pipeline"
         aria-label={`In the pipeline: ${data.in_pipeline} contacts. Open the Deals board.`}
@@ -57,5 +66,6 @@ export function ContactSummaryStrip({ reloadKey, showUnassigned }: { reloadKey: 
         <SummaryTile icon={Hourglass} label="Not started" value={n(data.not_started)} hint="No stage beyond New lead" />
       )}
     </section>
+    </>
   );
 }

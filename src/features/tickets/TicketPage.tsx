@@ -225,7 +225,7 @@ export default function TicketPage({ id }: { id: number }) {
         )}
       </main>
 
-      <Modal open={closing} onClose={() => setClosing(false)} size="sm" title="Close this ticket?"
+      <Modal open={closing} onClose={() => setClosing(false)} size="sm" placement="center" title="Close this ticket?"
         description="A closed ticket can't be reopened, changed or replied to."
         footer={
           <>

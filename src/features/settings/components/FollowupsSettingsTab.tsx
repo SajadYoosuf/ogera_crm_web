@@ -37,8 +37,8 @@ import {
 import { setFollowupSettingsCache } from "../hooks/useFollowupSettings";
 import { isLeadHead } from "@/lib/shared/roles";
 
-import { Button, ErrorState, Select, Skeleton, Switch } from "@/components/ui";
-type Notice = { text: string; tone: "ok" | "error" } | null;
+import { Button, ErrorState, Select, Skeleton, Switch, toast } from "@/components/ui";
+import { useNotice } from "@/components/settings/useNotice";
 type Form = Omit<FollowupSettings, "updated_by" | "updated_at" | "stored">;
 
 const FORM_KEYS: (keyof Form)[] = [
@@ -71,7 +71,7 @@ export default function FollowupsSettingsTab() {
   const [form, setForm] = useState<Form | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view follow-up settings."); return; }
@@ -301,6 +301,7 @@ function RenameRow({ row, category, onSaved }: { row: EnumValue; category: "task
     try {
       await updateEnum(token, category, row.id, patch);
       invalidateEnumOptions(category);
+      toast.success("Saved.");
       onSaved();
     } catch (caught) {
       setError(errorText(caught, "Could not save."));
@@ -380,6 +381,7 @@ function ActivityTypesPanel() {
       await createEnum(token, "activity_type", name.trim());
       invalidateEnumOptions("activity_type");
       setName("");
+      toast.success("Activity type added.");
       await reload();
     } catch (caught) {
       setAddError(errorText(caught, "Could not add the activity type."));

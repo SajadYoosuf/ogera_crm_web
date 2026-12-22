@@ -14,6 +14,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "@/components/ui";
 import { useAuth } from "@/context/AuthContext";
 import { sendWhatsAppReply } from "@/features/leads/api/leadSettings";
 import { sendContactWhatsAppReply } from "@/features/contacts/api/contacts";
@@ -52,6 +53,7 @@ export default function WhatsAppButton({ leadId, contactId, alreadySent, onSent,
       throw new Error("No lead or contact ID provided.");
     }
     setEverSent(true);
+    toast.success("WhatsApp message sent.");
     onSent?.();
   }
 

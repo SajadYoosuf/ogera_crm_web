@@ -4,6 +4,7 @@ export { Calendar, formatDateKey, todayIst, addDays, type CalendarProps } from "
 export { Card, CardHeader } from "./Card";
 export { DateField, type DateFieldProps } from "./DateField";
 export { Checkbox, SegmentedControl, Switch, Tabs, type SegmentOption, type TabItem } from "./Controls";
+export { ConfirmDialog } from "./ConfirmDialog";
 export { Drawer, type DrawerProps } from "./Drawer";
 export { Field, CONTROL_BASE, controlState, useFieldIds, type FieldProps } from "./Field";
 export { UiIcon, type UiIconName } from "./icons";
@@ -18,6 +19,7 @@ export { SelectMenu, type SelectMenuProps, type SelectOption } from "./SelectMen
 export { Table, TableWrap, Td, Th, THead, Tr } from "./Table";
 export { Toaster, toast } from "./Toaster";
 export { SummaryTile, SummaryChange, SummaryBar, SummarySkeleton, SUMMARY_GRID, type SummaryTone } from "./SummaryTile";
+export { SummaryChip, SummaryChipRow, SummaryChipsSkeleton } from "./SummaryChips";
 export { LineItemsTable, documentMoney, type LineItem, type LineItemsExtraRow } from "./LineItemsTable";
 export { PersonChip, initialsOf } from "./PersonChip";
 export { SummaryTileButton } from "./SummaryTileButton";

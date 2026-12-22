@@ -8,7 +8,7 @@
  */
 
 import Link from "next/link";
-import { SelectMenu, buttonClass } from "@/components/ui";
+import { SelectMenu, buttonClass, toast } from "@/components/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api/auth";
@@ -71,6 +71,7 @@ export default function LeadInfoPanel({
     setStatusBusy(true); setAssignError("");
     try {
       await updateLead(token, leadId, { status: next as Lead["status"] });
+      toast.success("Status updated.");
       await load();
       onAssigned();
     } catch (caught) {
@@ -85,6 +86,7 @@ export default function LeadInfoPanel({
     setAssigning(true); setAssignError("");
     try {
       await assignConversation(token, conversationId, employeeId);
+      toast.success(employeeId ? "Conversation assigned." : "Conversation unassigned.");
       await load();
       onAssigned();
     } catch (caught) {

@@ -11,6 +11,7 @@
  */
 
 import { useState } from "react";
+import { toast } from "@/components/ui";
 import { validatePhone } from "@/components/PhoneField";
 import { ApiError } from "@/lib/api/auth";
 import { useAuth } from "@/context/AuthContext";
@@ -158,6 +159,7 @@ export function useLeadEditor(onSuccess: () => void) {
         await createLead(token, body);
       }
       close();
+      toast.success(editingId ? "Lead updated." : "Lead added.");
       onSuccess();
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Save failed. Please try again.");

@@ -35,6 +35,7 @@ import { preloadSignupSdk, startEmbeddedSignup } from "@/features/whatsapp/embed
 import { ErrorBlock, Panel, Spinner, Toast, errorText, rowDangerButton, rowButton, rowPrimaryButton } from "./ui";
 import { AdvancedFold, BillingNote, ConnectGuide, type GuideLang } from "./WhatsAppGuide";
 import { waAccent, waInput, waSecondary } from "./waControls";
+import { useNotice } from "./useNotice";
 
 const DIGITS = /^\d{5,50}$/;
 const OPTIONAL_DIGITS = /^\d{0,50}$/;
@@ -87,7 +88,7 @@ export default function WhatsAppTab() {
   const [confirm, setConfirm] = useState<"" | "disconnect" | "rotate">("");
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideLang, setGuideLang] = useState<GuideLang>("en");
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view WhatsApp settings."); return; }

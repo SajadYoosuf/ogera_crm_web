@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isLeadHead } from "@/lib/shared/roles";
 import { createLanguage, listAllEnums, updateEnum, type EnumValue } from "@/lib/api/settings";
 import { ErrorBlock, Panel, Spinner, Toast, accentButton, errorText, secondaryButton } from "./ui";
+import { useNotice } from "./useNotice";
 
 /** Meta template language codes offered in the dropdown. The server accepts any code in the same format. */
 const LANGUAGE_OPTIONS = [
@@ -40,7 +41,7 @@ export default function WhatsAppLanguagesTab() {
   const [loadError, setLoadError] = useState("");
   const [code, setCode] = useState(LANGUAGE_OPTIONS[0].code);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view languages."); return; }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import AuthGate from "@/components/AuthGate";
 import DashboardSidebar from "@/components/DashboardSidebar";
 import CommandPalette from "@/components/nav/CommandPalette";
+import InstallPrompt from "@/components/InstallPrompt";
 
 export const metadata: Metadata = {
   title: "Ogera CRM Dashboard",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-dvh bg-app-mesh">
+    <div className="flex h-dvh bg-app-mesh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
       <AuthGate>
         <a
           href="#main-content"
@@ -20,7 +21,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </a>
         <DashboardSidebar />
         <CommandPalette />
-        <main id="main-content" tabIndex={-1} className="relative flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden focus:outline-none">{children}</main>
+        <InstallPrompt />
+        <main id="main-content" tabIndex={-1} className="relative flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)] focus:outline-none">{children}</main>
       </AuthGate>
     </div>
   );

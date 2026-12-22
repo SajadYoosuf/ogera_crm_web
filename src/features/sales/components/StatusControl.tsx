@@ -66,6 +66,7 @@ export default function StatusControl({
       {pending && (
         <Modal
           title="Confirm status change"
+          placement="center"
           onClose={() => setPending(null)}
           busy={saving}
           footer={<><Button disabled={saving} onClick={() => setPending(null)}>Not yet</Button><Button variant="primary" loading={saving} onClick={confirmMove}>{saving ? "Saving…" : "Yes, move it"}</Button></>}

@@ -14,6 +14,7 @@ import ContactsFilterMenu from "@/features/contacts/components/ContactsFilterMen
 import ContactsSortMenu from "@/features/contacts/components/ContactsSortMenu";
 import ContactsBulkAssignModal from "@/features/contacts/components/BulkAssignModal";
 import ContactDialogs from "@/features/contacts/components/ContactDialogs";
+import ContactCard from "@/features/contacts/components/ContactCard";
 import { ContactSummaryStrip } from "@/features/contacts/components/ContactSummaryStrip";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
@@ -26,8 +27,9 @@ import { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import { useAuth } from "@/context/AuthContext";
 import { type ApiContactType } from "@/features/contacts/api/contacts";
 import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, type Contact } from "@/features/contacts/utils";
-import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
+import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
 
+const ALL_TYPES = "all";
 const KIND_TONE: Record<string, StatusTone> = { consumer: "info", partner: "brand", dealer: "warning" };
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -96,6 +98,7 @@ export default function ContactsView() {
   const rowMenu = (contact: Contact) => (
     <ContactRowMenu
       label={contact.name || contact.phone}
+      name={contact.name || contact.phone}
       onEdit={() => openEditor(contact)}
       onActivityLog={() => setActivityContact(contact)}
       onFollowup={canCreateFollowup ? () => setFollowupContact(contact) : undefined}
@@ -154,32 +157,42 @@ export default function ContactsView() {
         <ContactSummaryStrip reloadKey={summaryKey} showUnassigned={canAssign} />
 
         <Card padded={false} accent className="flex flex-col overflow-visible">
-          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
-              <div className="max-w-full">
-                <SegmentedControl
-                  className="max-[340px]:[&>button]:px-1"
-                  label="Contact type"
-                  value={filters.type}
-                  onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.value === "" ? <><span className="max-[360px]:hidden">All Contacts</span><span className="min-[361px]:hidden">All</span></> : tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
-                />
-              </div>
+          {/* Phone: type tabs, then search and Filter on one row, then Created and Sort. From md up it is the wider toolbar. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-navy-100 p-3 sm:p-4 md:flex md:flex-col md:items-stretch md:gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="contents md:flex md:min-w-0 md:flex-row md:items-center md:gap-3">
+              {/* A dropdown, not tabs: the list of contact types can grow when types are customised. "" (all) is shown as "all". */}
+              <SelectMenu
+                aria-label="Contact type"
+                value={filters.type || ALL_TYPES}
+                onValueChange={(value) => changeType(value === ALL_TYPES ? "" : value)}
+                options={TYPE_TABS.map((tab) => ({
+                  value: tab.value || ALL_TYPES,
+                  label: (
+                    <span className="flex items-baseline gap-2">
+                      {tab.label}
+                      <span className="text-xs tabular-nums text-navy-400">{(typeCounts[tab.value] ?? 0).toLocaleString()}</span>
+                    </span>
+                  ),
+                }))}
+                wrapperClassName="col-span-2 row-start-1 md:col-auto md:row-auto md:w-52 md:shrink-0"
+              />
               <Input
                 aria-label="Search contacts"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search name or phone…"
+                placeholder="Search contacts"
                 leading={<UiIcon name="search" className="size-4" />}
                 trailing={search ? <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="rounded-md p-1 text-navy-400 hover:text-navy-800"><UiIcon name="close" className="size-3.5" /></button> : undefined}
-                wrapperClassName="w-full md:w-64"
+                wrapperClassName="w-full min-w-0 row-start-2 md:row-auto md:w-64 md:shrink-0"
               />
             </div>
 
-            <div className="flex w-full gap-2 sm:flex-wrap sm:items-center xl:w-auto xl:flex-nowrap">
+            <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-2 xl:w-auto xl:flex-nowrap">
+              <div className="col-span-2 row-start-3 flex min-w-0 gap-2 md:contents">
               <DateRangePicker label="Created" bare from={filters.createdFrom} to={filters.createdTo} onChange={setDateRange} emptyLabel="All time" className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
               <ContactsSortMenu value={sort} onChange={changeSort} />
-              <ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} />
+              </div>
+              <div className="col-start-2 row-start-2 md:col-auto md:row-auto"><ContactsFilterMenu groups={allFilterGroups} onChange={changeFilter} onClear={clearFilters} /></div>
             </div>
           </div>
 
@@ -265,31 +278,17 @@ export default function ContactsView() {
                   </Table>
                 </TableWrap>
 
-                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:hidden">
+                <ul className="m-0 list-none divide-y divide-navy-100 p-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:divide-y-0 sm:p-4 lg:hidden" aria-label="Contacts">
                   {contacts.map((contact) => (
-                    <li key={contact.id} className="relative rounded-card border border-navy-200/70 bg-white shadow-card transition-[border-color,box-shadow] hover:border-brand-200 hover:shadow-glass">
-                      <button type="button" onClick={() => openDetail(contact)} className="block w-full rounded-card p-4 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35">
-                        <div className="flex items-center gap-3">
-                          {avatar(contact, "size-10")}
-                          <div className="min-w-0 flex-1 pr-16">
-                            <h3 className="truncate text-sm leading-snug">{nameText(contact)}</h3>
-                            <p className="mt-0.5 text-xs tabular-nums text-navy-500">{contact.phone}</p>
-                          </div>
-                        </div>
-                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                          {kindPill(contact)}
-                          {contact.stage && stagePill(contact)}
-                        </div>
-                        <div className="mt-3 space-y-1 text-xs text-navy-500">
-                          {contact.branch && <p className="truncate font-medium capitalize text-navy-700">{contact.branch}</p>}
-                          <p className="truncate">{contact.address || contact.district || <span className="text-navy-300">Location not added</span>}</p>
-                          {contact.source && <p className="truncate">{contact.source}</p>}
-                          {canAssign && <p className="truncate">Assigned to {contact.assignedTo || "nobody"}</p>}
-                        </div>
-                        <p className="mt-3 border-t border-navy-100 pt-2.5 text-[11px] text-navy-400">{DATE_FORMAT.format(new Date(contact.createdAt))}</p>
-                      </button>
-                      <div className="absolute right-2 top-3 flex items-center">{callLink(contact)}{rowMenu(contact)}</div>
-                    </li>
+                    <ContactCard
+                      key={contact.id}
+                      contact={contact}
+                      canAssign={canAssign}
+                      onOpen={() => openDetail(contact)}
+                      actionMenu={rowMenu(contact)}
+                      kindPill={kindPill(contact)}
+                      stagePill={stagePill(contact)}
+                    />
                   ))}
                 </ul>
               </>

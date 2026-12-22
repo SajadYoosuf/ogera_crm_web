@@ -17,6 +17,7 @@ import { Copy } from "lucide-react";
 import { Button, ErrorState, Input, SegmentedControl, Skeleton, StatusPill } from "@/components/ui";
 import { RecordPanel } from "@/components/ui/Record";
 import { Toast, errorText } from "./ui";
+import { useNotice } from "./useNotice";
 
 /** The tenant slug is the `tenant` claim of the signed-in JWT (e.g. "ventino"). */
 export function tenantSlugFromToken(token: string | null): string {
@@ -86,7 +87,7 @@ export default function IntegrationsTab() {
   const [newKey, setNewKey] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [channel, setChannel] = useState("website");
-  const [notice, setNotice] = useState<{ text: string; tone: "ok" | "error" } | null>(null);
+  const [notice, setNotice] = useNotice();
 
   const load = useCallback(async () => {
     if (!token) { setLoadError("Sign in again to view integrations."); return; }

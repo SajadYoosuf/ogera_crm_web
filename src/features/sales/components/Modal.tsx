@@ -5,6 +5,6 @@
 import type { ReactNode } from "react";
 import { Modal as SharedModal } from "@/components/ui";
 
-export default function Modal({ title, onClose, children, footer, busy }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; busy?: boolean }) {
-  return <SharedModal open onClose={onClose} title={title} footer={footer} busy={busy} size="sm">{children}</SharedModal>;
+export default function Modal({ title, onClose, children, footer, busy, placement }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; busy?: boolean; /** "center" for a short question (cancel, void, discard); the default is a bottom sheet on phones. */ placement?: "sheet" | "center" }) {
+  return <SharedModal open onClose={onClose} title={title} footer={footer} busy={busy} size="sm" placement={placement}>{children}</SharedModal>;
 }

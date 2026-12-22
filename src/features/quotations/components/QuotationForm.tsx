@@ -11,7 +11,7 @@
 
 import { useMarkFormSaved } from "@/components/FreshForm";
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Button, DateField, Skeleton, cn } from "@/components/ui";
+import { Button, DateField, Skeleton, cn, toast } from "@/components/ui";
 import { addDays, formatDateKey, todayIst } from "@/components/ui/Calendar";
 import { RECORD_BAND } from "@/components/ui/Record";
 import { useAuth } from "@/context/AuthContext";
@@ -124,6 +124,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
         : await createQuotation(token, { contact_id: contactId, lead_id: leadId ?? null, ...body });
       setDirty(false);
       markSaved();
+      toast.success(existing ? "Quotation updated." : "Quotation created.");
       onSaved(result);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not save the quote. Try again.");
@@ -202,7 +203,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
       </div>
 
       {/* Phones and small screens: total and save stay in reach. */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
         {errorBox}
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1">

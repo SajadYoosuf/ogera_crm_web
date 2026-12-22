@@ -84,9 +84,9 @@ describe("LeadCard", () => {
     render(
       <ul>
         <LeadCard
-          lead={baseLead} statuses={[{ value: "new", label: "New" }]} canManage={false} employees={[]}
+          lead={baseLead} statuses={[{ value: "new", label: "New" }]} canManage={false}
           isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
-          onOpen={onOpen} onStatusChange={() => {}} onAssignChange={() => {}}
+          onOpen={onOpen} onStatusChange={() => {}}
           actionMenu={<span>menu</span>}
         />
       </ul>,
@@ -95,23 +95,55 @@ describe("LeadCard", () => {
     const nameButton = screen.getByRole("button", { name: /^Asha Menon/ });
     fireEvent.click(nameButton);
     expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/WhatsApp not sent/)).toBeTruthy();
+    // The "not sent" default is left out: the line only speaks when there is news.
+    expect(screen.queryByText(/WhatsApp/)).toBeNull();
   });
 
-  it("shows the assignee control only to managers", () => {
+  const cardFor = (lead: typeof baseLead & Record<string, unknown>, onOpen = () => {}) => (
+    <ul>
+      <LeadCard
+        lead={lead} statuses={[{ value: "new", label: "New" }]} canManage={false}
+        isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
+        onOpen={onOpen} onStatusChange={() => {}} actionMenu={<span>menu</span>}
+      />
+    </ul>
+  );
+
+  it("puts a Call button on the row, dialling the cleaned-up number, without opening the lead", () => {
+    const onOpen = vi.fn();
+    render(cardFor({ ...baseLead, phone: "+91 98765-43210" }, onOpen));
+    const call = screen.getByRole("link", { name: "Call Asha Menon" });
+    expect(call.getAttribute("href")).toBe("tel:+919876543210");
+    fireEvent.click(call);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("has no Call button for a lead without a phone number", () => {
+    render(cardFor({ ...baseLead, phone: null as unknown as string }));
+    expect(screen.queryByRole("link", { name: /^Call/ })).toBeNull();
+    expect(screen.getByText("No phone number")).toBeTruthy();
+  });
+
+  it("says WhatsApp sent only when it was sent", () => {
+    render(cardFor({ ...baseLead, whatsapp_sent: true }));
+    expect(screen.getByText(/WhatsApp sent/)).toBeTruthy();
+  });
+
+  it("shows the owner as text to managers only; changing it lives in the menu", () => {
     const withManage = (canManage: boolean) => (
       <ul>
         <LeadCard
-          lead={baseLead} statuses={[]} canManage={canManage} employees={[{ id: 1, name: "Sajad" }]}
+          lead={{ ...baseLead, assigned_to: 1, assigned_name: "Sajad" }} statuses={[]} canManage={canManage}
           isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
-          onOpen={() => {}} onStatusChange={() => {}} onAssignChange={() => {}} actionMenu={null}
+          onOpen={() => {}} onStatusChange={() => {}} actionMenu={null}
         />
       </ul>
     );
     const { unmount } = render(withManage(false));
-    expect(screen.queryByText("Assigned to")).toBeNull();
+    expect(screen.queryByText("Owner")).toBeNull();
     unmount();
     render(withManage(true));
-    expect(screen.getByText("Assigned to")).toBeTruthy();
+    expect(screen.getByText("Sajad")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /assign/i })).toBeNull();
   });
 });

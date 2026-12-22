@@ -11,6 +11,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const parse = (value: string) => { const [y, m, d] = value.split("-").map(Number); return { y, m: m - 1, d }; };
 const toKey = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+const dayCount = (a: string, b: string) => { const n = Math.round((Date.parse(b) - Date.parse(a)) / 86400000) + 1; return n === 1 ? "1 day" : `${n} days`; };
 const short = (value: string, withYear: boolean) => { const { y, m, d } = parse(value); return `${d} ${MONTHS[m].slice(0, 3)}${withYear ? ` ${y}` : ""}`; };
 
 const Chevron = ({ dir }: { dir: "left" | "right" }) => (
@@ -58,6 +59,8 @@ export default function DateRangePicker({ label, from, to, onChange, className =
   const [open, setOpen] = useState(defaultOpen);
   const [view, setView] = useState(() => leftMonthFor(from, today));
   const [anchor, setAnchor] = useState<string | null>(null); // first click of a range in progress
+  // Both ends chosen but not applied yet: the person sees the range and confirms it with Apply.
+  const [pending, setPending] = useState<[string, string] | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [top, setTop] = useState(0);
   const [left, setLeft] = useState(16); // where the popover starts below the button (tablet and desktop)
@@ -101,7 +104,7 @@ export default function DateRangePicker({ label, from, to, onChange, className =
   // The range being shown: the one in progress (anchor to hover) or the applied one.
   const [shownFrom, shownTo] = anchor
     ? [anchor, hover ?? anchor].sort()
-    : [from, to];
+    : pending ?? [from, to];
 
   const hasValue = Boolean(from || to);
   const summary = !hasValue ? emptyLabel : from && to ? (from === to ? short(from, true) : `${short(from, parse(from).y !== parse(to).y)} – ${short(to, true)}`) : from ? `From ${short(from, true)}` : `Until ${short(to, true)}`;
@@ -121,22 +124,33 @@ export default function DateRangePicker({ label, from, to, onChange, className =
       // Phones show one month only, so with no range yet they open on the current month instead of last month.
       const phoneWithoutRange = !from && window.matchMedia("(max-width: 639px)").matches;
       setView(allowFuture && from ? { y: parse(from).y, m: parse(from).m } : phoneWithoutRange ? { y: parse(today).y, m: parse(today).m } : leftMonthFor(from, today));
-      setAnchor(null); setHover(null);
+      setAnchor(null); setHover(null); setPending(null);
     }
     setOpen((current) => !current);
   }
 
   function pick(key: string) {
     if (!allowFuture && key > today) return;
-    if (!anchor) { setAnchor(key); setHover(key); return; }
+    if (!anchor) { setAnchor(key); setHover(key); setPending(null); return; }
+    // Second tap: show the whole range and wait for Apply, so nothing is filtered before the person has seen it.
     const [start, end] = [anchor, key].sort();
-    onChange(start, end);
-    setAnchor(null); setHover(null); setOpen(false);
+    setPending([start, end]);
+    setAnchor(null); setHover(null);
+  }
+
+  function apply() {
+    if (!pending) return;
+    onChange(pending[0], pending[1]);
+    setPending(null); setOpen(false);
+  }
+
+  function cancel() {
+    setAnchor(null); setHover(null); setPending(null); setOpen(false);
   }
 
   function applyPreset(range: { from: string; to: string }) {
     onChange(range.from, range.to);
-    setAnchor(null); setOpen(false);
+    setAnchor(null); setPending(null); setOpen(false);
   }
 
   function moveView(delta: number) {
@@ -233,13 +247,23 @@ export default function DateRangePicker({ label, from, to, onChange, className =
               ))}
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-3 border-t border-navy-100 pt-3">
-              <p className="text-xs text-navy-500">
-                {anchor ? `Start ${short(anchor, true)}. Now pick the end date.` : "Pick a start date, then an end date."}
-              </p>
-              <button type="button" onClick={() => { setAnchor(null); setHover(null); setOpen(false); }}
-                className="tap shrink-0 rounded-control border border-navy-200 bg-white px-4 py-2 text-sm font-medium text-navy-800 shadow-xs transition-colors hover:bg-navy-50">
-                Close
+            {/* What to do next, big enough to read: step 1, step 2, then confirm. */}
+            <p role="status" aria-live="polite" className="mt-3 rounded-control bg-brand-50 px-3 py-2 text-sm font-medium text-brand-800">
+              {pending
+                ? <>{pending[0] === pending[1] ? short(pending[0], true) : `${short(pending[0], parse(pending[0]).y !== parse(pending[1]).y)} – ${short(pending[1], true)}`} · {dayCount(pending[0], pending[1])}. Tap Apply to use these dates.</>
+                : anchor
+                  ? <>Step 2 of 2: start is {short(anchor, true)}. Now tap the end date.</>
+                  : "Step 1 of 2: tap the start date."}
+            </p>
+
+            <div className="mt-3 flex items-center justify-end gap-2 border-t border-navy-100 pt-3">
+              <button type="button" onClick={cancel}
+                className="tap rounded-control border border-navy-200 bg-white px-4 py-2 text-sm font-medium text-navy-800 shadow-xs transition-colors hover:bg-navy-50">
+                Cancel
+              </button>
+              <button type="button" onClick={apply} disabled={!pending}
+                className="tap rounded-control bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-navy-200 disabled:text-navy-500 disabled:shadow-none">
+                Apply
               </button>
             </div>
           </div>

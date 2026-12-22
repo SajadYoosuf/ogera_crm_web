@@ -219,6 +219,7 @@ export default function ContactDialogs({ actions, lookups }: { actions: ContactA
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         size="sm"
+        placement="center"
         busy={isSaving}
         title="Delete contact?"
         description={<>This permanently removes <strong className="font-medium text-navy-900">{deleteTarget?.name || deleteTarget?.phone}</strong> and cannot be undone.</>}

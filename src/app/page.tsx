@@ -4,7 +4,7 @@ import { Eye, EyeOff, FileText, Lock, Mail, MessageCircle, PhoneCall, Trophy } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
-import { Button, Input, cn } from "@/components/ui";
+import { Button, Input, cn, toast } from "@/components/ui";
 import { AuthShell } from "@/features/auth/components/AuthShell";
 import { useLogin } from "@/features/auth/hooks/useLogin";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
@@ -34,6 +34,7 @@ const COPY = {
     hidePassword: "Hide password",
     offline: "You’re offline. Reconnect to sign in.",
     missingFields: "Enter your email and password to continue.",
+    signedIn: "Signed in. Welcome back.",
     login: "Login",
     signingIn: "Signing in…",
     redirecting: "Redirecting…",
@@ -62,6 +63,7 @@ const COPY = {
     hidePassword: "പാസ്‌വേഡ് മറയ്ക്കുക",
     offline: "നിങ്ങൾ ഓഫ്‌ലൈനിലാണ്. സൈൻ ഇൻ ചെയ്യാൻ വീണ്ടും കണക്ട് ചെയ്യുക.",
     missingFields: "തുടരാൻ ഇമെയിലും പാസ്‌വേഡും നൽകുക.",
+    signedIn: "സ്വാഗതം! ലോഗിൻ ചെയ്തു.",
     login: "ലോഗിൻ",
     signingIn: "സൈൻ ഇൻ ചെയ്യുന്നു…",
     redirecting: "തിരിച്ചുവിടുന്നു…",
@@ -114,7 +116,10 @@ export default function Home() {
       return;
     }
     setValidationMessage("");
-    if (await submit(email, password)) router.push("/dashboard");
+    if (await submit(email, password)) {
+      toast.success(t.signedIn);
+      router.push("/dashboard");
+    }
   }
 
   const languageSwitch = (
