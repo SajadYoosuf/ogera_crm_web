@@ -26,9 +26,9 @@ const card = (props: Partial<Parameters<typeof PipelineCard>[0]> = {}) => (
 );
 
 describe("PipelineCard phone buttons", () => {
-  it("has a Call link that dials the number", () => {
+  it("has no big Call button: calling is not a pipeline job", () => {
     render(card({ onMove: () => {} }));
-    expect(screen.getByRole("link", { name: "Call Asha Menon" }).getAttribute("href")).toBe("tel:+919876543210");
+    expect(screen.queryByRole("link", { name: /Call/ })).toBeNull();
   });
 
   it("Move opens the stage list for this card and does not open the contact", () => {
@@ -37,13 +37,6 @@ describe("PipelineCard phone buttons", () => {
     render(card({ onMove, onOpen }));
     fireEvent.click(screen.getByRole("button", { name: "Move Asha Menon to another stage" }));
     expect(onMove).toHaveBeenCalledWith(deal);
-    expect(onOpen).not.toHaveBeenCalled();
-  });
-
-  it("Call does not open the contact", () => {
-    const onOpen = vi.fn();
-    render(card({ onOpen, onMove: () => {} }));
-    fireEvent.click(screen.getByRole("link", { name: "Call Asha Menon" }));
     expect(onOpen).not.toHaveBeenCalled();
   });
 

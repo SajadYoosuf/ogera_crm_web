@@ -2,7 +2,7 @@
 
 import { memo, type ReactNode } from "react";
 import { useDraggable } from "@dnd-kit/core";
-import { ArrowRightLeft, Clock, Phone, ReceiptText } from "lucide-react";
+import { ArrowRightLeft, Clock, ReceiptText } from "lucide-react";
 import { PersonChip } from "@/components/ui";
 import type { PipelineContact } from "@/features/contacts/api/contacts";
 import { formatRupees, formatRupeesShort } from "@/lib/shared/format";
@@ -111,30 +111,17 @@ function PipelineCard({ contact, now, showAge, onOpen, onCreateSale, onMove }: P
     >
       <PipelineCardView
         contact={contact} now={now} showAge={showAge} onCreateSale={onCreateSale}
-        actions={(contact.phone || onMove) ? (
-          // Phone only: two big labelled buttons. Dragging a card across a phone is a last resort.
-          <span className="mt-2.5 grid grid-cols-2 gap-2 sm:hidden">
-            {contact.phone ? (
-              <a
-                href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} aria-label={`Call ${contact.name || contact.phone}`}
-                {...keepFromDrag} onClick={(event) => event.stopPropagation()}
-                className="tap flex h-10 items-center justify-center gap-1.5 rounded-control bg-brand-600 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-brand-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
-              >
-                <Phone aria-hidden="true" className="size-4" />
-                Call
-              </a>
-            ) : <span />}
-            {onMove && (
-              <button
-                type="button" aria-label={`Move ${contact.name || contact.phone} to another stage`}
-                {...keepFromDrag} onClick={(event) => { event.stopPropagation(); onMove(contact); }}
-                className="tap flex h-10 items-center justify-center gap-1.5 rounded-control border border-navy-200 bg-white text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
-              >
-                <ArrowRightLeft aria-hidden="true" className="size-4" />
-                Move
-              </button>
-            )}
-          </span>
+        actions={onMove ? (
+          // Phone only: one quiet button. Dragging a card across a phone is a last resort. Calling is not
+          // a pipeline job (the contact's own page has it), so there is no big Call button here.
+          <button
+            type="button" aria-label={`Move ${contact.name || contact.phone} to another stage`}
+            {...keepFromDrag} onClick={(event) => { event.stopPropagation(); onMove(contact); }}
+            className="tap mt-2.5 flex h-9 w-full items-center justify-center gap-1.5 rounded-control border border-navy-200 bg-white text-[13px] font-semibold text-navy-700 transition-colors hover:bg-navy-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:hidden"
+          >
+            <ArrowRightLeft aria-hidden="true" className="size-4" />
+            Move to stage
+          </button>
         ) : undefined}
       />
     </div>

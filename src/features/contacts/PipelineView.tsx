@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import NavbarUserSection from "@/components/NavbarUserSection";
 import { PAGE_TOP_BAR_ACTIONS_SINGLE, PAGE_TOP_BAR_SINGLE, PAGE_TOP_BAR_TITLE } from "@/components/pageTopBar";
-import { EmptyState, ErrorState, Input, SegmentedControl, Skeleton, UiIcon, toast } from "@/components/ui";
+import { EmptyState, ErrorState, Input, SelectMenu, Skeleton, UiIcon, toast } from "@/components/ui";
 import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import PipelineBoard from "./components/PipelineBoard";
@@ -281,26 +281,22 @@ export default function PipelineView() {
           {/* Phone: type tabs, then search and Filter on one row, then the date range. From md up it is the wider toolbar. */}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:p-4 md:flex md:flex-col md:items-stretch md:gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="contents md:flex md:min-w-0 md:flex-row md:items-center md:gap-3">
-              <div className="col-span-2 row-start-1 max-w-full overflow-x-auto md:col-auto md:row-auto">
-                <SegmentedControl
-                  label="Deal type"
-                  value={tab}
-                  onValueChange={(value) => setTab(value as PipelineTab)}
-                  options={TABS.map((item) => ({
-                    value: item.value,
-                    label: (
-                      <>
-                        <span className="flex flex-col items-center py-0.5 leading-tight sm:flex-row sm:py-0">
-                          {item.label}
-                          {counts[item.value] !== undefined && (
-                            <span aria-hidden="true" className={`text-xs tabular-nums sm:ml-1.5 ${tab === item.value ? "text-brand-700" : "text-navy-400"}`}>{counts[item.value]!.toLocaleString("en-IN")}</span>
-                          )}
-                        </span>
-                      </>
-                    ),
-                  }))}
-                />
-              </div>
+              {/* A dropdown, not tabs: the list of contact types can grow when types are customised. */}
+              <SelectMenu
+                aria-label="Deal type"
+                value={tab}
+                onValueChange={(value) => setTab(value as PipelineTab)}
+                options={TABS.map((item) => ({
+                  value: item.value,
+                  label: (
+                    <span className="flex items-baseline gap-2">
+                      {item.label}
+                      {counts[item.value] !== undefined && <span className="text-xs tabular-nums text-navy-400">{counts[item.value]!.toLocaleString("en-IN")}</span>}
+                    </span>
+                  ),
+                }))}
+                wrapperClassName="col-span-2 row-start-1 md:col-auto md:row-auto md:w-48 md:shrink-0"
+              />
               <Input
                 aria-label="Search deals"
                 type="search"

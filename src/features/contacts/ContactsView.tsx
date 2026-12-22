@@ -27,8 +27,9 @@ import { useContactActions } from "@/features/contacts/hooks/useContactActions";
 import { useAuth } from "@/context/AuthContext";
 import { type ApiContactType } from "@/features/contacts/api/contacts";
 import { KIND_LABELS, PAGE_SIZE, TYPE_TABS, type Contact } from "@/features/contacts/utils";
-import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SegmentedControl, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
+import { Button, Card, PersonChip, EmptyState, ErrorState, Input, SelectMenu, Skeleton, StatusPill, Table, TableWrap, Td, Th, THead, Tr, UiIcon, type StatusTone, Pager } from "@/components/ui";
 
+const ALL_TYPES = "all";
 const KIND_TONE: Record<string, StatusTone> = { consumer: "info", partner: "brand", dealer: "warning" };
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -159,15 +160,22 @@ export default function ContactsView() {
           {/* Phone: type tabs, then search and Filter on one row, then Created and Sort. From md up it is the wider toolbar. */}
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-navy-100 p-3 sm:p-4 md:flex md:flex-col md:items-stretch md:gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="contents md:flex md:min-w-0 md:flex-row md:items-center md:gap-3">
-              <div className="col-span-2 row-start-1 max-w-full md:col-auto md:row-auto">
-                <SegmentedControl
-                  className="max-[340px]:[&>button]:px-1"
-                  label="Contact type"
-                  value={filters.type}
-                  onValueChange={changeType}
-                  options={TYPE_TABS.map((tab) => ({ value: tab.value, label: <span className="flex flex-col items-center py-1 text-[13px] leading-tight sm:flex-row sm:gap-1.5 sm:py-0 sm:text-sm">{tab.value === "" ? <><span className="sm:hidden">All</span><span className="max-sm:hidden">All Contacts</span></> : tab.label}<span className={`text-xs tabular-nums ${filters.type === tab.value ? "text-brand-700" : "text-navy-400"}`}>{(typeCounts[tab.value] ?? 0).toLocaleString()}</span></span> }))}
-                />
-              </div>
+              {/* A dropdown, not tabs: the list of contact types can grow when types are customised. "" (all) is shown as "all". */}
+              <SelectMenu
+                aria-label="Contact type"
+                value={filters.type || ALL_TYPES}
+                onValueChange={(value) => changeType(value === ALL_TYPES ? "" : value)}
+                options={TYPE_TABS.map((tab) => ({
+                  value: tab.value || ALL_TYPES,
+                  label: (
+                    <span className="flex items-baseline gap-2">
+                      {tab.label}
+                      <span className="text-xs tabular-nums text-navy-400">{(typeCounts[tab.value] ?? 0).toLocaleString()}</span>
+                    </span>
+                  ),
+                }))}
+                wrapperClassName="col-span-2 row-start-1 md:col-auto md:row-auto md:w-52 md:shrink-0"
+              />
               <Input
                 aria-label="Search contacts"
                 value={search}
