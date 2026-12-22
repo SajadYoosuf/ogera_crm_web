@@ -17,7 +17,8 @@ import { getLeadSummary, type LeadSummary } from "../api/leads";
 
 const n = (value: number) => value.toLocaleString("en-IN");
 
-const CHIP = "flex min-h-11 shrink-0 snap-start flex-col justify-center rounded-xl border px-3.5 py-1.5 text-left leading-tight transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35";
+// Every chip is the same size, so a long label ("Converted this month") wraps instead of stretching its chip.
+const CHIP = "flex h-16 w-[108px] shrink-0 snap-start flex-col justify-center gap-0.5 rounded-xl border px-3 text-left leading-tight transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35";
 
 function Chip({ label, value, active, tone = "default", onClick }: {
   label: string; value: string; active?: boolean; tone?: "default" | "dark" | "warning"; onClick?: () => void;
@@ -25,7 +26,7 @@ function Chip({ label, value, active, tone = "default", onClick }: {
   const body = (
     <>
       <span className={cn("text-[17px] font-semibold tabular-nums", tone === "warning" ? "text-warning-600" : tone === "dark" && !active ? "text-white" : "text-navy-900")}>{value}</span>
-      <span className={cn("whitespace-nowrap text-xs", tone === "dark" && !active ? "text-white/80" : "text-navy-600")}>{label}</span>
+      <span className={cn("line-clamp-2 text-xs", tone === "dark" && !active ? "text-white/80" : "text-navy-600")}>{label}</span>
     </>
   );
   const style = cn(
@@ -43,7 +44,7 @@ function Chip({ label, value, active, tone = "default", onClick }: {
 function ChipsSkeleton() {
   return (
     <div className="flex gap-2 overflow-hidden md:hidden" role="status" aria-label="Loading summary">
-      {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[52px] w-28 shrink-0 rounded-xl" />)}
+      {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-[108px] shrink-0 rounded-xl" />)}
     </div>
   );
 }

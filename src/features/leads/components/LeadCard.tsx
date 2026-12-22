@@ -50,51 +50,57 @@ export default function LeadCard({
   const callHref = lead.phone ? `tel:${lead.phone.replace(/[^\d+]/g, "")}` : null;
 
   return (
-    <li className="px-4 py-3">
-      <div className="flex items-center gap-1.5">
+    <li className="px-4 py-3.5">
+      {/* One grid so everything lines up: avatar | name and phone | Call | menu, then the details under the name. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1">
+        <span aria-hidden="true" className="row-span-1 flex size-10 items-center justify-center rounded-full bg-brand-50 text-[15px] font-semibold text-brand-700 ring-1 ring-brand-100">
+          {initialOf(name)}
+        </span>
         <button
           type="button"
           onClick={onOpen}
-          className="min-h-11 min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
+          className="min-h-11 min-w-0 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35"
         >
-          <span className="block truncate text-[15px] font-medium text-navy-900">{name}</span>
-          <span className="mt-0.5 block truncate text-sm tabular-nums text-navy-600">
+          <span className="block truncate text-base font-semibold leading-snug tracking-[-0.01em] text-navy-900">{name}</span>
+          <span className="block truncate text-sm tabular-nums leading-snug text-navy-600">
             {lead.phone || "No phone number"}
           </span>
         </button>
-        {callHref && (
+        {callHref ? (
           <a
             href={callHref}
             aria-label={`Call ${name}`}
             onClick={(e) => e.stopPropagation()}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white shadow-brand transition-[background-color,transform] hover:bg-brand-700 active:scale-95 active:bg-brand-800 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 focus-visible:ring-offset-2 motion-reduce:transition-none"
+            className="flex size-11 items-center justify-center rounded-full bg-brand-600 text-white shadow-brand transition-[background-color,transform] hover:bg-brand-700 active:scale-95 active:bg-brand-800 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-600/35 focus-visible:ring-offset-2 motion-reduce:transition-none"
           >
             <Phone aria-hidden="true" className="size-5" />
           </a>
-        )}
-        <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{actionMenu}</div>
-      </div>
+        ) : <span />}
+        <div className="-mr-2" onClick={(e) => e.stopPropagation()}>{actionMenu}</div>
 
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-5">
-        {lead.source_name
-          ? <span className="font-medium text-navy-700">{lead.source_name}</span>
-          : <span className="text-navy-400">No source</span>}
-        {lead.branch_name && <span className="capitalize text-navy-600">· {lead.branch_name}</span>}
-        <span className={`tabular-nums ${createdAtClass(lead.created_at, lead.status)}`} title={formatCreatedAtFull(lead.created_at)}>
-          · {formatCreatedAt(lead.created_at)}
-        </span>
-        {lead.whatsapp_sent && <span className="text-brand-700">· WhatsApp sent</span>}
-      </div>
-
-      {lead.tags && lead.tags.length > 0 && (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {lead.tags.slice(0, 2).map((tag) => (
-            <StatusPill key={tag} dot={false} size="sm">{tag}</StatusPill>
-          ))}
+        {/* Details sit under the name, in the same column. */}
+        <div className="col-span-3 col-start-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-5">
+          {lead.source_name
+            ? <span className="font-medium text-navy-700">{lead.source_name}</span>
+            : <span className="text-navy-400">No source</span>}
+          {lead.branch_name && <span className="capitalize text-navy-600">· {lead.branch_name}</span>}
+          <span className={`tabular-nums ${createdAtClass(lead.created_at, lead.status)}`} title={formatCreatedAtFull(lead.created_at)}>
+            · {formatCreatedAt(lead.created_at)}
+          </span>
+          {lead.whatsapp_sent && <span className="text-brand-700">· WhatsApp sent</span>}
         </div>
-      )}
 
-      <div className="mt-2 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+        {lead.tags && lead.tags.length > 0 && (
+          <div className="col-span-3 col-start-2 flex flex-wrap gap-1">
+            {lead.tags.slice(0, 2).map((tag) => (
+              <StatusPill key={tag} dot={false} size="sm">{tag}</StatusPill>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* The two controls, full width so their left edge lines up with the avatar. */}
+      <div className="mt-2.5 flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
         <div className="min-w-0 shrink-0">
           <LeadStatusSelect
             status={lead.status}
@@ -120,7 +126,12 @@ export default function LeadCard({
           </div>
         )}
       </div>
-
     </li>
   );
+}
+
+/** First letter or digit of the name for the avatar; "?" when there is none. */
+function initialOf(name: string): string {
+  const first = name.trim().charAt(0);
+  return /[\p{L}\p{N}]/u.test(first) ? first.toUpperCase() : "?";
 }
