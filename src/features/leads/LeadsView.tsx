@@ -384,17 +384,19 @@ export default function LeadsView() {
 
         <Card padded={false} accent aria-label="Lead list" className="flex min-w-0 flex-col overflow-visible">
           {/* Toolbar: search + filters — same row structure as the Contacts screen */}
-          <div className="flex flex-col gap-3 border-b border-navy-100 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            <form onSubmit={(e) => e.preventDefault()} role="search" className="w-full sm:w-72">
+          {/* Phone and tablet: search and Filter share the first row, the Created range sits under them. From lg up it is one line. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-navy-100 p-3 sm:gap-3 sm:p-4 lg:flex lg:justify-between">
+            <form onSubmit={(e) => e.preventDefault()} role="search" className="min-w-0 lg:w-72">
               <Input
                 id="leads-search" type="search" aria-label="Search leads" autoComplete="off"
                 value={list.search} onChange={(e) => list.setSearch(e.target.value)}
-                placeholder="Search name or phone…"
+                placeholder="Search leads"
                 leading={<UiIcon name="search" className="size-4" />}
               />
             </form>
 
-            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:flex-nowrap">
+            <div className="contents lg:flex lg:items-center lg:gap-2">
+              <div className="col-span-2 row-start-2 min-w-0 lg:col-auto lg:row-auto">
               <DateRangePicker
                 label="Created" bare
                 from={list.filters.date_from} to={list.filters.date_to}
@@ -402,6 +404,8 @@ export default function LeadsView() {
                 emptyLabel="All time"
                 className="w-auto"
               />
+              </div>
+              <div className="col-start-2 row-start-1 lg:col-auto lg:row-auto">
               <LeadsFilterMenu
                 groups={filterGroups}
                 onChange={handleFilterMenuChange}
@@ -409,6 +413,7 @@ export default function LeadsView() {
                 onDeleteMatching={canManage ? () => { setBulkDeleteError(""); setBulkDeleteOpen(true); } : undefined}
                 deleteDisabled={bulkDeleteDisabled}
               />
+              </div>
             </div>
           </div>
 
