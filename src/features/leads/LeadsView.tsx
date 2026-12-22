@@ -52,6 +52,7 @@ import DateRangePicker from "@/components/DateRangePicker";
 import type { FilterGroup } from "@/components/FilterPanel";
 import { updateLead, deleteLead, bulkDeleteLeads, listLeadStatuses, type BulkDeleteLeadsFilters, type LeadStatus, type LeadStatusOption } from "@/features/leads/api/leads";
 import LeadActionMenu from "@/features/leads/components/LeadActionMenu";
+import AssignLeadModal from "@/features/leads/components/AssignLeadModal";
 import LeadActivityLogModal from "@/features/leads/components/LeadActivityLogModal";
 import LeadFollowupModal from "@/features/leads/components/LeadFollowupModal";
 import { listAllEmployees, type Employee } from "@/lib/api/employees";
@@ -160,6 +161,8 @@ export default function LeadsView() {
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
   const [justUpdatedStatusId, setJustUpdatedStatusId] = useState<number | null>(null);
   const [updatingAssigneeId, setUpdatingAssigneeId] = useState<number | null>(null);
+  /** The lead whose "Assign to…" list is open (phones). */
+  const [assignLeadId, setAssignLeadId] = useState<number | null>(null);
   const successTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // App-wide toasts (sonner): failures show as errors, the bulk delete result as success.
@@ -249,6 +252,7 @@ export default function LeadsView() {
     setUpdatingAssigneeId(leadId);
     try {
       await updateLead(token, leadId, { assigned_to });
+      toast.success(assigned_to == null ? "Lead unassigned." : "Lead assigned.");
       void list.loadLeads();
       setSummaryKey((k) => k + 1);
     } catch {
@@ -317,6 +321,7 @@ export default function LeadsView() {
       onActivityLog={() => setActivityLogLeadId(lead.id)}
       onFollowup={() => setFollowupLeadId(lead.id)}
       onConvert={() => converter.openModal(lead.id, lead)}
+      onAssign={canManage ? () => setAssignLeadId(lead.id) : undefined}
       onDelete={canManage ? handleDeleteLead : undefined}
     />
   );
@@ -328,6 +333,21 @@ export default function LeadsView() {
       {/* aria-live region — announces async feedback to screen readers */}
 
       {/* Bulk delete confirmation — shows the live count of leads the current filters match */}
+      {/* Phones: "Assign to…" in the ⋮ menu opens this list. */}
+      <AssignLeadModal
+        open={assignLeadId !== null}
+        leadName={(() => { const l = list.leads.find((x) => x.id === assignLeadId); return l ? leadDisplayName(l, l.id) : ""; })()}
+        currentId={list.leads.find((x) => x.id === assignLeadId)?.assigned_to ?? null}
+        employees={employees}
+        busy={assignLeadId !== null && updatingAssigneeId === assignLeadId}
+        onPick={(id) => {
+          const leadId = assignLeadId;
+          setAssignLeadId(null);
+          if (leadId !== null) void handleAssignChange(leadId, id == null ? "" : String(id));
+        }}
+        onClose={() => setAssignLeadId(null)}
+      />
+
       <Modal
         open={bulkDeleteOpen}
         onClose={() => setBulkDeleteOpen(false)}
@@ -457,13 +477,11 @@ export default function LeadsView() {
                       lead={lead}
                       statuses={statuses}
                       canManage={canManage}
-                      employees={employees}
                       isStatusUpdating={updatingStatusId === lead.id}
                       statusJustUpdated={justUpdatedStatusId === lead.id}
                       isAssigneeUpdating={updatingAssigneeId === lead.id}
                       onOpen={() => void openLeadDetail(lead.id)}
                       onStatusChange={(value) => void handleStatusChange(lead.id, value)}
-                      onAssignChange={(value) => void handleAssignChange(lead.id, value)}
                       actionMenu={actionMenuFor(lead)}
                     />
                   ))}

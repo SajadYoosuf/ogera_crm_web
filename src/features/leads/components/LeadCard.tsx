@@ -18,33 +18,28 @@
 import { Phone } from "lucide-react";
 import { StatusPill } from "@/components/ui";
 import type { ReactNode } from "react";
-import FilterSelect from "@/components/FilterSelect";
 import LeadStatusSelect from "@/features/leads/components/LeadStatusSelect";
 import type { LeadListItem, LeadStatusOption } from "@/features/leads/api/leads";
 import { isLeadConverted } from "@/features/leads/api/leads";
 import { createdAtClass, formatCreatedAt, formatCreatedAtFull, leadDisplayName } from "@/features/leads/leadDisplay";
 
-type Employee = { id: number; name: string };
-
 export type LeadCardProps = {
   lead: LeadListItem;
   statuses: LeadStatusOption[];
   canManage: boolean;
-  employees: Employee[];
   isStatusUpdating: boolean;
   statusJustUpdated: boolean;
   isAssigneeUpdating: boolean;
   onOpen: () => void;
   onStatusChange: (status: string) => void;
-  onAssignChange: (value: string) => void;
   /** The row's action menu (LeadActionMenu), passed in so the card stays presentational. */
   actionMenu: ReactNode;
 };
 
 export default function LeadCard({
-  lead, statuses, canManage, employees,
+  lead, statuses, canManage,
   isStatusUpdating, statusJustUpdated, isAssigneeUpdating,
-  onOpen, onStatusChange, onAssignChange, actionMenu,
+  onOpen, onStatusChange, actionMenu,
 }: LeadCardProps) {
   const name = leadDisplayName(lead);
   const callHref = lead.phone ? `tel:${lead.phone.replace(/[^\d+]/g, "")}` : null;
@@ -112,18 +107,12 @@ export default function LeadCard({
             locked={isLeadConverted(lead)}
           />
         </div>
+        {/* Who owns it is shown as text. Changing it is "Assign to…" in the ⋮ menu, so the row stays light. */}
         {canManage && (
-          <div className="min-w-0 flex-1">
-            <span className="sr-only">Assigned to</span>
-            <div className={isAssigneeUpdating ? "pointer-events-none opacity-50" : ""}>
-              <FilterSelect
-                clearable label="Assign" className="w-full"
-                value={lead.assigned_to != null ? String(lead.assigned_to) : ""}
-                onChange={onAssignChange}
-                options={employees.map((emp) => ({ value: String(emp.id), label: emp.name }))}
-              />
-            </div>
-          </div>
+          <p className={`min-w-0 flex-1 truncate text-sm ${isAssigneeUpdating ? "opacity-50" : ""}`}>
+            <span className="text-navy-500">Owner </span>
+            <span className="font-medium text-navy-800">{lead.assigned_name ?? "Unassigned"}</span>
+          </p>
         )}
       </div>
     </li>

@@ -26,11 +26,13 @@ type Props = {
   onActivityLog: () => void;
   onFollowup?: () => void;
   onConvert?: () => void;
+  /** "Assign to…". Phones only: from md up the table row has its own owner picker. */
+  onAssign?: () => void;
   /** Called after the delete is confirmed. */
   onDelete?: () => Promise<void>;
 };
 
-export default function RowActionMenu({ label, deleteQuestion, deleteDescription, deleteConfirmLabel = "Delete", onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
+export default function RowActionMenu({ label, deleteQuestion, deleteDescription, deleteConfirmLabel = "Delete", onEdit, onActivityLog, onFollowup, onConvert, onAssign, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -117,6 +119,7 @@ export default function RowActionMenu({ label, deleteQuestion, deleteDescription
             <MenuItem onClick={choose(onActivityLog)}>Activity Log</MenuItem>
             {onFollowup && <MenuItem onClick={choose(onFollowup)}>Follow-up</MenuItem>}
             {onConvert && <MenuItem onClick={choose(onConvert)}>Convert</MenuItem>}
+            {onAssign && <MenuItem onClick={choose(onAssign)} className="md:hidden">Assign to…</MenuItem>}
             {onDelete && (
               <>
                 <li role="separator" className="my-1 border-t border-gray-100" />
@@ -151,13 +154,15 @@ function MenuItem({
   children,
   onClick,
   danger = false,
+  className = "",
 }: {
   children: React.ReactNode;
   onClick: () => void;
   danger?: boolean;
+  className?: string;
 }) {
   return (
-    <li role="none">
+    <li role="none" className={className}>
       <button
         type="button"
         role="menuitem"

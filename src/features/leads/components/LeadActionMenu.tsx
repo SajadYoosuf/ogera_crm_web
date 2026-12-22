@@ -31,11 +31,13 @@ type Props = {
   onActivityLog: () => void;
   onFollowup: () => void;
   onConvert: () => void;
+  /** Admin/manager only. Opens the owner list; shown on phones, where the card has no assign dropdown. */
+  onAssign?: () => void;
   /** Omit for staff: only admin/manager may delete, so no Delete item is shown. */
   onDelete?: (leadId: number) => Promise<void>;
 };
 
-export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup, onConvert, onDelete }: Props) {
+export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup, onConvert, onAssign, onDelete }: Props) {
   return (
     <RowActionMenu
       label="Lead actions"
@@ -46,6 +48,7 @@ export default function LeadActionMenu({ lead, onEdit, onActivityLog, onFollowup
       onActivityLog={onActivityLog}
       onFollowup={onFollowup}
       onConvert={canConvertLead(lead) ? onConvert : undefined}
+      onAssign={onAssign}
       onDelete={onDelete ? () => onDelete(lead.id) : undefined}
     />
   );

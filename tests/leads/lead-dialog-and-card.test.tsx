@@ -84,9 +84,9 @@ describe("LeadCard", () => {
     render(
       <ul>
         <LeadCard
-          lead={baseLead} statuses={[{ value: "new", label: "New" }]} canManage={false} employees={[]}
+          lead={baseLead} statuses={[{ value: "new", label: "New" }]} canManage={false}
           isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
-          onOpen={onOpen} onStatusChange={() => {}} onAssignChange={() => {}}
+          onOpen={onOpen} onStatusChange={() => {}}
           actionMenu={<span>menu</span>}
         />
       </ul>,
@@ -102,9 +102,9 @@ describe("LeadCard", () => {
   const cardFor = (lead: typeof baseLead & Record<string, unknown>, onOpen = () => {}) => (
     <ul>
       <LeadCard
-        lead={lead} statuses={[{ value: "new", label: "New" }]} canManage={false} employees={[]}
+        lead={lead} statuses={[{ value: "new", label: "New" }]} canManage={false}
         isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
-        onOpen={onOpen} onStatusChange={() => {}} onAssignChange={() => {}} actionMenu={<span>menu</span>}
+        onOpen={onOpen} onStatusChange={() => {}} actionMenu={<span>menu</span>}
       />
     </ul>
   );
@@ -129,20 +129,21 @@ describe("LeadCard", () => {
     expect(screen.getByText(/WhatsApp sent/)).toBeTruthy();
   });
 
-  it("shows the assignee control only to managers", () => {
+  it("shows the owner as text to managers only; changing it lives in the menu", () => {
     const withManage = (canManage: boolean) => (
       <ul>
         <LeadCard
-          lead={baseLead} statuses={[]} canManage={canManage} employees={[{ id: 1, name: "Sajad" }]}
+          lead={{ ...baseLead, assigned_to: 1, assigned_name: "Sajad" }} statuses={[]} canManage={canManage}
           isStatusUpdating={false} statusJustUpdated={false} isAssigneeUpdating={false}
-          onOpen={() => {}} onStatusChange={() => {}} onAssignChange={() => {}} actionMenu={null}
+          onOpen={() => {}} onStatusChange={() => {}} actionMenu={null}
         />
       </ul>
     );
     const { unmount } = render(withManage(false));
-    expect(screen.queryByText("Assigned to")).toBeNull();
+    expect(screen.queryByText("Owner")).toBeNull();
     unmount();
     render(withManage(true));
-    expect(screen.getByText("Assigned to")).toBeTruthy();
+    expect(screen.getByText("Sajad")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /assign/i })).toBeNull();
   });
 });
