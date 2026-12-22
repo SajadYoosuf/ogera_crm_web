@@ -205,7 +205,7 @@ function Fields({ token, product, fields, back }: { token: string; product: Prod
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
         {errorBox}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" disabled={submitting} onClick={() => router.push(back)}>Cancel</Button>

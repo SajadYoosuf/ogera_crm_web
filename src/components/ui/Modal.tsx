@@ -63,7 +63,7 @@ export function Modal({ open, onClose, title, description, footer, size = "md", 
           </div>
           <IconButton label="Close" icon="close" size="sm" disabled={busy} onClick={onClose} className="-mr-2 -mt-1" />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2 sm:px-6 sm:pb-5">{children}</div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2 sm:px-6 sm:pb-5", !footer && "max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]")}>{children}</div>
         {footer && (
           <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-navy-100 bg-navy-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[&>*]:min-h-11 max-sm:[&>*]:flex-1 sm:px-6 sm:py-3.5">{footer}</footer>
         )}

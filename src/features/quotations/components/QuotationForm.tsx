@@ -203,7 +203,7 @@ export function QuotationForm({ contactId, leadId, existing, customer, onSaved, 
       </div>
 
       {/* Phones and small screens: total and save stay in reach. */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 space-y-2 border-t border-navy-200 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-7 sm:px-7 lg:hidden">
         {errorBox}
         <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1">

@@ -1,8 +1,11 @@
 {
+  "id": "/",
   "name": "Ogera CRM",
   "short_name": "Ogera CRM",
   "description": "Ogera CRM sales operations portal",
   "start_url": "/",
+  "scope": "/",
+  "lang": "en",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#09152b",

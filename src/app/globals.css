@@ -147,6 +147,23 @@
 @supports not selector(::-webkit-scrollbar) {
   * { scrollbar-width: thin; scrollbar-color: rgb(17 42 70 / 28%) transparent; }
 }
+/* On a phone there is no scrollbar (the page just scrolls), so a phone-sized window, or the browser's phone preview,
+   should not draw one either. */
+@media (max-width: 767px), (pointer: coarse) {
+  * { scrollbar-width: none; }
+  ::-webkit-scrollbar { display: none; }
+}
+
+/* ── Installed app (home-screen icon) ────────────────────────────────────────────────────────────
+   Opened from the home screen there is no browser around the page, so it should behave like an app: no rubber-band
+   bounce that drags the whole shell, no grey flash when a button is tapped, no double-tap-to-zoom delay.
+   Only here, so an ordinary browser tab keeps its usual pull-to-refresh. */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+}
+@media (pointer: coarse) {
+  a, button, [role="button"], summary, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+}
 
 /* ── Ogera signature ─────────────────────────────────────────────────────────────────────────────
    One recognisable accent used the same way everywhere: a deep emerald gradient with a thin top
